@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NXP Admin Tool Enhancement · Demo</title>
+<style>
+:root{--side:#001529;--ink:#111;--sub:#707072;--mute:#9e9ea0;--line:#e5e5e5;--soft:#f5f5f5;--orange:#fa5400;--green:#128a09;--green-bg:#eaf6e8;--red:#d30005;--red-bg:#fdecec;--blue:#1151ff;--blue-bg:#eef3ff;--yellow:#fef7e0;--yellow-line:#f2d38a}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;color:var(--ink);background:#fff}
+button{font:inherit;cursor:pointer}
+input,textarea,select{font:inherit;color:var(--ink)}
+a{color:inherit}
+#app{display:flex;min-height:100vh}
+
+/* sider */
+.sider{width:200px;flex-shrink:0;background:var(--side);color:#fff;position:sticky;top:0;height:100vh;transition:width .2s;z-index:30}
+.sider.collapsed{width:72px}
+body.sc .bottombar{left:72px}
+.logo{height:64px;display:flex;align-items:center;padding:0 20px;background:linear-gradient(180deg,#0d2b4f,#04203d)}
+.logo svg{width:66px;height:24px}
+.sider.collapsed .logo svg{width:40px}
+.menu{padding-top:12px}
+.menu a{display:flex;align-items:center;gap:10px;height:42px;padding:0 24px;color:rgba(255,255,255,.82);text-decoration:none;white-space:nowrap;overflow:hidden;cursor:pointer}
+.menu a:hover{color:#fff}
+.menu a.on{background:#000;color:#fff}
+.menu a.dis{opacity:.45}
+.menu svg{width:16px;height:16px;flex-shrink:0}
+.sider.collapsed .lb,.sider.collapsed .new{display:none}
+.new{background:var(--orange);color:#fff;font-size:10px;font-weight:700;padding:0 6px;border-radius:8px;line-height:16px;margin-left:auto}
+.new.inl{margin-left:6px;vertical-align:2px}
+
+/* main */
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.header{height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;box-shadow:0 1px 4px rgba(0,21,41,.08);background:#fff;position:sticky;top:0;z-index:20}
+.header .trig{border:0;background:none;padding:6px;display:flex}
+.header .trig svg{width:20px;height:20px}
+.user{display:flex;align-items:center;gap:8px;position:relative;cursor:pointer;color:#333}
+.avatar{width:24px;height:24px;border-radius:50%;background:#ccc;display:flex;align-items:center;justify-content:center;color:#fff}
+.avatar svg{width:14px;height:14px}
+.dropdown{position:absolute;right:0;top:34px;background:#fff;border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.14);min-width:200px;padding:6px 0;display:none;z-index:40}
+.dropdown.show{display:block}
+.dropdown div{padding:8px 16px;white-space:nowrap}
+.dropdown div:hover{background:var(--soft)}
+.content{padding:20px 28px 120px;flex:1}
+.crumb{color:var(--sub);font-size:13px;margin-bottom:6px}
+.crumb b{color:var(--ink);font-weight:500}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:4px 0 22px;flex-wrap:wrap}
+.ph h1{font-size:20px;margin:0;font-weight:700}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+
+/* buttons */
+.btn{height:42px;padding:0 22px;border-radius:21px;border:1.5px solid var(--ink);background:#fff;color:var(--ink);font-weight:600;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn.pri{background:var(--ink);color:#fff}
+.btn.sm{height:32px;padding:0 14px;font-size:13px;border-radius:16px}
+.btn.lk{border:0;background:none;padding:0 4px;height:auto;text-decoration:underline;font-weight:500}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.danger{border-color:var(--red);color:var(--red)}
+.icbtn{width:42px;height:42px;border-radius:50%;background:var(--ink);color:#fff;border:0;display:inline-flex;align-items:center;justify-content:center}
+.icbtn svg{width:18px;height:18px}
+
+/* form */
+.inp,.sel,textarea.inp{height:42px;border:1px solid #d6d6d6;border-radius:4px;padding:0 12px;background:#fff;width:100%;outline:none;transition:border .15s}
+textarea.inp{height:auto;min-height:88px;padding:10px 12px;resize:vertical;line-height:1.6}
+.inp:focus{border-color:#111}
+.inp:disabled,textarea.inp:disabled{background:var(--soft);color:var(--mute);cursor:not-allowed}
+.fld{margin-bottom:20px}
+.fld>label{display:block;font-weight:600;margin-bottom:4px}
+.fld .hint{font-size:12px;color:var(--sub);margin:-2px 0 8px}
+.cnt{text-align:right;font-size:12px;color:var(--mute);margin-top:4px}
+.cnt.over{color:var(--red)}
+.err{color:var(--red);font-size:12px;margin-top:4px}
+.search{position:relative}
+.search svg{position:absolute;left:12px;top:13px;width:16px;height:16px;color:#555}
+.search .inp{padding-left:34px}
+.chk{display:inline-flex;align-items:center;gap:6px;margin:0 18px 8px 0;cursor:pointer}
+.chk input{width:16px;height:16px;accent-color:#111}
+.switch{width:40px;height:22px;border-radius:11px;background:#ccc;position:relative;border:0;transition:background .2s;flex-shrink:0;padding:0}
+.switch::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .2s}
+.switch.on{background:#111}
+.switch.on::after{left:21px}
+.switch:disabled{opacity:.35;cursor:not-allowed}
+.swrow{display:flex;align-items:center;gap:10px}
+.lock{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--sub);font-weight:400;margin-left:8px}
+.lock svg{width:12px;height:12px}
+.tag{display:inline-flex;align-items:center;font-size:12px;padding:0 8px;border-radius:10px;line-height:20px;background:var(--soft);color:#444;white-space:nowrap}
+.tag.g{background:var(--green-bg);color:var(--green)}
+.tag.r{background:var(--red-bg);color:var(--red)}
+.tag.b{background:var(--blue-bg);color:var(--blue)}
+.tag.o{background:#fff1e8;color:var(--orange)}
+.tag.k{background:#111;color:#fff}
+.tag.y{background:var(--yellow);color:#8a5a00}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--orange);margin-left:6px;vertical-align:2px}
+
+/* table */
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{background:#fafafa;text-align:left;font-weight:600;padding:14px 14px;font-size:13px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:14px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl tr.hl td{background:#fffaf5}
+.tbl .nm{font-weight:600}
+.status{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.status i{width:7px;height:7px;border-radius:50%;background:#bbb}
+.status.on i{background:var(--green)}
+.status.sch i{background:var(--blue)}
+.status.dr i{background:#f0a400}
+.more{position:relative}
+.more>button{border:0;background:none;font-size:18px;letter-spacing:1px;padding:2px 8px;border-radius:4px}
+.more>button:hover{background:var(--soft)}
+.menu-pop{position:absolute;right:0;top:30px;background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.16);border-radius:6px;padding:4px 0;min-width:150px;z-index:15;display:none}
+.menu-pop.show{display:block}
+.menu-pop div{padding:8px 14px;white-space:nowrap;cursor:pointer}
+.menu-pop div:hover{background:var(--soft)}
+.menu-pop div.dis{color:#bbb;cursor:not-allowed}
+
+/* banners */
+.banner{display:flex;gap:10px;align-items:flex-start;padding:12px 16px;border-radius:6px;margin-bottom:18px;font-size:13px;line-height:1.6}
+.banner.new{background:#fff4ec;border:1px solid #ffd2b5;color:#7a2e00}
+.banner.warn{background:var(--yellow);border:1px solid var(--yellow-line);color:#6b4600}
+.banner.info{background:var(--blue-bg);border:1px solid #c8d6ff;color:#1b3a8a}
+.banner.ph{background:repeating-linear-gradient(45deg,#fafafa,#fafafa 10px,#f2f2f2 10px,#f2f2f2 20px);border:1.5px dashed #bbb;color:#444}
+.banner b{font-weight:700}
+.banner>svg{width:18px;height:18px;flex-shrink:0;margin-top:1px}
+
+/* editor layout */
+.ed{display:grid;grid-template-columns:170px minmax(420px,600px) 340px;gap:36px;align-items:start}
+.ed.nophone{grid-template-columns:170px minmax(420px,680px)}
+@media (max-width:1320px){.ed{grid-template-columns:minmax(0,1fr) 340px;gap:28px}.ed.nophone{grid-template-columns:minmax(0,720px)}.ed>.steps{display:none}}
+@media (max-width:1000px){.ed{grid-template-columns:minmax(0,1fr)}}
+.steps{position:sticky;top:84px}
+.steps .st{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px;color:#aaa;margin-bottom:6px;cursor:pointer}
+.steps .st.on{color:var(--ink)}
+.steps .st i{font-style:normal;width:20px;height:20px;border-radius:50%;border:1.5px solid currentColor;display:inline-flex;align-items:center;justify-content:center;font-size:11px}
+.steps .sub{padding-left:28px;margin:6px 0 14px}
+.steps .sub div{font-size:13px;color:#aaa;line-height:28px;cursor:pointer}
+.steps .sub div.on{color:var(--ink);font-weight:600}
+.sec{padding-bottom:26px;margin-bottom:28px;border-bottom:1px solid var(--line)}
+.sec:last-child{border-bottom:0}
+.sec>h2{font-size:18px;margin:0 0 16px;display:flex;align-items:center;gap:6px}
+.sec.locked>h2{color:#888}
+.sticky{position:sticky;top:84px}
+.bottombar{position:fixed;left:200px;right:0;transition:left .2s;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 28px;display:flex;justify-content:flex-end;gap:12px;z-index:25;box-shadow:0 -4px 16px rgba(0,0,0,.04)}
+.bottombar .l{margin-right:auto;color:var(--sub);font-size:13px;display:flex;align-items:center;gap:8px}
+
+/* images */
+.imgs{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:14px}
+.imgtile{border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#fff}
+.imgtile .pic{height:118px;display:flex;align-items:flex-end;padding:10px;color:#fff;font-weight:800;font-size:13px;letter-spacing:.5px;position:relative}
+.imgtile .meta{padding:8px 10px;font-size:12px;color:var(--sub);display:flex;justify-content:space-between;align-items:center;gap:6px}
+.imgtile .meta b{color:var(--ink);font-weight:600}
+.upload{height:118px;border:1.5px dashed #ccc;border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--sub);cursor:pointer;background:#fafafa;flex-direction:column;gap:4px}
+.upload:hover{border-color:#111;color:#111}
+
+/* series items */
+.items .it{display:grid;grid-template-columns:22px 70px 1fr auto auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:6px;margin-bottom:8px;background:#fff}
+.items .it>.tag{justify-self:start}
+.items .it.drag{opacity:.4}
+.items .it.over{border-color:#111;box-shadow:0 0 0 2px rgba(0,0,0,.08)}
+.items .handle{cursor:grab;color:#999;display:flex}
+.items .handle svg{width:16px;height:16px}
+.items .t1{font-weight:600;line-height:1.35}
+.items .t2{font-size:12px;color:var(--sub)}
+.items .warn{font-size:12px;color:#a35b00}
+.items .x{border:0;background:none;color:#999;font-size:18px;padding:0 4px}
+.items .x:hover{color:var(--red)}
+.empty{padding:26px;text-align:center;color:var(--mute);border:1.5px dashed #ddd;border-radius:6px;margin-bottom:10px}
+
+/* sessions */
+.dateblk{background:var(--soft);padding:16px;border-radius:4px;margin-bottom:14px}
+.bulk{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;background:#fff;border:1px dashed #cfcfcf;border-radius:6px;padding:12px;margin:12px 0 14px}
+.bulk .lbl{font-size:12px;color:var(--sub);margin-bottom:4px}
+.sess{background:#fff;border-radius:4px;margin-bottom:12px}
+.sess .hd{display:flex;justify-content:space-between;align-items:center;padding:12px 14px 0;font-weight:700}
+.sess .hd .x{border:0;background:#fff;border-radius:50%;width:24px;height:24px}
+.sess .bd{padding:10px 14px 14px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sess .bd .full{grid-column:1/-1}
+.sess .lbl{font-size:13px;font-weight:600;margin-bottom:4px}
+.sess .regs{font-size:12px;color:var(--sub);margin-top:4px}
+.sess .waitbox{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr 1fr;gap:12px;align-items:center;padding-top:10px;border-top:1px dashed var(--line)}
+
+/* phone preview */
+.pv-tabs{display:flex;background:var(--soft);border-radius:18px;padding:3px;margin:0 auto 12px;width:max-content}
+.pv-tabs button{border:0;background:none;padding:5px 14px;border-radius:15px;font-size:12px;font-weight:600;color:var(--sub)}
+.pv-tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.pv-cap{text-align:center;font-size:12px;color:var(--sub);margin-bottom:10px}
+.phone{width:300px;height:620px;border:10px solid #111;border-radius:40px;margin:0 auto;overflow:hidden;position:relative;background:#fff;box-shadow:0 20px 50px rgba(0,0,0,.18)}
+.phone .notch{position:absolute;left:50%;top:6px;transform:translateX(-50%);width:90px;height:22px;background:#111;border-radius:12px;z-index:3}
+.phone .sb{height:34px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 20px 2px;font-size:11px;font-weight:700}
+.phone .mph{display:flex;align-items:center;justify-content:space-between;padding:6px 12px 8px;border-bottom:1px solid #f0f0f0}
+.phone .mph b{font-size:14px}
+.phone .cap{width:70px;height:24px;border:1px solid #e5e5e5;border-radius:12px;display:flex;align-items:center;justify-content:space-around;font-size:10px;color:#333}
+.phone .scr{height:calc(100% - 74px);overflow-y:auto;scrollbar-width:none}
+.phone .scr::-webkit-scrollbar{display:none}
+.kv{height:170px;position:relative;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:14px}
+.kv .bd{font-size:9px;letter-spacing:1.5px;font-weight:800;opacity:.85;margin-bottom:4px}
+.kv .tt{font-size:19px;font-weight:900;line-height:1.15;letter-spacing:-.3px}
+.pv-body{padding:12px 14px}
+.pv-desc{font-size:12px;color:#444;line-height:1.6;white-space:pre-wrap}
+.pv-h{font-size:13px;font-weight:800;margin:14px 0 8px;display:flex;justify-content:space-between}
+.pv-h span{font-weight:500;color:var(--sub);font-size:11px}
+.ecard{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid #f2f2f2}
+.ecard .th{width:58px;height:72px;border-radius:6px;flex-shrink:0}
+.ecard .n{font-size:12.5px;font-weight:700;line-height:1.35}
+.ecard .m{font-size:10.5px;color:var(--sub);margin-top:2px}
+.ecard .s{margin-top:5px}
+.ecard.end{opacity:.45}
+.mtag{display:inline-block;font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:3px;background:#f2f2f2;color:#333}
+.mtag.g{background:#e7f6e5;color:#128a09}
+.mtag.o{background:#fff0e6;color:#d14a00}
+.mtag.k{background:#111;color:#fff}
+.edcard{margin:10px 0;border-radius:8px;overflow:hidden;border:1px solid #eee}
+.edcard .cv{height:96px;padding:10px;color:#fff;display:flex;align-items:flex-end;font-weight:800;font-size:12px}
+.edcard .tx{padding:8px 10px;font-size:12px;font-weight:700}
+.edcard .tx small{display:block;font-size:9.5px;letter-spacing:1px;color:var(--sub);font-weight:700}
+.lcard{margin:10px 14px;border-radius:10px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.lcard .im{height:150px;position:relative;color:#fff;padding:10px;display:flex;flex-direction:column;justify-content:flex-end}
+.lcard .im .badge{position:absolute;left:10px;top:10px;background:#fff;color:#111;font-size:10px;font-weight:800;padding:2px 7px;border-radius:3px}
+.lcard .tx{padding:9px 12px}
+.lcard .tx b{font-size:13px;display:block}
+.lcard .tx span{font-size:11px;color:var(--sub)}
+.chips{display:flex;gap:6px;padding:10px 14px 0;overflow:hidden}
+.chips span{font-size:11px;padding:4px 10px;border-radius:14px;background:#f2f2f2;white-space:nowrap}
+.chips span.on{background:#111;color:#fff}
+.pv-cta{position:absolute;left:0;right:0;bottom:0;padding:10px 14px 16px;background:#fff;border-top:1px solid #f0f0f0}
+.pv-cta div{height:40px;border-radius:20px;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.pv-cta div.dis{background:#ccc}
+.sesscard{border:1.5px solid #e5e5e5;border-radius:8px;padding:9px 11px;margin-bottom:8px}
+.sesscard.sel{border-color:#111}
+.sesscard.full{background:#fafafa}
+.sesscard .a{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.sesscard .a b{font-size:12.5px}
+.sesscard .b{font-size:10.5px;color:var(--sub);margin-top:2px}
+.changed{outline:2px solid rgba(250,84,0,.55);outline-offset:2px;border-radius:6px}
+
+/* modal */
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:100}
+.modal{background:#fff;border-radius:10px;width:560px;max-width:calc(100vw - 40px);max-height:calc(100vh - 60px);display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.modal.wide{width:820px}
+.modal .mh{padding:18px 24px;font-size:17px;font-weight:700;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}
+.modal .mh button{border:0;background:none;font-size:22px;line-height:1;color:#888}
+.modal .mb{padding:20px 24px;overflow-y:auto}
+.modal .mf{padding:14px 24px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px}
+.vnum{font-size:34px;font-weight:800;letter-spacing:2px;text-align:center;margin:8px 0 2px;font-variant-numeric:tabular-nums}
+.vsteps{counter-reset:s;margin:16px 0 0;padding:0;list-style:none}
+.vsteps li{counter-increment:s;padding:8px 0 8px 34px;position:relative;font-size:13px;border-bottom:1px dashed var(--line)}
+.vsteps li::before{content:counter(s);position:absolute;left:0;top:8px;width:22px;height:22px;border-radius:50%;background:#111;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center}
+.kvbox{background:var(--soft);border-radius:8px;padding:12px 14px;display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:13px}
+.kvbox span{color:var(--sub)}
+.spin{width:28px;height:28px;border:3px solid #eee;border-top-color:#111;border-radius:50%;animation:sp .8s linear infinite;margin:20px auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+.qr{width:120px;height:120px;margin:0 auto}
+.linkbox{display:flex;gap:8px;align-items:center;background:var(--soft);border-radius:6px;padding:8px 10px;font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-all}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:440px;background:#fff;box-shadow:-10px 0 40px rgba(0,0,0,.15);z-index:90;display:flex;flex-direction:column}
+.drawer .mh{padding:18px 22px;font-size:17px;font-weight:700;display:flex;justify-content:space-between;border-bottom:1px solid var(--line)}
+.drawer .mh button{border:0;background:none;font-size:22px;color:#888}
+.drawer .mb{padding:16px 22px;overflow-y:auto}
+.log{border-left:2px solid #111;padding:0 0 18px 14px;position:relative}
+.log::before{content:"";position:absolute;left:-6px;top:3px;width:10px;height:10px;border-radius:50%;background:#111}
+.log .tm{font-size:12px;color:var(--sub)}
+.log .ch{font-size:13px;margin-top:6px;background:var(--soft);border-radius:6px;padding:8px 10px}
+.log .ch del{color:var(--red);text-decoration:line-through}
+.log .ch ins{color:var(--green);text-decoration:none}
+#toast{position:fixed;top:76px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 20px;border-radius:22px;font-size:13px;z-index:200;opacity:0;transition:opacity .25s;pointer-events:none}
+#toast.show{opacity:1}
+
+/* guide */
+#guide{position:fixed;right:20px;bottom:80px;width:300px;background:#111;color:#fff;border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.35);z-index:80;overflow:hidden}
+#guide .gh{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;cursor:pointer}
+#guide .gh b{font-size:13px;letter-spacing:.5px}
+#guide .gh small{color:#aaa;font-size:11px;display:block;font-weight:400}
+#guide .gb{padding:0 8px 10px}
+#guide.min .gb{display:none}
+#guide .gi{display:flex;gap:10px;padding:8px;border-radius:8px;cursor:pointer;align-items:flex-start}
+#guide .gi:hover,#guide .gi.on{background:#262626}
+#guide .gi i{font-style:normal;width:22px;height:22px;border-radius:50%;background:#333;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:1px}
+#guide .gi.on i{background:var(--orange)}
+#guide .gi b{font-size:13px;display:block}
+#guide .gi span{font-size:11px;color:#aaa;line-height:1.4;display:block}
+#guide .gi b .pri{display:inline-block;font-size:10px;font-weight:700;padding:0 6px;border-radius:6px;background:#333;color:#ddd;margin-left:6px;line-height:16px;vertical-align:1px}
+#guide .gf{display:flex;justify-content:space-between;padding:8px 16px 12px;font-size:11px;color:#aaa;border-top:1px solid #262626}
+#guide .gf button{border:0;background:none;color:#aaa;text-decoration:underline;font-size:11px;padding:0}
+
+/* report */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.kpi{border:1px solid var(--line);border-radius:6px;padding:18px}
+.kpi b{font-size:26px;display:block}
+.kpi span{font-size:12px;color:var(--sub)}
+.phwrap{position:relative}
+.phwrap .ov{position:absolute;inset:-8px;background:rgba(255,255,255,.72);backdrop-filter:blur(1.5px);display:flex;align-items:center;justify-content:center;border:2px dashed #bbb;border-radius:10px}
+.phwrap .ov div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:22px 28px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.08);max-width:440px}
+
+/* login */
+.login{position:fixed;inset:0;background:linear-gradient(180deg,#e9e9e9 0,#cfcfcf 100%);display:flex;flex-direction:column;align-items:center;z-index:60}
+.login .top{width:100%;text-align:center;padding:16px 0;font-size:13px;color:#333;background:rgba(255,255,255,.6)}
+.login .card{margin-top:60px;width:330px;background:#fff;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.15);overflow:hidden}
+.login .card .lg{height:70px;display:flex;align-items:center;justify-content:center;border-bottom:1px solid #eee}
+.login .card .lg svg{width:72px;color:#111}
+.login .card .cb{padding:24px}
+.login .back{margin-top:16px}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside class="sider" id="sider"></aside>
+  <section class="main">
+    <header class="header">
+      <button class="trig" data-act="toggleSider" title="收起 / 展开菜单"></button>
+      <div class="user" data-act="toggleUser">
+        <span class="avatar"></span><span>Sabrina Chen</span>
+        <div class="dropdown" id="userdd">
+          <div data-act="placeholderOkta">切换运动员账号 <span class="tag y">Placeholder</span></div>
+          <div data-go="#/login">退出登录（查看登录页）</div>
+        </div>
+      </div>
+    </header>
+    <div class="content" id="view"></div>
+  </section>
+</div>
+<div id="guide"></div>
+<script>if(localStorage.getItem('nxp-demo-guide-min'))document.getElementById('guide').className='min'</script>
+<div id="modal"></div>
+<div id="toast"></div>
+
+<script>
+/* ---------- icons ---------- */
+const IC={
+ cal:'<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>',
+ check:'<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>',
+ report:'<path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/>',
+ store:'<path d="M4 9l2-5h12l2 5M4 9h16v11H4zM9 20v-5h6v5"/>',
+ grid:'<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+ users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.3-5.5 6.5-5.5s5.7 2 6.5 5.5M15 4.5a3.5 3.5 0 010 7M17.5 14.8c2 .7 3.4 2.5 4 5.2"/>',
+ lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+ layers:'<path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5"/>',
+ phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/>',
+ eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+ eyeoff:'<path d="M3 3l18 18M10.6 5.1A10 10 0 0112 5c6 0 10 7 10 7a17 17 0 01-3.2 3.9M6.1 6.1C3.6 7.8 2 12 2 12s4 7 10 7a9.6 9.6 0 004.3-1"/>',
+ menu:'<path d="M4 6h16M10 12h10M4 18h16M4 9.5L7 12l-3 2.5"/>',
+ refresh:'<path d="M20 12a8 8 0 11-2.3-5.7M20 4v5h-5"/>',
+ drag:'<circle cx="9" cy="6" r="1.3"/><circle cx="15" cy="6" r="1.3"/><circle cx="9" cy="12" r="1.3"/><circle cx="15" cy="12" r="1.3"/><circle cx="9" cy="18" r="1.3"/><circle cx="15" cy="18" r="1.3"/>',
+ search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+ log:'<path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/>'
+};
+const ic=(n,fill)=>`<svg viewBox="0 0 24 24" fill="${fill?'currentColor':'none'}" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC[n]}</svg>`;
+const SWOOSH='<svg viewBox="0 6.5 26 10"><path fill="currentColor" d="M24 7.8L6.442 15.276c-1.456.616-2.679.925-3.668.925-1.12 0-1.933-.392-2.437-1.177-.317-.504-.41-1.143-.28-1.918.13-.775.476-1.6 1.036-2.478.467-.71 1.232-1.643 2.297-2.8a6.122 6.122 0 00-.784 1.848c-.28 1.195-.028 2.072.756 2.632.373.261.886.392 1.54.392.522 0 1.11-.084 1.764-.252L24 7.8z"/><circle cx="23" cy="14.6" r="1.6" fill="#fa5400"/></svg>';
+
+/* ---------- data ---------- */
+const CH=['NVS Beta体验店','Nike耐克微信小程序','Nike APP','Nike数字门店'];
+const IMG={
+ hoops:'linear-gradient(135deg,#0b0b0b 0%,#3a1608 55%,#fa5400 100%)',
+ hoops2:'linear-gradient(135deg,#111 0%,#1d2b6b 60%,#4f7bff 100%)',
+ nby:'linear-gradient(135deg,#e31837,#6d0a1a)',
+ run:'linear-gradient(135deg,#0f3d2e,#19b46b)',
+ kids:'linear-gradient(135deg,#f6b100,#e35a1e)',
+ star:'linear-gradient(135deg,#2b2b2b,#7b5cff)',
+ women:'linear-gradient(135deg,#ff5a8a,#6a1b9a)',
+ ed1:'linear-gradient(135deg,#222,#8a8a8a)',
+ ed2:'linear-gradient(135deg,#3b2a1a,#c49a6c)',
+ series1:'linear-gradient(120deg,#050505 0%,#2a1206 45%,#fa5400 100%)',
+ series2:'linear-gradient(120deg,#3b0a2a,#ff5a8a)',
+ poster2:'linear-gradient(135deg,#111 0%,#0a4d68 55%,#00c2c7 100%)'
+};
+const IMGLABEL={hoops:'HOOPS 3V3',hoops2:'HOOPS 3V3 · 新海报',nby:'NIKE BY YOU',run:'NRC RUN',kids:'YOUTH CAMP',star:'MEET THE STAR',women:'WOMEN RUN',ed1:'EDITORIAL',ed2:'SNEAKER GUIDE',series1:'WINTER HOOPS WEEK',series2:'WOMEN RUN CLUB',poster2:'HOOPS 3V3 · 新海报'};
+
+function seed(){
+ return {
+  activities:[
+   {id:33201,name:'HOOPS 3V3 冬季挑战赛',title:'HOOPS 3V3 冬季挑战赛 · Nike HOOPS 上海',type:'multi',date:'2026年12月20日',dk:'12/20',time:'09:00 - 18:00',city:'上海',store:'Nike HOOPS 上海',channels:['Nike耐克微信小程序','Nike数字门店'],creator:'Sabrina Chen',reg:'90/96',wait:'6/20',status:'已发布',img:'hoops',intro:'冬季最燃 3V3！按组别报名，U18 / 公开组 / 女子组同场竞技，冠军队伍获得 Nike HOOPS 限定奖品。',notice:'请提前 30 分钟到场检录\n比赛自备运动装备，场馆提供饮用水\n未成年人需监护人陪同',left:6},
+   {id:33202,name:'NBY 球鞋定制咨询',type:'expert',date:'2026年12月18日',dk:'12/18',time:'10:00 - 20:00',city:'上海',store:'Nike HOOPS 上海',channels:['Nike耐克微信小程序','Nike数字门店'],creator:'Sabrina Chen',reg:'20/40',wait:'-',status:'已发布',img:'nby',left:20},
+   {id:33203,name:'冬季投篮训练营 · 青少年',type:'single',date:'2026年12月21日',dk:'12/21',time:'14:00 - 16:00',city:'上海',store:'Nike HOOPS 上海',channels:['Nike耐克微信小程序','Nike数字门店'],creator:'Margaret Wang',reg:'30/30',wait:'4/10',status:'已发布',img:'kids',left:0,waitOn:true},
+   {id:33204,name:'球星见面会 · 冬季篮球周',type:'single',date:'2026年12月27日',dk:'12/27',time:'19:30 - 21:00',city:'北京',store:'Nike 三里屯',channels:['Nike耐克微信小程序','Nike APP','Nike数字门店'],creator:'Chen Chen',reg:'0/200',wait:'-',status:'定时发布',img:'star',left:200},
+   {id:33205,name:'Nike Run Club 周末跑',type:'single',date:'2026年12月13日',dk:'12/13',time:'08:00 - 09:30',city:'北京',store:'Nike 三里屯',channels:['Nike耐克微信小程序','Nike APP'],creator:'Dora Shi',reg:'52/60',wait:'-',status:'已发布',img:'run',left:8},
+   {id:33206,name:'女子跑团 · 圣诞夜跑',type:'single',date:'2026年12月24日',dk:'12/24',time:'19:00 - 20:30',city:'上海',store:'Nike 南京东路',channels:['Nike耐克微信小程序'],creator:'Dora Shi',reg:'18/40',wait:'-',status:'已发布',img:'women',left:22},
+   {id:33165,name:'nsrl-中文测试',type:'single',date:'2026年11月12日',dk:'11/12',time:'10:00 - 11:00',city:'上海',store:'NVS Beta体验店',channels:['NVS Beta体验店','Nike耐克微信小程序','Nike数字门店'],creator:'Margaret Wang',reg:'0',wait:'-',status:'已结束',img:'ed1',left:0},
+   {id:33150,name:'秋季篮球公开课',type:'single',date:'2026年11月28日',dk:'11/28',time:'15:00 - 17:00',city:'上海',store:'Nike HOOPS 上海',channels:['Nike耐克微信小程序','Nike数字门店'],creator:'Sabrina Chen',reg:'40/40',wait:'-',status:'已结束',img:'hoops2',left:0}
+  ],
+  threads:{
+   'efe6c32f-dbec-4af3-9b48-87ca92c09ed1':{title:'冬季篮球周 · 球鞋图鉴',img:'ed2'},
+   'a39ba206-5c1e-4d7b-9f2a-31c0e8d4b7aa':{title:'HOOPS 训练指南：冬季热身 5 步',img:'ed1'}
+  },
+  series:[
+   {id:'S1001',name:'Nike HOOPS 冬季篮球周',desc:'12 月 13 日 – 27 日，上海 · 北京两城联动：3V3 挑战赛、青少年训练营、球星见面会和 NBY 定制，一页看全。',img:'series1',channels:['Nike耐克微信小程序','Nike数字门店'],showInList:true,online:'2026-12-08 10:00',offline:'2026-12-28 23:59',status:'已发布',updatedBy:'Sabrina Chen',updated:'2026-11-30 16:20',
+    items:[{k:'exp',id:33201},{k:'exp',id:33203},{k:'thread',tid:'efe6c32f-dbec-4af3-9b48-87ca92c09ed1'},{k:'exp',id:33204},{k:'exp',id:33202}]},
+   {id:'S1002',name:'Women Run Club · 12 月',desc:'每周末和节日夜跑，女子跑团一起过冬。',img:'series2',channels:['Nike耐克微信小程序'],showInList:false,online:'2026-12-10 10:00',offline:'2026-12-31 23:59',status:'草稿',updatedBy:'Dora Shi',updated:'2026-11-29 11:02',
+    items:[{k:'exp',id:33206}]}
+  ],
+  participants:[
+   {id:1,phone:'186****8569',full:'18601238569',name:'***星',reg:'2026年11月30日 16:52',sess:'U18 组 · 上午场 · 3V3',st:'未签到',calls:[]},
+   {id:2,phone:'152****0464',full:'15200030464',name:'**极',reg:'2026年11月30日 14:13',sess:'公开组 · 下午场 · 3V3',st:'未签到',calls:[{tm:'2026-12-01 10:12',by:'Sabrina Chen',dur:'01:32',ok:true}]},
+   {id:3,phone:'139****2207',full:'13900002207',name:'*明',reg:'2026年11月29日 20:41',sess:'女子组 · 下午场 · 3V3',st:'已签到',calls:[]},
+   {id:4,phone:'135****7712',full:'13500007712',name:'**宇',reg:'2026年11月29日 19:02',sess:'U18 组 · 上午场 · 3V3',st:'未签到',calls:[]}
+  ],
+  waitlist:[
+   {id:11,phone:'177****3021',full:'17700003021',name:'*涛',reg:'2026年12月1日 09:12',sess:'公开组 · 下午场 · 3V3',st:'候补 #1',calls:[]},
+   {id:12,phone:'188****6610',full:'18800006610',name:'**诗',reg:'2026年12月1日 09:40',sess:'公开组 · 下午场 · 3V3',st:'候补 #2',calls:[]}
+  ],
+  editLogs:[],
+  sess:null
+ };
+}
+let S=load();
+function load(){try{const x=JSON.parse(localStorage.getItem('nxp-demo'));if(x&&x.activities)return x}catch(e){}return seed()}
+function save(){localStorage.setItem('nxp-demo',JSON.stringify(S))}
+const ui={collapsed:false,pvTab:'series',draft:null,editDraft:null,tab:'reg',expanded:{},sessMode:'create',sessDraft:null,menuOpen:null};
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const act=id=>S.activities.find(a=>a.id===+id);
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2200)}
+function modal(html,cls=''){$('#modal').innerHTML=`<div class="mask" data-act="maskClose"><div class="modal ${cls}">${html}</div></div>`}
+function closeModal(){$('#modal').innerHTML=''}
+function diffClip(a,b,n=60){let p=0;while(p<a.length&&p<b.length&&a[p]===b[p])p++;const s=Math.max(0,p-20);const cut=x=>(s>0?'…':'')+x.slice(s,s+n)+(x.length>s+n?'…':'');return [cut(a)||'（空）',cut(b)||'（空）']}
+function statusCls(s){return s==='已发布'?'on':s==='定时发布'?'sch':s==='草稿'?'dr':''}
+function pic(key,label,extra=''){return `background:${IMG[key]||IMG.ed1};${extra}`}
+function qrSvg(seed=3){let r=seed,cells='';const n=25;const rnd=()=>{r=(r*9301+49297)%233280;return r/233280};for(let y=0;y<n;y++)for(let x=0;x<n;x++){if((x<8&&y<8)||(x>n-9&&y<8)||(x<8&&y>n-9))continue;if(rnd()<.47)cells+=`<rect x="${x}" y="${y}" width="1" height="1"/>`}const f=(x,y)=>`<rect x="${x}" y="${y}" width="7" height="7"/><rect x="${x+1}" y="${y+1}" width="5" height="5" fill="#fff"/><rect x="${x+2}" y="${y+2}" width="3" height="3"/>`;return `<svg class="qr" viewBox="-1 -1 27 27" shape-rendering="crispEdges"><rect x="-1" y="-1" width="27" height="27" fill="#fff"/><g fill="#111">${cells}${f(0,0)}${f(n-7,0)}${f(0,n-7)}</g></svg>`}
+function phoneShell(title,body,cta){return `<div class="phone"><div class="notch"></div><div class="sb"><span>9:41</span><span>●●● 5G ▮</span></div><div class="mph"><span>‹</span><b>${title}</b><span class="cap">••• ◉</span></div><div class="scr">${body}<div style="height:${cta?80:20}px"></div></div>${cta||''}</div>`}
+function leftOf(a){if(a.status==='已结束')return '<span class="mtag">已结束</span>';if(a.status==='定时发布')return '<span class="mtag">即将开放报名</span>';if(a.left>0)return `<span class="mtag g">剩余 ${a.left} 个名额</span>`;return a.waitOn?'<span class="mtag o">已满 · 可候补</span>':'<span class="mtag">已约满</span>'}
+
+/* ---------- layout ---------- */
+const MENU=[
+ {k:'activities',lb:'活动',ic:'cal',go:'#/activities'},
+ {k:'series',lb:'系列活动',ic:'layers',go:'#/series',isNew:true},
+ {k:'checkin',lb:'签到',ic:'check',go:'#/participant/33201'},
+ {k:'report',lb:'报告',ic:'report',go:'#/report'},
+ {k:'store',lb:'门店管理',ic:'store'},{k:'tpl',lb:'模板管理',ic:'grid'},{k:'expert',lb:'专家管理',ic:'user'},{k:'acct',lb:'账号管理',ic:'users'},{k:'bl',lb:'黑名单',ic:'lock'},{k:'set',lb:'平台设置',ic:'gear'}
+];
+function renderSider(active){
+ $('#sider').className='sider'+(ui.collapsed?' collapsed':'');document.body.classList.toggle('sc',ui.collapsed);
+ $('#sider').innerHTML=`<div class="logo" style="color:#fff">${SWOOSH}</div><nav class="menu">${MENU.map(m=>`<a class="${m.k===active?'on':''} ${m.go?'':'dis'}" ${m.go?`data-go="${m.go}"`:'data-act="notInDemo"'} title="${m.lb}">${ic(m.ic)}<span class="lb">${m.lb}</span>${m.isNew?'<span class="new">NEW</span>':''}</a>`).join('')}</nav>`;
+ document.querySelector('.trig').innerHTML=ic('menu');
+ document.querySelector('.avatar').innerHTML=ic('user');
+}
+const GUIDE=[
+ {r:'#/series',m:/^#\/series/,t:'Series 活动页',p:'P0',d:'创建系列 → 添加活动 / Editorial → 右侧实时预览 → 生成聚合链接'},
+ {r:'#/participant/33201',m:/^#\/participant/,t:'虚拟电话',p:'P0.9',d:'报名列表点 📞 → 获取虚拟号 → 通话记录'},
+ {r:'#/edit/33201',m:/^#\/edit/,t:'发布后再编辑',p:'P1',d:'已发布活动只开放图片和描述，保存后有操作日志'},
+ {r:'#/sessions/new',m:/^#\/sessions/,t:'多场次按场次配置',p:'P1',d:'每场独立名额 / 候补 / 场次名称；活动名称 22 → 33 字'},
+ {r:'#/report',m:/^#\/report/,t:'Dashboard',p:'占位',d:'待业务提供呈现样式'},
+ {r:'#/login',m:/^#\/login/,t:'运动员登录 · Okta',p:'占位',d:'连不上 Okta 时换运动员账号登录和核销'}
+];
+function renderGuide(){
+ const h=location.hash||'#/series';const min=$('#guide').classList.contains('min');
+ $('#guide').innerHTML=`<div class="gh" data-act="toggleGuide"><div><b>PRD READOUT DEMO</b><small>NXP Admin Tool Enhancement · 点击跳转</small></div><span>${min?'▴':'▾'}</span></div>
+ <div class="gb">${GUIDE.map((g,i)=>`<div class="gi ${g.m.test(h)?'on':''}" data-go="${g.r}"><i>${i+1}</i><div><b>${g.t}<span class="pri">${g.p}</span></b><span>${g.d}</span></div></div>`).join('')}</div>
+ <div class="gf"><span>示意 Demo · 非真实数据</span><button data-act="resetDemo">重置 Demo 数据</button></div>`;
+}
+
+/* ---------- router ---------- */
+function route(){
+ const h=location.hash||'#/series';const p=h.slice(2).split('/');
+ ui.menuOpen=null;closeModal();$('#userdd').classList.remove('show');
+ document.querySelectorAll('.login').forEach(e=>e.remove());
+ let active='series',html='';
+ if(p[0]==='series'&&!p[1]){active='series';ui.draft=null;html=vSeriesList()}
+ else if(p[0]==='series'){active='series';html=vSeriesEdit(p[1])}
+ else if(p[0]==='activities'){active='activities';html=vActivities()}
+ else if(p[0]==='participant'){active='checkin';html=vParticipant(p[1])}
+ else if(p[0]==='edit'){active='activities';html=vEdit(p[1])}
+ else if(p[0]==='sessions'){active='activities';html=vSessions(p[1])}
+ else if(p[0]==='report'){active='report';html=vReport()}
+ else if(p[0]==='login'){active='';html=vReport();setTimeout(vLogin)}
+ else {html=vSeriesList()}
+ renderSider(active);$('#view').innerHTML=html;renderGuide();window.scrollTo(0,0);
+ after();
+}
+let afterFns=[];function after(){const f=afterFns;afterFns=[];f.forEach(x=>x())}
+
+/* ================= 1. SERIES ================= */
+function vSeriesList(){
+ return `<div class="crumb">系列活动</div>
+ <div class="ph"><h1>系列活动 (${S.series.length})<span class="new inl">NEW</span></h1><div class="row"><button class="btn pri" data-go="#/series/new">创建系列</button></div></div>
+ <div class="banner new">${ic('layers')}<div><b>新增 · Series 活动页（P0）</b>：把同一主题的多个活动（可跨城市 / 门店）和 Editorial（thread ID）组成一个系列，生成一个聚合链接和小程序码；前台活动列表可展示为一张 Series 卡片。</div></div>
+ <div class="row" style="margin-bottom:16px"><div class="search" style="width:280px">${ic('search')}<input class="inp" placeholder="系列名称 / 编号"></div><select class="inp" style="width:180px"><option>系列状态</option><option>已发布</option><option>草稿</option><option>已下线</option></select></div>
+ <table class="tbl"><thead><tr><th>系列名称</th><th>编号</th><th>条目</th><th>上线时间</th><th>发布渠道</th><th>活动列表展示</th><th>状态</th><th>更新人</th><th></th></tr></thead><tbody>
+ ${S.series.map(s=>`<tr><td><div style="display:flex;gap:10px;align-items:center"><div style="width:44px;height:44px;border-radius:4px;${pic(s.img)}"></div><span class="nm">${esc(s.name)}</span></div></td><td>${s.id}</td><td>${s.items.filter(i=>i.k==='exp').length} 活动 · ${s.items.filter(i=>i.k==='thread').length} Editorial</td><td>${s.online}</td><td style="max-width:180px">${s.channels.join(', ')}</td><td>${s.showInList?'<span class="tag g">展示</span>':'<span class="tag">仅链接进入</span>'}</td><td><span class="status ${statusCls(s.status)}"><i></i>${s.status}</span></td><td>${s.updatedBy}<div style="font-size:12px;color:var(--mute)">${s.updated}</div></td>
+ <td><div class="more"><button data-act="openMenu" data-id="${s.id}">···</button><div class="menu-pop" id="m-${s.id}"><div data-go="#/series/${s.id}">编辑</div><div data-act="seriesLink" data-id="${s.id}">复制链接 / 小程序码</div><div data-act="seriesPreview" data-id="${s.id}">预览</div><div data-act="seriesOffline" data-id="${s.id}">${s.status==='已下线'?'重新上线':'下线'}</div></div></div></td></tr>`).join('')}
+ </tbody></table>`;
+}
+function newSeries(){return {id:'S'+(1001+S.series.length),name:'',desc:'',img:'',channels:['Nike耐克微信小程序'],showInList:true,online:'2026-12-08 10:00',offline:'2026-12-31 23:59',status:'草稿',items:[]}}
+function vSeriesEdit(id){
+ const src=id==='new'?newSeries():S.series.find(s=>s.id===id);
+ if(!ui.draft||ui.draft.id!==src.id||ui.draftFor!==id){ui.draft=JSON.parse(JSON.stringify(src));ui.draftFor=id;ui.pvTab='series'}
+ const d=ui.draft;
+ afterFns.push(bindDrag,refreshSeriesPreview);
+ return `<div class="crumb">系列活动 / <b>${id==='new'?'创建系列':'编辑系列'}</b></div>
+ <div class="ed">
+  <div class="steps"><div class="st on"><i>1</i>基本信息</div><div class="sub"><div class="on">名称 / 主图</div><div>系列描述</div></div><div class="st on"><i>2</i>系列条目</div><div class="sub"><div>活动 / Editorial</div><div>排序</div></div><div class="st on"><i>3</i>发布设置</div><div class="sub"><div>渠道 / 列表展示</div><div>上下线时间</div></div></div>
+  <div>
+   <div class="sec"><h2>基本信息</h2>
+    <div class="fld"><label>系列名称*</label><div class="hint">显示在 Series 卡片和 Series 页顶部，例如：Nike HOOPS 冬季篮球周</div><input class="inp" data-bind="name" maxlength="30" value="${esc(d.name)}" placeholder="请输入系列名称"><div class="cnt" id="c-name">${d.name.length} / 30</div></div>
+    <div class="fld"><label>系列主图*</label><div class="hint">建议 1125*844 像素，同活动详情头图；用于 Series 页 KV 和列表卡片</div>
+     ${d.img?`<div class="imgtile" style="width:300px"><div class="pic" style="${pic(d.img)}">${IMGLABEL[d.img]}</div><div class="meta"><span>series-kv.jpg · 412KB</span><button class="btn sm" data-act="pickSeriesImg">更换</button></div></div>`:`<div class="upload" style="width:300px" data-act="pickSeriesImg"><b>+ 上传图片</b><span style="font-size:12px">点击使用示例图</span></div>`}
+     <div class="err" id="e-img"></div></div>
+    <div class="fld"><label>系列描述</label><textarea class="inp" data-bind="desc" maxlength="500" placeholder="介绍这个系列的主题、时间和亮点">${esc(d.desc)}</textarea><div class="cnt" id="c-desc">${d.desc.length} / 500</div></div>
+   </div>
+   <div class="sec"><h2>系列条目</h2>
+    <div class="hint" style="margin-bottom:12px;color:var(--sub);font-size:12px">至少 1 条。拖拽 ⋮⋮ 调整顺序；一个活动可加入多个系列。系列只是聚合入口，报名、名额、候补仍按单个活动处理。</div>
+    <div class="items" id="items">${itemsHtml()}</div>
+    <div class="err" id="e-items"></div>
+    <div class="row" style="margin-top:6px"><button class="btn sm" data-act="addExp">+ 添加活动</button><button class="btn sm" data-act="addThread">+ 添加 Editorial（thread ID）</button></div>
+   </div>
+   <div class="sec"><h2>发布设置</h2>
+    <div class="fld"><label>发布渠道*</label><div class="hint">沿用活动发布渠道；与系列渠道不一致的活动不会在该渠道的 Series 页展示</div>${CH.map(c=>`<label class="chk"><input type="checkbox" data-act="toggleCh" value="${c}" ${d.channels.includes(c)?'checked':''}>${c}</label>`).join('')}</div>
+    <div class="fld"><label>在活动列表展示</label><div class="swrow"><button class="switch ${d.showInList?'on':''}" data-act="toggleShow"></button><span style="font-size:13px;color:var(--sub)">${d.showInList?'开：作为一张 Series 卡片出现在前台活动列表':'关：只能通过链接 / 小程序码进入（同「隐藏活动」）'}</span></div></div>
+    <div class="row"><div class="fld" style="flex:1"><label>上线时间*</label><input class="inp" data-bind="online" value="${esc(d.online)}"></div><div class="fld" style="flex:1"><label>下线时间*</label><input class="inp" data-bind="offline" value="${esc(d.offline)}"></div></div>
+    <div style="font-size:12px;color:var(--sub);margin-top:-8px">全部条目活动结束后自动下线，进入的用户看到「系列活动已结束」。</div>
+   </div>
+  </div>
+  <div class="sticky">
+   <div class="pv-tabs"><button class="${ui.pvTab==='series'?'on':''}" data-act="pvTab" data-v="series">Series 页</button><button class="${ui.pvTab==='list'?'on':''}" data-act="pvTab" data-v="list">活动列表</button></div>
+   <div class="pv-cap">前台预览 · ${esc(d.channels[0]||'—')}</div>
+   <div id="pv"></div>
+  </div>
+ </div>
+ <div class="bottombar"><span class="l">${id==='new'?'新建系列':'编辑 '+d.id} · 修改实时同步右侧预览</span><button class="btn" data-go="#/series">取消</button><button class="btn" data-act="saveSeries" data-v="draft">保存草稿</button><button class="btn pri" data-act="saveSeries" data-v="pub">发布</button></div>`;
+}
+function itemInfo(it,d){
+ if(it.k==='exp'){const a=act(it.id);const miss=d.channels.filter(c=>!a.channels.includes(c));return {a,title:a.name,sub:`${a.date} · ${a.city} · ${a.store}`,tag:'<span class="tag k">活动</span>',st:`<span class="status ${statusCls(a.status)}"><i></i>${a.status}</span>`,warn:miss.length?`⚠ 渠道不一致：${miss.join('、')} 不展示`:''}}
+ const t=S.threads[it.tid]||{title:it.title||'Editorial',img:'ed1'};return {title:t.title,sub:'thread ID：'+it.tid.slice(0,8)+'…',tag:'<span class="tag b">Editorial</span>',st:'',warn:''};
+}
+function itemsHtml(){const d=ui.draft;if(!d.items.length)return '<div class="empty">还没有条目，点击下方按钮添加活动或 Editorial</div>';
+ return d.items.map((it,i)=>{const f=itemInfo(it,d);return `<div class="it" draggable="true" data-idx="${i}"><span class="handle" title="拖拽排序">${ic('drag',1)}</span>${f.tag}<div><div class="t1">${esc(f.title)}</div><div class="t2">${f.sub}</div>${f.warn?`<div class="warn">${f.warn}</div>`:''}</div>${f.st}<button class="x" data-act="rmItem" data-idx="${i}" title="移除">×</button></div>`}).join('')}
+function bindDrag(){const box=$('#items');if(!box)return;let from=null;
+ box.querySelectorAll('.it').forEach(el=>{
+  el.addEventListener('dragstart',e=>{from=+el.dataset.idx;el.classList.add('drag');e.dataTransfer.effectAllowed='move'});
+  el.addEventListener('dragend',()=>{el.classList.remove('drag');box.querySelectorAll('.over').forEach(x=>x.classList.remove('over'))});
+  el.addEventListener('dragover',e=>{e.preventDefault();el.classList.add('over')});
+  el.addEventListener('dragleave',()=>el.classList.remove('over'));
+  el.addEventListener('drop',e=>{e.preventDefault();const to=+el.dataset.idx;if(from===null||from===to)return;const arr=ui.draft.items;const [m]=arr.splice(from,1);arr.splice(to,0,m);rerenderItems();toast('已调整顺序')});
+ })}
+function rerenderItems(){$('#items').innerHTML=itemsHtml();bindDrag();refreshSeriesPreview()}
+function seriesPagePreview(d){
+ const sorted=d.items.map(it=>({it,f:itemInfo(it,d)})).filter(x=>!(x.f.a&&!d.channels.some(c=>x.f.a.channels.includes(c))));
+ const live=sorted.filter(x=>!x.f.a||x.f.a.status!=='已结束'),ended=sorted.filter(x=>x.f.a&&x.f.a.status==='已结束');
+ const cards=[...live,...ended].map(({it,f})=>{
+  if(it.k==='exp'){const a=f.a;return `<div class="ecard ${a.status==='已结束'?'end':''}"><div class="th" style="${pic(a.img)}"></div><div><div class="n">${esc(a.name)}</div><div class="m">${a.date.replace('2026年','')} ${a.time.split(' ')[0]} · ${a.city} · ${esc(a.store)}</div><div class="s">${leftOf(a)}</div></div></div>`}
+  const t=S.threads[it.tid]||{title:it.title,img:'ed1'};return `<div class="edcard"><div class="cv" style="${pic(t.img)}">${IMGLABEL[t.img]||''}</div><div class="tx"><small>EDITORIAL</small>${esc(t.title)}</div></div>`}).join('');
+ const nExp=d.items.filter(i=>i.k==='exp').length;
+ return phoneShell('系列活动',`<div class="kv" style="${d.img?pic(d.img):'background:#ddd'}"><div class="bd">SERIES · ${nExp} 场活动</div><div class="tt">${esc(d.name)||'<span style="opacity:.6">系列名称</span>'}</div></div><div class="pv-body">${d.desc?`<div class="pv-desc">${esc(d.desc)}</div>`:'<div class="pv-desc" style="color:#bbb">系列描述</div>'}<div class="pv-h">系列内容<span>共 ${d.items.length} 项</span></div>${cards||'<div style="color:#bbb;font-size:12px;padding:20px 0;text-align:center">添加条目后在这里展示</div>'}</div>`,`<div class="pv-cta"><div>分享系列</div></div>`)}
+function listPreview(d){
+ const exps=d.items.filter(i=>i.k==='exp').map(i=>act(i.id)).filter(Boolean);
+ const dates=exps.map(a=>a.dk).sort();
+ const scard=d.showInList?`<div class="lcard"><div class="im" style="${d.img?pic(d.img):'background:#ccc'}"><span class="badge">系列 · ${exps.length} 场活动</span><div style="font-weight:900;font-size:17px;line-height:1.15">${esc(d.name)||'系列名称'}</div></div><div class="tx"><b>${esc(d.name)||'系列名称'}</b><span>${dates.length?dates[0]+' – '+dates[dates.length-1]:'—'} · 上海 / 北京</span></div></div>`:`<div style="margin:10px 14px;padding:10px;border:1px dashed #ccc;border-radius:8px;font-size:11px;color:#999;text-align:center">「在活动列表展示」已关闭<br>Series 卡片不出现，只能通过链接进入</div>`;
+ const others=S.activities.filter(a=>a.status!=='已结束'&&a.status!=='草稿').slice(0,4).map(a=>`<div class="lcard"><div class="im" style="${pic(a.img)};height:110px"><div style="font-weight:800;font-size:13px">${IMGLABEL[a.img]}</div></div><div class="tx"><b>${esc(a.name)}</b><span>${a.date.replace('2026年','')} · ${a.city} · ${leftOf(a)}</span></div></div>`).join('');
+ return phoneShell('活动',`<div class="chips"><span class="on">全部</span><span>上海</span><span>篮球</span><span>跑步</span><span>训练</span></div>${scard}${others}`)}
+function refreshSeriesPreview(){const el=$('#pv');if(!el)return;el.innerHTML=ui.pvTab==='list'?listPreview(ui.draft):seriesPagePreview(ui.draft)}
+function addExpModal(q=''){
+ const d=ui.draft;const ids=d.items.filter(i=>i.k==='exp').map(i=>i.id);
+ const list=S.activities.filter(a=>!q||a.name.includes(q)||String(a.id).includes(q));
+ modal(`<div class="mh">添加活动<button data-act="close">×</button></div><div class="mb"><div class="search" style="margin-bottom:14px">${ic('search')}<input class="inp" id="expq" placeholder="活动名称 / 编号" value="${esc(q)}"></div>
+ <table class="tbl"><thead><tr><th></th><th>活动名称</th><th>编号</th><th>日期</th><th>城市</th><th>状态</th></tr></thead><tbody>
+ ${list.map(a=>{const ok=a.status==='已发布'||a.status==='定时发布';const inn=ids.includes(a.id);return `<tr style="${ok?'':'color:#bbb'}"><td><input type="checkbox" class="pickexp" value="${a.id}" ${inn?'checked disabled':''} ${ok?'':'disabled'} style="width:16px;height:16px;accent-color:#111"></td><td class="nm">${esc(a.name)}${inn?' <span class="tag">已在系列中</span>':''}</td><td>${a.id}</td><td>${a.date}</td><td>${a.city}</td><td>${ok?`<span class="status ${statusCls(a.status)}"><i></i>${a.status}</span>`:`<span title="已结束活动不可添加">${a.status} · 不可添加</span>`}</td></tr>`}).join('')}
+ </tbody></table><div style="font-size:12px;color:var(--sub);margin-top:10px">只能添加「已发布」或「定时发布」的活动。</div></div>
+ <div class="mf"><button class="btn" data-act="close">取消</button><button class="btn pri" data-act="confirmExp">添加所选</button></div>`,'wide');
+ const inp=$('#expq');inp.focus();inp.setSelectionRange(q.length,q.length);inp.oninput=()=>addExpModal(inp.value);
+}
+function addThreadModal(state={}){
+ modal(`<div class="mh">添加 Editorial<button data-act="close">×</button></div><div class="mb">
+ <div class="fld"><label>thread ID*</label><div class="hint">填写 CMS editorial thread ID，系统校验后回显标题和封面。试试：<a href="javascript:void 0" data-act="fillTid" data-v="efe6c32f-dbec-4af3-9b48-87ca92c09ed1">efe6c32f-…</a> 或输入一个无效 ID</div>
+ <div class="row" style="flex-wrap:nowrap"><input class="inp" id="tid" value="${esc(state.tid||'')}" placeholder="例如 efe6c32f-dbec-4af3-9b48-87ca92c09ed1"><button class="btn" data-act="checkTid" style="height:42px">校验</button></div>
+ ${state.err?`<div class="err">${state.err}</div>`:''}</div>
+ ${state.loading?'<div class="spin"></div>':''}
+ ${state.ok?`<div class="edcard" style="width:300px"><div class="cv" style="${pic(state.ok.img)}">${IMGLABEL[state.ok.img]||''}</div><div class="tx"><small>EDITORIAL · 校验通过</small>${esc(state.ok.title)}</div></div>`:''}
+ </div><div class="mf"><button class="btn" data-act="close">取消</button><button class="btn pri" data-act="confirmThread" ${state.ok?'':'disabled'}>添加</button></div>`);
+ ui.threadState=state;
+}
+function seriesLinkModal(s,justSaved){
+ modal(`<div class="mh">${justSaved?(s.status==='已发布'?'系列已发布':'草稿已保存'):'系列链接 / 小程序码'}<button data-act="close">×</button></div><div class="mb" style="text-align:center">
+ ${justSaved?`<div style="font-size:40px;line-height:1">✓</div><div style="font-weight:700;margin:6px 0 16px">${esc(s.name)}</div>`:''}
+ ${qrSvg(s.id.charCodeAt(4))}<div style="font-size:12px;color:var(--sub);margin:6px 0 14px">小程序码 · 用于海报 / 社群</div>
+ <div class="linkbox"><span style="flex:1;text-align:left">pages/cxp/series/index?seriesId=${s.id}&amp;cp=wechat_article</span><button class="btn sm" data-act="copy">复制链接</button></div>
+ <div style="font-size:12px;color:var(--sub);margin-top:10px;text-align:left">推文只需放这一个链接；系列内活动增减后，链接不变。</div></div>
+ <div class="mf"><button class="btn pri" data-act="${justSaved?'backSeries':'close'}">${justSaved?'返回列表':'关闭'}</button></div>`)}
+
+/* ================= ACTIVITIES ================= */
+function vActivities(){
+ return `<div class="ph"><h1>活动 (5796)</h1><div class="row"><button class="btn pri" data-act="notInDemo">进入预览小程序</button><button class="btn pri" data-act="notInDemo">导出</button><button class="btn pri" data-go="#/sessions/new">创建 ▾</button></div></div>
+ <div class="row" style="margin-bottom:16px"><div class="search" style="width:220px">${ic('search')}<input class="inp" placeholder="活动名称/编号"></div><input class="inp" style="width:200px" placeholder="活动日期"><select class="inp" style="width:160px"><option>活动状态</option></select><select class="inp" style="width:160px"><option>活动详情类型</option></select></div>
+ <table class="tbl"><thead><tr><th>名称</th><th>编号</th><th>日期</th><th>发布渠道</th><th>创建人</th><th>注册人数</th><th>候补</th><th>状态</th><th></th></tr></thead><tbody>
+ ${S.activities.map(a=>{const pub=a.status==='已发布'||a.status==='定时发布';return `<tr class="${a.id===33201?'hl':''}"><td class="nm">${esc(a.name)}<div style="font-size:12px;color:var(--mute);font-weight:400">${a.type==='multi'?'多场次活动':a.type==='expert'?'专家1对1指导':'单场次活动'}</div></td><td>${a.id}</td><td>${a.date}</td><td style="max-width:200px">${a.channels.join(', ')}</td><td>${a.creator}</td><td>${a.reg}</td><td>${a.wait}</td><td><span class="status ${statusCls(a.status)}"><i></i>${a.status}</span></td>
+ <td><div class="more"><button data-act="openMenu" data-id="a${a.id}">···</button><div class="menu-pop" id="m-a${a.id}">${a.type==='multi'?`<div data-go="#/sessions/${a.id}">场次配置 <span class="new">NEW</span></div>`:'<div class="dis">查看场次</div>'}${pub?`<div data-go="#/edit/${a.id}">编辑活动 <span class="new">NEW</span></div>`:'<div data-act="notInDemo">查看活动</div>'}<div data-go="#/participant/${a.id}">注册列表</div><div data-act="notInDemo">复制活动</div><div data-act="notInDemo">另存为模板</div></div></div></td></tr>`}).join('')}
+ </tbody></table>
+ <div class="banner info" style="margin-top:18px">${ic('log')}<div>Demo 数据：<b>HOOPS 3V3 冬季挑战赛</b>（已发布 · 多场次）可演示「编辑活动」「场次配置」「注册列表 · 虚拟电话」。已结束活动菜单中没有「编辑活动」。</div></div>`;
+}
+
+/* ================= 2. VIRTUAL PHONE ================= */
+function vParticipant(id){
+ const a=act(id)||act(33201);const rows=ui.tab==='reg'?S.participants:S.waitlist;
+ return `<div class="crumb">签到 / <b>报名列表</b></div>
+ <div class="ph"><h1>${esc(a.name)}</h1><div class="row"><select class="inp" style="width:200px"><option>全部场次</option><option>U18 组 · 上午场 · 3V3</option><option>公开组 · 下午场 · 3V3</option><option>女子组 · 下午场 · 3V3</option></select><span>签到 (12/48)</span><button class="icbtn" data-act="refresh">${ic('refresh')}</button><button class="btn pri" data-act="notInDemo">导出</button></div></div>
+ <div class="banner new">${ic('phone')}<div><b>新增 · 虚拟电话（P0.9）</b>：点击手机号旁的 <b>📞 拨打</b>，系统用 Martech 虚拟号绑定「店员号 ↔ 用户号」，双方都不显示真实号码。手机号默认脱敏，查看完整号码权限收紧（TBC）。<br><span style="opacity:.8">依赖：Martech 虚拟号服务（FY27 AOP 标注「暂时不做，需 Martech 先提供」）</span></div></div>
+ <div class="row" style="margin-bottom:14px;justify-content:space-between"><div class="row"><div class="pv-tabs" style="margin:0"><button class="${ui.tab==='reg'?'on':''}" data-act="pTab" data-v="reg">报名列表 (${S.participants.length})</button><button class="${ui.tab==='wait'?'on':''}" data-act="pTab" data-v="wait">候补列表 (${S.waitlist.length})</button></div><div class="search" style="width:220px">${ic('search')}<input class="inp" placeholder="手机号后四位"></div></div><span style="font-size:12px;color:var(--sub)">全部：${rows.length}</span></div>
+ <table class="tbl"><thead><tr><th>手机号</th><th>姓名</th><th>注册时间</th><th>自定义问题</th><th>场次</th><th>状态</th><th>通话</th><th></th></tr></thead><tbody>
+ ${rows.map(r=>`<tr><td><div style="display:flex;align-items:center;gap:8px"><span style="font-variant-numeric:tabular-nums">${r.phone}</span><span style="width:16px;color:#888;cursor:pointer" data-act="eye" title="查看完整号码">${ic('eyeoff')}</span><button class="btn sm pri" data-act="call" data-id="${r.id}" title="通过虚拟号拨打" style="height:28px;padding:0 10px">📞 拨打</button></div></td><td>${r.name}</td><td>${r.reg}</td><td><a href="javascript:void 0" data-act="notInDemo">查看 ⌄</a></td><td>${r.sess}</td><td>${r.st==='已签到'?'<span class="tag g">已签到</span>':r.st.startsWith('候补')?`<span class="tag o">${r.st}</span>`:r.st}</td><td>${r.calls.length?`<a href="javascript:void 0" data-act="expand" data-id="${r.id}">${r.calls.length} 次 ${ui.expanded[r.id]?'▴':'▾'}</a>`:'<span style="color:#bbb">—</span>'}</td><td>···</td></tr>
+ ${ui.expanded[r.id]&&r.calls.length?`<tr><td colspan="8" style="background:#fafafa;padding:10px 24px"><b style="font-size:13px">通话记录</b><table class="tbl" style="margin-top:6px;background:#fff"><thead><tr><th>时间</th><th>拨打人</th><th>时长</th><th>结果</th><th>方式</th></tr></thead><tbody>${r.calls.map(c=>`<tr><td>${c.tm}</td><td>${c.by}</td><td>${c.dur}</td><td>${c.ok?'<span class="tag g">已接通</span>':'<span class="tag r">未接通</span>'}</td><td>虚拟号 ${c.vn||'170 2186 4590'}</td></tr>`).join('')}</tbody></table></td></tr>`:''}`).join('')}
+ </tbody></table>`;
+}
+function callModal(r,step=1){
+ const vn='170 '+(2000+r.id*37%8000)+' '+(4000+r.id*91%6000);
+ if(step===1)modal(`<div class="mh">联系报名用户<button data-act="close">×</button></div><div class="mb">
+  <div class="kvbox"><span>用户</span><b>${r.name} · ${r.phone}</b><span>场次</span><b>${r.sess}</b><span>状态</span><b>${r.st}</b></div>
+  <div class="fld" style="margin-top:18px"><label>店员本人手机号*</label><div class="hint">默认取账号绑定的手机号，可修改；用户只会看到虚拟号</div><input class="inp" id="staffPhone" value="139 0000 2201"></div>
+  <div style="font-size:12px;color:var(--sub)">权限：仅活动所属门店账号和 Admin 可拨打。</div></div>
+  <div class="mf"><button class="btn" data-act="close">取消</button><button class="btn pri" data-act="getVn" data-id="${r.id}">获取虚拟号</button></div>`);
+ if(step===2)modal(`<div class="mh">联系报名用户<button data-act="close">×</button></div><div class="mb"><div class="spin"></div><div style="text-align:center;color:var(--sub);font-size:13px">正在调用 Martech 虚拟号服务，绑定店员号 ↔ 用户号…</div></div>`);
+ if(step===3){ui.lastVn=vn;modal(`<div class="mh">虚拟号已生成<button data-act="close">×</button></div><div class="mb">
+  <div style="text-align:center;color:var(--sub);font-size:13px">请用 <b style="color:#111">139 0000 2201</b> 拨打</div>
+  <div class="vnum">${vn}</div>
+  <div style="text-align:center"><span class="tag y">有效期至 2026-12-21 18:00（活动结束后 24 小时，TBC）</span> <button class="btn lk" data-act="copy">复制</button></div>
+  <ol class="vsteps"><li>用你的手机拨打上面的虚拟号</li><li>系统自动转接到用户 <b>${r.name}</b>，对方来电显示为虚拟号</li><li>有效期内，用户回拨这个虚拟号可以联系到你；过期后不能接通</li></ol>
+  <div style="font-size:12px;color:var(--sub);margin-top:12px">通话记录（时间、时长、是否接通）自动回写到报名记录；是否录音 TBC（需法务确认）。</div></div>
+  <div class="mf"><button class="btn" data-act="close">关闭</button><button class="btn pri" data-act="endCall" data-id="${r.id}">模拟通话结束</button></div>`)}
+}
+
+/* ================= 3. RE-EDIT ================= */
+function vEdit(id){
+ const a=act(id)||act(33201);
+ if(!ui.editDraft||ui.editDraft.id!==a.id){ui.editDraft={id:a.id,img:a.img,listImg:a.img,passImg:a.img,intro:a.intro||'',desc:a.desc||'3V3 半场赛制，每队 3–4 人。小组循环后进入淘汰赛，每场 10 分钟或先得 21 分。\n现场有 Nike HOOPS 教练担任裁判，并提供新品试穿。',notice:a.notice||''}}
+ const d=ui.editDraft;const o=origEdit(a);
+ afterFns.push(refreshEditPreview);
+ const lockF=(lb,val,note='')=>`<div class="fld"><label>${lb}<span class="lock">${ic('lock')} 发布后不可修改${note}</span></label><input class="inp" value="${esc(val)}" disabled></div>`;
+ const chg=k=>d[k]!==o[k];
+ return `<div class="crumb">活动 / <b>编辑活动</b></div>
+ <div class="banner warn">${ic('lock')}<div><b>活动已发布</b>（报名中 · 90/96）。本期发布后只能修改 <b>活动图片</b> 和 <b>活动描述</b>（活动简介、活动详情描述、活动须知），其他字段已锁定。保存后前台约 5 分钟内生效，不通知已报名用户。<span class="new inl">NEW</span></div></div>
+ <div class="ed">
+  <div class="steps"><div class="st"><i>1</i>基本信息</div><div class="sub"><div>名称 / 门店 / 时间</div><div>容纳人数</div></div><div class="st on"><i>2</i>活动详情</div><div class="sub"><div class="on">活动图片</div><div class="on">活动描述</div><div class="on">活动须知</div></div><div class="st"><i>3</i>注册设置</div><div class="st"><i>4</i>法律条款</div><div class="st"><i>5</i>活动发布</div>
+   <button class="btn sm" style="margin-top:18px" data-act="openLogs">${ic('log').replace('<svg','<svg style="width:14px;height:14px"')} 操作日志 (${S.editLogs.length})</button></div>
+  <div>
+   <div class="sec locked"><h2>基本信息</h2>${lockF('活动名称*',a.name)}${lockF('所属门店',a.store)}${lockF('日期/时间',a.date+' · 3 个场次','；场次名额和候补见「场次配置」')}${lockF('容纳人数','按场次配置（共 96 人）')}</div>
+   <div class="sec"><h2>活动图片 <span class="tag g">可修改</span></h2>
+    <div class="imgs">
+     ${[['img','活动详情头图/分享图*','1125*844'],['listImg','活动列表图*','360*480'],['passImg','活动通行证图*','300*300']].map(([k,lb,sz])=>`<div><div style="font-weight:600;font-size:13px;margin-bottom:6px">${lb}${chg(k)?'<span class="dot"></span>':''}</div><div class="imgtile ${chg(k)?'changed':''}"><div class="pic" style="${pic(d[k])}">${IMGLABEL[d[k]]}</div><div class="meta"><span>${sz}</span><button class="btn sm" data-act="swapImg" data-k="${k}">更换</button></div></div></div>`).join('')}
+    </div><div style="font-size:12px;color:var(--sub);margin-top:8px">建议尺寸同创建时；大小不超过 1M，格式为 jpg、png、jpeg、gif</div></div>
+   <div class="sec"><h2>活动详情 <span class="tag g">描述可修改</span></h2>
+    ${lockF('活动标题*',a.title||a.name,'（是否放开 TBC）')}
+    <div class="fld"><label>活动简介*${chg('intro')?'<span class="dot"></span>':''}</label><textarea class="inp ${chg('intro')?'changed':''}" data-ebind="intro" maxlength="200">${esc(d.intro)}</textarea><div class="cnt" id="c-intro">${d.intro.length} / 200</div></div>
+    <div class="fld"><label>活动详情描述${chg('desc')?'<span class="dot"></span>':''}</label><div class="hint">文字 / 图片卡 / 图组卡，前端按顺序展示</div><textarea class="inp ${chg('desc')?'changed':''}" data-ebind="desc" style="min-height:110px">${esc(d.desc)}</textarea><div class="row" style="margin-top:8px"><button class="btn sm" data-act="notInDemo">添加文字</button><button class="btn sm" data-act="notInDemo">添加图片卡</button><button class="btn sm" data-act="notInDemo">添加图组卡</button></div></div>
+    <div class="fld"><label>活动须知概要*${chg('notice')?'<span class="dot"></span>':''}</label><div class="hint">回车键可换行，小程序端会给每一段自动编号</div><textarea class="inp ${chg('notice')?'changed':''}" data-ebind="notice" maxlength="2000">${esc(d.notice)}</textarea><div class="cnt" id="c-notice">${d.notice.length} / 2000</div></div>
+   </div>
+   <div class="sec locked"><h2>注册设置 <span class="lock">${ic('lock')} 不可修改</span></h2><div style="color:var(--mute);font-size:13px">注册时间、完全注册 / 快速注册、自定义问题、黑名单、消息通知</div></div>
+   <div class="sec locked"><h2>法律条款 <span class="lock">${ic('lock')} 不可修改</span></h2><div style="color:var(--mute);font-size:13px">免责条款、隐私条款、用户肖像许可、数据共享协议</div></div>
+   <div class="sec locked"><h2>活动发布 <span class="lock">${ic('lock')} 不可修改</span></h2><div style="color:var(--mute);font-size:13px">发布渠道、发布方式、会员专享、禁止分享、隐藏活动</div></div>
+  </div>
+  <div class="sticky"><div class="pv-cap">前台预览 · 活动详情页（修改实时同步）</div><div id="pv"></div></div>
+ </div>
+ <div class="bottombar"><span class="l" id="chgcount"></span><button class="btn" data-act="resetEdit">撤销修改</button><button class="btn pri" id="saveEdit" data-act="saveEdit">保存修改</button></div>`;
+}
+function origEdit(a){return {img:a.img,listImg:a.listImg||a.img,passImg:a.passImg||a.img,intro:a.intro||'',desc:a.desc||'3V3 半场赛制，每队 3–4 人。小组循环后进入淘汰赛，每场 10 分钟或先得 21 分。\n现场有 Nike HOOPS 教练担任裁判，并提供新品试穿。',notice:a.notice||''}}
+const EDLB={img:'活动详情头图',listImg:'活动列表图',passImg:'活动通行证图',intro:'活动简介',desc:'活动详情描述',notice:'活动须知'};
+function editChanges(){const d=ui.editDraft,a=act(d.id),o=origEdit(a);return Object.keys(o).filter(k=>d[k]!==o[k])}
+function refreshEditPreview(){
+ const d=ui.editDraft;if(!d||!$('#pv'))return;const a=act(d.id);const ch=editChanges();
+ $('#pv').innerHTML=phoneShell('活动详情',`<div class="kv ${ch.includes('img')?'changed':''}" style="${pic(d.img)};height:190px"><div class="bd">NIKE HOOPS · 上海</div><div class="tt">${esc(a.title||a.name)}</div></div><div class="pv-body"><div style="font-size:11px;color:var(--sub)">${a.date} ${a.time} · ${esc(a.store)}</div><div class="pv-desc ${ch.includes('intro')?'changed':''}" style="margin-top:8px">${esc(d.intro)}</div><div class="pv-h">活动详情</div><div class="pv-desc ${ch.includes('desc')?'changed':''}">${esc(d.desc)}</div><div class="pv-h">活动须知</div><div class="pv-desc ${ch.includes('notice')?'changed':''}">${d.notice.split('\n').filter(Boolean).map((l,i)=>`${i+1}. ${esc(l)}`).join('\n')}</div></div>`,`<div class="pv-cta"><div>选择场次报名</div></div>`);
+ const n=ch.length;$('#chgcount').innerHTML=n?`<span class="dot" style="margin:0"></span> 已修改 ${n} 项：${ch.map(k=>EDLB[k]).join('、')}`:'未修改';$('#saveEdit').disabled=!n;
+}
+
+/* ================= 4. MULTI-SESSION ================= */
+function defaultSess(mode){
+ if(mode==='new')return {mode,name:'HOOPS 3V3 冬季挑战赛 · 上海站 · 青少年与公开组',date:'2026-12-20',sessions:[
+  {name:'U18 组 · 上午场 · 3V3',start:'09:00',end:'12:00',cap:32,waitOn:true,waitCap:10,auto:true,reg:0,waitN:0},
+  {name:'公开组 · 下午场 · 3V3',start:'13:30',end:'16:30',cap:48,waitOn:true,waitCap:20,auto:true,reg:0,waitN:0},
+  {name:'',start:'16:30',end:'18:00',cap:16,waitOn:false,waitCap:0,auto:false,reg:0,waitN:0}],bulkCap:'',bulkWait:true};
+ return {mode,name:'HOOPS 3V3 冬季挑战赛',date:'2026-12-20',sessions:[
+  {name:'U18 组 · 上午场 · 3V3',start:'09:00',end:'12:00',cap:32,waitOn:true,waitCap:10,auto:true,reg:32,waitN:4},
+  {name:'公开组 · 下午场 · 3V3',start:'13:30',end:'16:30',cap:48,waitOn:true,waitCap:20,auto:true,reg:48,waitN:2},
+  {name:'女子组 · 下午场 · 3V3',start:'16:30',end:'18:00',cap:16,waitOn:false,waitCap:0,auto:false,reg:10,waitN:0}],bulkCap:'',bulkWait:true};
+}
+function vSessions(id){
+ const mode=id==='new'?'new':'pub';
+ if(!ui.sessDraft||ui.sessDraft.mode!==mode)ui.sessDraft=defaultSess(mode);
+ const d=ui.sessDraft;afterFns.push(refreshSessPreview);
+ const pub=mode==='pub';
+ return `<div class="crumb">活动 / <b>${pub?'场次配置 · HOOPS 3V3 冬季挑战赛':'新增活动'}</b></div>
+ <div class="row" style="justify-content:space-between;margin-bottom:14px"><div class="pv-tabs" style="margin:0"><button class="${!pub?'on':''}" data-go="#/sessions/new">创建活动时</button><button class="${pub?'on':''}" data-go="#/sessions/33201">发布后（已有报名）</button></div></div>
+ <div class="banner new">${ic('grid')}<div><b>新增 · 多场次按场次配置（P1）</b>：每个场次单独设置 <b>场次名称、名额、候补（开关 / 上限 / 自动补位）</b>；活动名称上限 <b>22 → 33 字（+50%）</b>。现状：多场次只能设一个统一「容纳人数」，候补仅单场次可设，场次没有名称。</div></div>
+ <div class="ed">
+  <div class="steps"><div class="st on"><i>1</i>基本信息</div><div class="sub"><div class="on">名称信息</div><div>所属门店/活动地址</div><div class="on">日期/时间</div><div class="on">容纳人数 · 候补</div><div>内部信息</div></div><div class="st"><i>2</i>活动详情</div><div class="st"><i>3</i>注册设置</div><div class="st"><i>4</i>法律条款</div><div class="st"><i>5</i>活动发布</div></div>
+  <div>
+   <div class="sec"><h2>基本信息</h2><div class="fld"><label>活动名称*${pub?`<span class="lock">${ic('lock')} 发布后不可修改</span>`:''}</label><div class="hint">此名称显示在活动列表页，例如：耐克专家1对1指导 · 金银潭换季优惠店</div><input class="inp" data-sbind="name" maxlength="33" value="${esc(d.name)}" ${pub?'disabled':''}><div class="cnt" id="c-sname"><span class="tag o" style="margin-right:6px">原 22 字 → 33 字</span>${d.name.length} / 33</div></div></div>
+   <div class="sec"><h2>日期/时间</h2>
+    ${['单场次活动','多场次活动','专家1对1指导'].map((t,i)=>`<label class="chk" style="display:flex;margin-bottom:10px"><input type="radio" ${i===1?'checked':''} ${pub||i!==1?'disabled':''}> ${t}</label>`).join('')}
+    <div class="dateblk"><div class="fld" style="margin-bottom:6px"><label>日期*</label><input class="inp" value="2026年12月20日" ${pub?'disabled':''}></div>
+     ${!pub?`<div class="bulk"><div><div class="lbl">统一设置名额</div><input class="inp" style="width:120px" type="number" min="0" id="bulkCap" placeholder="每场人数"></div><div><div class="lbl">候补</div><div class="swrow" style="height:42px"><button class="switch ${d.bulkWait?'on':''}" data-act="bulkWait"></button><span style="font-size:13px">${d.bulkWait?'全部开启':'全部关闭'}</span></div></div><button class="btn sm" data-act="applyBulk" style="height:42px">应用到全部场次</button><span style="font-size:12px;color:var(--sub);flex-basis:100%">先统一设置，再按场次单独调整</span></div>`:''}
+     <div id="sesslist">${sessListHtml()}</div>
+     ${!pub?'<button class="btn lk" data-act="addSess">添加场次</button>':''}
+    </div>
+    ${!pub?'<div style="text-align:right"><button class="btn sm" data-act="notInDemo">添加日期</button></div>':''}
+   </div>
+   <div class="sec"><h2>容纳人数</h2><div style="font-size:13px;color:var(--sub)">多场次活动改为 <b style="color:#111">按场次设置</b>（见上方每个场次），合计 <b style="color:#111" id="totalCap">${d.sessions.reduce((s,x)=>s+(+x.cap||0),0)}</b> 人。</div></div>
+  </div>
+  <div class="sticky"><div class="pv-cap">前台预览 · 选择场次</div><div id="pv"></div></div>
+ </div>
+ <div class="bottombar"><span class="l">${pub?'名额只能增加，减少时不能低于该场已报名人数；增加后有候补的场次自动补位':'创建模式'}</span><button class="btn" data-go="#/activities">取消</button><button class="btn pri" data-act="saveSess">${pub?'保存场次配置':'下一步'}</button></div>`;
+}
+function sessListHtml(){
+ const d=ui.sessDraft,pub=d.mode==='pub';
+ return d.sessions.map((s,i)=>{const capErr=pub&&(+s.cap<s.reg);const nameOk=s.name.length<=20;
+  return `<div class="sess"><div class="hd"><span>场次${i+1}${s.name?' · '+esc(s.name):''}</span>${!pub&&d.sessions.length>1?`<button class="x" data-act="rmSess" data-i="${i}">×</button>`:''}</div><div class="bd">
+  <div class="full"><div class="lbl">场次名称 <span class="new inl">NEW</span></div><input class="inp" data-ss="${i}" data-f="name" maxlength="20" value="${esc(s.name)}" placeholder="例如：U18 组 · 上午场 · 3V3（选填，不填显示时间）"><div class="cnt" id="c-ss${i}">${s.name.length} / 20</div></div>
+  <div><div class="lbl">开始时间*</div><input class="inp" value="${s.start}" ${pub?'disabled':''}></div><div><div class="lbl">结束时间</div><input class="inp" value="${s.end}" ${pub?'disabled':''}></div>
+  <div class="full"><div class="lbl">名额* <span class="new inl">NEW</span></div><input class="inp" type="number" min="0" data-ss="${i}" data-f="cap" value="${s.cap}" style="width:160px;${capErr?'border-color:var(--red)':''}">${pub?`<div class="regs">已报名 <b style="color:#111">${s.reg}</b> / ${s.cap} · 候补 ${s.waitN} 人</div>`:''}<div class="err" id="e-cap${i}">${capErr?`名额不能少于已报名人数（${s.reg}）`:''}</div></div>
+  <div class="waitbox"><div class="swrow"><button class="switch ${s.waitOn?'on':''}" data-act="waitOn" data-i="${i}" ${pub&&s.waitOn&&s.waitN>0?'disabled title="已有候补用户，不能关闭候补（TBC）"':''}></button><b style="font-size:13px">候补</b></div>
+   ${s.waitOn?`<div><div class="lbl" style="font-size:12px">候补上限</div><input class="inp" type="number" min="0" data-ss="${i}" data-f="waitCap" value="${s.waitCap}" placeholder="不填为不限"></div><label class="chk" style="margin:18px 0 0"><input type="checkbox" data-act="autoFill" data-i="${i}" ${s.auto?'checked':''}> 自动补位（开始前 2 小时外）</label>`:`<div style="grid-column:2/-1;font-size:12px;color:var(--mute)">${pub&&s.waitN===0?'可开启：约满后用户可加入本场候补':'未开启：约满后显示「已约满」'}</div>`}
+   ${pub&&s.waitOn&&s.waitN>0?'<div style="grid-column:1/-1;font-size:12px;color:var(--sub)">已有 '+s.waitN+' 人候补，不能关闭候补（TBC）</div>':''}
+  </div></div></div>`}).join('')}
+function refreshSessPreview(){
+ const d=ui.sessDraft;if(!d||!$('#pv'))return;
+ const cards=d.sessions.map((s,i)=>{const left=Math.max(0,(+s.cap||0)-s.reg);const full=left===0;
+  const st=full?(s.waitOn?`<span class="mtag o">已约满 · 加入候补${s.waitN?'（'+s.waitN+' 人在排）':''}</span>`:'<span class="mtag">已约满</span>'):`<span class="mtag g">剩余 ${left} 个名额</span>`;
+  return `<div class="sesscard ${i===0&&!full?'sel':''} ${full?'full':''}"><div class="a"><b>${esc(s.name)||`12月20日 ${s.start}-${s.end}`}</b>${st}</div><div class="b">12月20日 ${s.start} - ${s.end}${s.name?'':' · 未设置场次名称'}</div></div>`}).join('');
+ const anyFull=d.sessions.every(s=>(+s.cap||0)-s.reg<=0);
+ $('#pv').innerHTML=phoneShell('选择场次',`<div class="kv" style="${pic('hoops')};height:120px"><div class="bd">NIKE HOOPS · 上海</div><div class="tt" style="font-size:15px">${esc(d.name)}</div></div><div class="pv-body"><div class="pv-h">选择场次<span>${d.sessions.length} 个场次</span></div>${cards}<div style="font-size:10.5px;color:var(--sub);margin-top:6px">每个场次单独计算名额和候补；候补按场次独立排队。</div></div>`,`<div class="pv-cta"><div class="${anyFull?'dis':''}">${anyFull?'全部约满':'立即报名'}</div></div>`);
+ const t=$('#totalCap');if(t)t.textContent=d.sessions.reduce((s,x)=>s+(+x.cap||0),0);
+}
+
+/* ================= 5/6. PLACEHOLDERS ================= */
+function vReport(){
+ const k=[['36','发布的活动数量'],['1,284','报名次数'],['96','候补次数'],['78%','报名次数/报名容量'],['902','签到次数'],['70%','签到次数/需出席次数'],['41','活动开始前一小时内报名人次数'],['1,106','报名人数']];
+ return `<div class="ph"><h1>报告</h1></div>
+ <div class="banner ph"><span style="font-size:18px">🧩</span><div><b>Placeholder · Dashboard</b>：业务会提供希望呈现的 Dashboard 样式，收到后补充指标、维度、筛选和数据来源。下方为现有「报告」页面（QA 环境），仅作参照。</div></div>
+ <div class="phwrap"><div class="row" style="margin-bottom:16px"><select class="inp" style="width:140px"><option>本月</option></select><select class="inp" style="width:160px"><option>活动城市：全部</option></select><select class="inp" style="width:160px"><option>门店类型：全部</option></select><select class="inp" style="width:160px"><option>活动分类：全部</option></select><button class="btn sm">重置</button><button class="btn sm pri">查询</button></div>
+ <div class="kpis">${k.map(x=>`<div class="kpi"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div>
+ <div class="ov"><div><div style="font-size:30px">📊</div><b style="font-size:16px">Dashboard 样式待业务提供</b><div style="font-size:13px;color:var(--sub);margin-top:6px">来源：CXP Request Candidates #9 Remarks「dashboard」<br>PRD 第 8.1 节 · 占位</div></div></div></div>`;
+}
+function vLogin(){
+ const el=document.createElement('div');el.className='login';
+ el.innerHTML=`<div class="top">⚙︎<br>Sign in with your account to access nike.tech.nxp-portal</div>
+ <div class="card"><div class="lg">${SWOOSH}</div><div class="cb" style="text-align:center"><div style="font-weight:700;margin-bottom:14px">Nike活动体验后台</div><button class="btn pri" style="width:100%;justify-content:center" data-act="oktaFail">跳转Okta登录</button>
+ <div style="margin-top:14px;font-size:13px"><a href="javascript:void 0" data-act="placeholderOkta" style="color:#111">无法连接 Okta？使用运动员账号登录</a> <span class="tag y">Placeholder</span></div></div></div>
+ <div class="back"><button class="btn sm" data-go="#/series">← 返回 Demo</button></div>`;
+ document.body.appendChild(el);
+}
+function oktaModal(){modal(`<div class="mh">运动员登录与核销 · Okta<span class="tag y" style="margin-left:8px">Placeholder</span><button data-act="close">×</button></div><div class="mb">
+ <div class="banner ph" style="margin-bottom:14px"><div><b>占位 · 问题和方案待补充</b>（PRD 第 8.2 节）</div></div>
+ <div class="kvbox"><span>问题</span><b style="font-weight:500">运动员（店员）在门店连接不上 Okta，无法登录 CXP Admin Tool，导致不能核销</b><span>方向</span><b style="font-weight:500">支持换一个运动员账号登录系统并核销</b></div>
+ <div style="font-weight:600;margin:16px 0 6px">待补充</div><ul style="margin:0;padding-left:18px;font-size:13px;color:#444;line-height:1.9"><li>问题发生的门店 / 设备 / 网络范围和频率</li><li>换账号的方式和权限范围</li><li>核销记录的操作人归属</li><li>Okta 不可用时是否需要兜底登录方式</li></ul></div>
+ <div class="mf"><button class="btn pri" data-act="close">知道了</button></div>`)}
+
+/* ================= events ================= */
+const A={
+ toggleSider(){ui.collapsed=!ui.collapsed;renderSider(currentActive())},
+ toggleUser(e){if(e.target.closest('.dropdown'))return;$('#userdd').classList.toggle('show')},
+ toggleGuide(){localStorage.setItem('nxp-demo-guide-min',$('#guide').classList.toggle('min')?'1':'');renderGuide()},
+ resetDemo(){localStorage.removeItem('nxp-demo');S=seed();ui.draft=null;ui.editDraft=null;ui.sessDraft=null;ui.expanded={};route();toast('Demo 数据已重置')},
+ notInDemo(){toast('Demo 未包含此功能（沿用现有）')},
+ maskClose(e){if(e.target.classList.contains('mask'))closeModal()},
+ close:closeModal,
+ openMenu(e,el){e.stopPropagation();const m=$('#m-'+el.dataset.id);const was=m.classList.contains('show');document.querySelectorAll('.menu-pop').forEach(x=>x.classList.remove('show'));if(!was)m.classList.add('show')},
+ copy(){toast('已复制到剪贴板')},
+ refresh(){toast('已刷新')},
+ /* series */
+ pickSeriesImg(){const opts=['series1','series2','hoops2'];const d=ui.draft;d.img=opts[(opts.indexOf(d.img)+1)%opts.length];route()},
+ pvTab(e,el){ui.pvTab=el.dataset.v;document.querySelectorAll('.pv-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===ui.pvTab));refreshSeriesPreview()},
+ toggleCh(e,el){const d=ui.draft;const c=el.value;d.channels=el.checked?[...d.channels,c]:d.channels.filter(x=>x!==c);rerenderItems();document.querySelector('.pv-cap').textContent='前台预览 · '+(d.channels[0]||'—')},
+ toggleShow(){ui.draft.showInList=!ui.draft.showInList;ui.pvTab='list';const y=window.scrollY;route();window.scrollTo(0,y)},
+ rmItem(e,el){ui.draft.items.splice(+el.dataset.idx,1);rerenderItems()},
+ addExp(){addExpModal()},
+ confirmExp(){const ids=[...document.querySelectorAll('.pickexp:checked:not(:disabled)')].map(x=>+x.value);ids.forEach(id=>ui.draft.items.push({k:'exp',id}));closeModal();rerenderItems();if(ids.length)toast(`已添加 ${ids.length} 个活动`)},
+ addThread(){addThreadModal()},
+ fillTid(e,el){$('#tid').value=el.dataset.v},
+ checkTid(){const tid=$('#tid').value.trim();if(!tid){addThreadModal({err:'请输入 thread ID'});return}addThreadModal({tid,loading:true});setTimeout(()=>{if(S.threads[tid])addThreadModal({tid,ok:S.threads[tid]});else if(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tid)){S.threads[tid]={title:'Editorial · '+tid.slice(0,8),img:'ed1'};addThreadModal({tid,ok:S.threads[tid]})}else addThreadModal({tid,err:'thread ID 不存在或已下线，请检查后重试'})},700)},
+ confirmThread(){const st=ui.threadState;if(ui.draft.items.some(i=>i.k==='thread'&&i.tid===st.tid)){toast('该 Editorial 已在系列中');return}ui.draft.items.push({k:'thread',tid:st.tid});closeModal();rerenderItems();toast('已添加 Editorial')},
+ saveSeries(e,el){const d=ui.draft;let ok=true;
+  if(!d.name.trim()){ok=false;const i=document.querySelector('[data-bind=name]');i.style.borderColor='var(--red)';i.scrollIntoView({block:'center'})}
+  $('#e-img').textContent=d.img?'':'请上传系列主图';if(!d.img)ok=false;
+  $('#e-items').textContent=d.items.length?'':'至少添加 1 个条目';if(!d.items.length)ok=false;
+  if(!d.channels.length){ok=false;toast('请选择发布渠道')}
+  if(!ok){toast('请完善必填项');return}
+  d.status=el.dataset.v==='pub'?'已发布':'草稿';d.updatedBy='Sabrina Chen';d.updated='2026-12-01 15:30';
+  const i=S.series.findIndex(s=>s.id===d.id);if(i>=0)S.series[i]=JSON.parse(JSON.stringify(d));else S.series.unshift(JSON.parse(JSON.stringify(d)));save();seriesLinkModal(d,true)},
+ backSeries(){closeModal();ui.draft=null;location.hash='#/series'},
+ seriesLink(e,el){seriesLinkModal(S.series.find(s=>s.id===el.dataset.id))},
+ seriesPreview(e,el){const s=S.series.find(x=>x.id===el.dataset.id);modal(`<div class="mh">预览 · ${esc(s.name)}<button data-act="close">×</button></div><div class="mb" style="display:flex;gap:24px;justify-content:center;background:#fafafa">${seriesPagePreview(s)}${listPreview(s)}</div>`,'wide')},
+ seriesOffline(e,el){const s=S.series.find(x=>x.id===el.dataset.id);s.status=s.status==='已下线'?'已发布':'已下线';save();route();toast(s.status==='已下线'?'已下线，前台不再展示':'已重新上线')},
+ /* phone */
+ pTab(e,el){ui.tab=el.dataset.v;route()},
+ eye(){toast('查看完整号码：权限收紧，是否保留 TBC')},
+ call(e,el){const r=[...S.participants,...S.waitlist].find(x=>x.id===+el.dataset.id);callModal(r,1)},
+ getVn(e,el){const r=[...S.participants,...S.waitlist].find(x=>x.id===+el.dataset.id);callModal(r,2);setTimeout(()=>callModal(r,3),900)},
+ endCall(e,el){const r=[...S.participants,...S.waitlist].find(x=>x.id===+el.dataset.id);r.calls.unshift({tm:'2026-12-01 15:'+String(10+r.calls.length*7).padStart(2,'0'),by:'Sabrina Chen',dur:'02:0'+(r.id%9),ok:true,vn:ui.lastVn});ui.expanded[r.id]=true;save();closeModal();route();toast('通话已结束，记录已回写')},
+ expand(e,el){ui.expanded[el.dataset.id]=!ui.expanded[el.dataset.id];route()},
+ /* edit */
+ swapImg(e,el){const k=el.dataset.k;const d=ui.editDraft;const a=act(d.id);d[k]=d[k]===a.img?'poster2':a.img;const y=window.scrollY;route();window.scrollTo(0,y)},
+ resetEdit(){ui.editDraft=null;const y=window.scrollY;route();window.scrollTo(0,y);toast('已撤销修改')},
+ saveEdit(){const ch=editChanges();if(!ch.length)return;modal(`<div class="mh">确认保存修改？<button data-act="close">×</button></div><div class="mb"><div class="banner warn" style="margin-bottom:12px"><div>活动已发布，修改将同步到前台（约 5 分钟内生效）。只修改图片和描述，<b>不会通知已报名用户</b>。</div></div><b style="font-size:13px">本次修改</b><ul style="margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.9">${ch.map(k=>`<li>${EDLB[k]}</li>`).join('')}</ul></div><div class="mf"><button class="btn" data-act="close">取消</button><button class="btn pri" data-act="confirmEdit">确认保存</button></div>`)},
+ confirmEdit(){const d=ui.editDraft,a=act(d.id),o=origEdit(a);const ch=editChanges();
+  S.editLogs.unshift({tm:'2026-12-01 15:'+String(20+S.editLogs.length).padStart(2,'0'),by:'Sabrina Chen',changes:ch.map(k=>({k,from:/img|Img/.test(k)?IMGLABEL[o[k]]:o[k],to:/img|Img/.test(k)?IMGLABEL[d[k]]:d[k]}))});
+  ch.forEach(k=>a[k]=d[k]);save();closeModal();ui.editDraft=null;route();toast('已保存，前台约 5 分钟内生效');setTimeout(A.openLogs,500)},
+ openLogs(){const box=document.createElement('div');box.className='drawer';box.innerHTML=`<div class="mh">操作日志 · HOOPS 3V3 冬季挑战赛<button onclick="this.closest('.drawer').remove()">×</button></div><div class="mb">${S.editLogs.length?S.editLogs.map(l=>`<div class="log"><b>${l.by}</b> 修改了 ${l.changes.length} 项<div class="tm">${l.tm}</div>${l.changes.map(c=>{const [f,t]=diffClip(String(c.from),String(c.to));return `<div class="ch"><b>${EDLB[c.k]}</b><br><del>${esc(f)}</del><br><ins>${esc(t)}</ins></div>`}).join('')}</div>`).join(''):'<div style="color:var(--mute);text-align:center;padding:40px 0">暂无修改记录<br><span style="font-size:12px">修改图片或描述并保存后，这里记录修改人、时间、修改前后内容</span></div>'}</div>`;document.querySelectorAll('.drawer').forEach(x=>x.remove());document.body.appendChild(box)},
+ /* sessions */
+ bulkWait(){ui.sessDraft.bulkWait=!ui.sessDraft.bulkWait;const y=window.scrollY;route();window.scrollTo(0,y)},
+ applyBulk(){const d=ui.sessDraft;const v=$('#bulkCap').value;d.sessions.forEach(s=>{if(v!=='')s.cap=+v;s.waitOn=d.bulkWait;if(d.bulkWait&&!s.waitCap)s.waitCap=10;s.auto=d.bulkWait});rerenderSess();toast('已应用到全部场次，可再按场次调整')},
+ addSess(){ui.sessDraft.sessions.push({name:'',start:'18:00',end:'20:00',cap:20,waitOn:false,waitCap:0,auto:false,reg:0,waitN:0});rerenderSess()},
+ rmSess(e,el){ui.sessDraft.sessions.splice(+el.dataset.i,1);rerenderSess()},
+ waitOn(e,el){const s=ui.sessDraft.sessions[+el.dataset.i];s.waitOn=!s.waitOn;if(s.waitOn&&!s.waitCap)s.waitCap=10;s.auto=s.waitOn;rerenderSess()},
+ autoFill(e,el){const s=ui.sessDraft.sessions[+el.dataset.i];s.auto=el.checked},
+ saveSess(){const d=ui.sessDraft;const bad=d.sessions.findIndex(s=>d.mode==='pub'&&+s.cap<s.reg);if(bad>=0){toast(`场次${bad+1}：名额不能少于已报名人数`);return}
+  if(d.mode==='pub'){const filled=d.sessions.filter(s=>+s.cap>s.reg&&s.waitN>0).map(s=>{const n=Math.min(s.waitN,+s.cap-s.reg);s.reg+=n;s.waitN-=n;return `${s.name}：候补 ${n} 人自动补位`});rerenderSess();toast(filled.length?filled.join('；'):'场次配置已保存')}else toast('已保存，进入下一步「活动详情」')},
+ placeholderOkta(){$('#userdd').classList.remove('show');oktaModal()},
+ oktaFail(){modal(`<div class="mh">Okta 连接失败<button data-act="close">×</button></div><div class="mb" style="text-align:center"><div style="font-size:34px">⚠︎</div><div style="margin:8px 0 4px;font-weight:600">无法连接到 nike.okta.com</div><div style="font-size:13px;color:var(--sub)">门店网络下运动员账号连不上 Okta，无法登录和核销（示意）</div></div><div class="mf"><button class="btn" data-act="close">重试</button><button class="btn pri" data-act="placeholderOkta">使用运动员账号登录</button></div>`)}
+};
+function currentActive(){const h=location.hash;return h.startsWith('#/series')?'series':h.startsWith('#/participant')?'checkin':h.startsWith('#/report')?'report':'activities'}
+function rerenderSess(){$('#sesslist').innerHTML=sessListHtml();refreshSessPreview()}
+
+document.addEventListener('click',e=>{
+ const go=e.target.closest('[data-go]');
+ const a=e.target.closest('[data-act]');
+ if(!e.target.closest('.more'))document.querySelectorAll('.menu-pop.show').forEach(x=>x.classList.remove('show'));
+ if(!e.target.closest('.user'))$('#userdd').classList.remove('show');
+ if(go&&(!a||a.contains(go))){e.preventDefault();if(location.hash===go.dataset.go)route();else location.hash=go.dataset.go;return}
+ if(a&&A[a.dataset.act]){if(a.tagName==='A')e.preventDefault();if(a.dataset.act!=='openMenu')document.querySelectorAll('.menu-pop.show').forEach(x=>x.classList.remove('show'));A[a.dataset.act](e,a)}
+});
+document.addEventListener('input',e=>{
+ const t=e.target;
+ if(t.dataset.bind&&ui.draft){ui.draft[t.dataset.bind]=t.value;const c=$('#c-'+t.dataset.bind);if(c)c.textContent=`${t.value.length} / ${t.maxLength>0?t.maxLength:''}`;t.style.borderColor='';refreshSeriesPreview()}
+ if(t.dataset.ebind&&ui.editDraft){ui.editDraft[t.dataset.ebind]=t.value;const c=$('#c-'+t.dataset.ebind);if(c)c.textContent=`${t.value.length} / ${t.maxLength}`;refreshEditPreview()}
+ if(t.dataset.sbind&&ui.sessDraft){ui.sessDraft.name=t.value;$('#c-sname').innerHTML=`<span class="tag o" style="margin-right:6px">原 22 字 → 33 字</span>${t.value.length} / 33`;refreshSessPreview()}
+ if(t.dataset.ss!==undefined&&ui.sessDraft){const s=ui.sessDraft.sessions[+t.dataset.ss];const f=t.dataset.f;s[f]=f==='name'?t.value:t.value;
+  if(f==='name'){$('#c-ss'+t.dataset.ss).textContent=`${t.value.length} / 20`;t.closest('.sess').querySelector('.hd span').textContent=`场次${+t.dataset.ss+1}${t.value?' · '+t.value:''}`}
+  if(f==='cap'&&ui.sessDraft.mode==='pub'){const bad=+t.value<s.reg;t.style.borderColor=bad?'var(--red)':'';$('#e-cap'+t.dataset.ss).textContent=bad?`名额不能少于已报名人数（${s.reg}）`:'';const r=t.parentElement.querySelector('.regs');if(r)r.innerHTML=`已报名 <b style="color:#111">${s.reg}</b> / ${t.value||0} · 候补 ${s.waitN} 人`}
+  refreshSessPreview()}
+});
+window.addEventListener('hashchange',()=>{$('#toast').classList.remove('show');route()});
+if(!location.hash)location.hash='#/series';else route();
+</script>
+</body>
+</html>
