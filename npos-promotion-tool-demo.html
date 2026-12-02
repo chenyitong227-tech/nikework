@@ -117,6 +117,19 @@
   .tier{display:grid;grid-template-columns:70px 1fr 1fr 34px;gap:10px;align-items:center;margin-bottom:8px}
   .tier .lv{font-size:12px;color:var(--muted);font-weight:600}
   .tier .x{color:var(--muted);text-align:center;cursor:pointer}
+  .itier{display:grid;grid-template-columns:56px 1.7fr 1fr 28px;gap:10px;align-items:start;margin-bottom:12px}
+  .itier.hd{margin-bottom:4px;font-size:12px;color:var(--muted)}
+  .itier .lv{font-size:12px;color:var(--muted);font-weight:600;padding-top:6px}
+  .itier .x{color:var(--muted);text-align:center;cursor:pointer;padding-top:6px}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:6px}
+  .seg span{padding:4px 12px;font-size:12px;cursor:pointer;color:var(--sub);border-left:1px solid var(--line);background:#fff}
+  .seg span:first-child{border-left:none}
+  .seg span.on{background:#111;color:#fff}
+  .it-d{font-size:12px;color:var(--sub);background:var(--bg);border-radius:8px;padding:9px 10px}
+  .it-up{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px}
+  .it-up .file{width:28px;height:32px;border-radius:5px;background:var(--green-soft);color:var(--green);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:9px}
+  .it-up .sm{font-size:12px;color:var(--muted)}
+  .it-up.empty{border-style:dashed;color:var(--accent);cursor:pointer;justify-content:space-between}
   .box{border:1px dashed #cfcfcf;border-radius:10px;padding:14px;background:#fcfcfc}
   .upload{display:flex;gap:14px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:14px;background:#fff}
   .upload .file{width:40px;height:48px;border-radius:6px;background:var(--green-soft);color:var(--green);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px}
@@ -407,6 +420,29 @@ function vCPrice(){
       <div class="note warn">current price 变化后，这些活动的成交价跟着变（折扣力度不变）；生效中的活动从新 current price 生效时起按新价计算。</div></div>
   </div></div>`;
 }
+/* ---------- 单品折扣：每个力度单独选商品 ---------- */
+const IT_HOW=[['all','全部商品'],['group','商品组'],['upload','上传清单']];
+const ITEM_TIERS=[{how:'group',grp:'WK27 限时特惠 A',off:'55 折（45% OFF）'},{how:'group',grp:'WK27 限时特惠 B',off:'7 折（30% OFF）'}];
+const tierN = r => r.how==='all'?CP_TOTAL:r.how==='group'?(PGROUPS.find(g=>g.name===r.grp)||{n:0}).n:(r.file?r.n:0);
+const tierLab = r => r.how==='all'?'全部商品':r.how==='group'?r.grp:r.file?r.file:'未上传清单';
+function syncItem(){ const d=SC.item, all=ITEM_TIERS.some(r=>r.how==='all'); d.n=all?CP_TOTAL:ITEM_TIERS.reduce((a,r)=>a+tierN(r),0); d.fp=all?SC.txn.fp:36; d.label=ITEM_TIERS.map(tierLab).join(' / '); }
+function setTier(i,k,v){ const r=ITEM_TIERS[i]; r[k]=v; if(k==='how'&&v==='group'&&!r.grp) r.grp=PGROUPS[0].name; syncItem(); render(); }
+function upTier(i){ const r=ITEM_TIERS[i]; Object.assign(r,{how:'upload',file:`WK27_力度${i+1}_清单.csv`,rows:430,skip:6,n:424}); syncItem(); render(); toast(`力度 ${i+1}：已上传 ${r.file}，可参加 ${r.n} 款，${r.skip} 款未上架已自动忽略`); }
+function addTier(){ ITEM_TIERS.push({how:'upload',off:''}); syncItem(); render(); }
+function rmTier(i){ if(ITEM_TIERS.length<2){ toast('至少保留一个力度'); return; } ITEM_TIERS.splice(i,1); syncItem(); render(); }
+function itemTiers(){
+  const detail=(r,i)=> r.how==='all' ? `<div class="it-d">全部在售商品 ${num(CP_TOTAL)} 款；不参加的商品在下方“排除商品”里排除</div>`
+    : r.how==='group' ? `<div class="row" style="gap:6px"><select class="inp" onchange="setTier(${i},'grp',this.value)">${PGROUPS.map(g=>`<option value="${g.name}" ${g.name===r.grp?'selected':''}>${g.name}（${num(g.n)} 款）</option>`).join('')}</select><a class="btn mini" href="#pgroups" style="white-space:nowrap">管理商品组 ↗</a></div>`
+    : r.file ? `<div class="it-up"><span class="file">CSV</span><div style="flex:1"><b>${r.file}</b><div class="sm">${num(r.rows)} 行 · 可参加 ${num(r.n)} 款${r.skip?` · ${r.skip} 款未上架，已自动忽略`:''}</div></div><a class="btn mini" onclick="upTier(${i})">上传新清单覆盖</a></div>`
+    : `<div class="it-up empty" onclick="upTier(${i})"><span>＋ 点击上传款号清单（CSV / Excel）</span><a class="btn ghost mini" onclick="event.stopPropagation();toast('已下载模板：款号 / 款色')">下载模板</a></div>`;
+  return `<div class="field"><label>档位<em>*</em></label>
+    <div class="itier hd"><span></span><span>适用商品</span><span>折扣</span><span></span></div>
+    ${ITEM_TIERS.map((r,i)=>`<div class="itier"><span class="lv">力度 ${i+1}</span>
+      <div><div class="seg">${IT_HOW.map(([k,b])=>`<span class="${r.how===k?'on':''}" onclick="setTier(${i},'how','${k}')">${b}</span>`).join('')}</div>${detail(r,i)}</div>
+      <input class="inp" value="${r.off}" placeholder="如 8 折 / 直降 100 元" oninput="ITEM_TIERS[${i}].off=this.value"><span class="x" title="删除这个力度" onclick="rmTier(${i})">✕</span></div>`).join('')}
+    <a class="btn ghost" onclick="addTier()" style="padding:4px 0;color:var(--accent)">＋ 添加一个力度（另一组商品）</a>
+    <div class="hint">同一商品命中多个力度时，取力度最大的一个；可用“全部商品”做兜底，例如全部商品 8 折、指定商品组 55 折</div></div>`;
+}
 const HOW = [['group','选择商品组','可在多个活动复用'],['upload','上传商品清单','CSV / Excel，重新上传会覆盖'],['attr','按属性筛选','品类 / 性别 / 系列 / 季节']];
 const ATTRS = ['鞋类 FTW','服装 APP','配件 ACC','跑步 RUN','篮球 BB','女子','男子','儿童'];
 const SCOPE = {};
@@ -426,7 +462,7 @@ function scopeBlock(t){
   let pick;
   if(s.how==='all') pick=`<div class="opt on" style="cursor:default"><span class="rd"></span><div><b>全部商品</b><small>全场活动固定为全部在售商品（${num(d.n)} 款），只需设置下方排除</small></div></div>`;
   else if(fixedItem(id)) pick=`<div class="note" style="margin-top:0">参加商品 = 上方 <b>一口价清单</b> 中校验通过的 ${num(fpOk())} 款；这里设置本规则的排除。</div>`;
-  else if(s.how==='tier') pick=`<div class="note" style="margin-top:0">每个力度的商品在上方 <b>适用商品</b> 里分别选择（商品组 / 上传清单 / 按属性），合计 ${num(d.n)} 款；这里设置本规则的排除。</div>`;
+  else if(s.how==='tier') pick=`<div class="note" style="margin-top:0">每个力度的商品在上方 <b>适用商品</b> 里分别选择（全部商品 / 商品组 / 上传清单），合计 ${num(d.n)} 款；这里设置本规则的排除。</div>`;
   else {
     const detail = s.how==='group' ? `<div class="row"><select class="inp">${[...PGROUPS].sort((a,b)=>(b.name===d.grp)-(a.name===d.grp)).map(g=>`<option>${g.name}（${num(g.n)} 款）</option>`).join('')}</select><a class="btn mini" href="#pgroups" style="white-space:nowrap">管理商品组 ↗</a></div>`
       : s.how==='upload' ? `<div class="upload"><div class="file">CSV</div><div style="flex:1"><b>${d.file}</b><div style="color:var(--muted);font-size:12px">v${listOf(id).length} · 上传于 ${listOf(id).slice(-1)[0].t} · ${num(d.rows)} 行</div></div><div style="text-align:right;font-size:13px"><span class="tag g">可参加 ${num(d.n)} 款</span>${d.skip?`<div style="margin-top:4px"><span class="tag a">${d.skip} 款未上架，已自动忽略</span></div>`:''}</div><a class="btn mini" onclick="reup('${id}')">上传新清单覆盖</a></div>${listOf(id).length>1?`<div style="margin-top:8px"><div style="font-size:12px;font-weight:600;margin-bottom:4px">清单修改记录（新清单完全覆盖旧清单）</div>${histTable(listOf(id),false)}</div>`:''}`
@@ -598,12 +634,12 @@ function ruleBody(t,multi){
   const rules=(multi&&t.cb.rules)||t.rules;
   const nameF=`<div class="field"><label>规则名称<em>*</em></label><input class="inp" value="${(multi&&t.cb.copy)||t.copy.split('：')[0]} · ${t.name}"></div>`;
   if(t.id==='fp') return nameF+fpBlock();
+  if(t.id==='item') return nameF+itemTiers();
   return nameF+`
     <div class="field"><label>${t.id==='boost'&&!multi?'叠加关系':'档位'}<em>*</em></label>
       <div class="tier" style="margin-bottom:4px"><span></span><span style="font-size:12px;color:var(--muted)">${t.th[0]}</span><span style="font-size:12px;color:var(--muted)">${t.th[1]}</span><span></span></div>
       ${rules.map(r=>`<div class="tier"><span class="lv">${r.lv}</span><input class="inp" value="${r.a}"><input class="inp" value="${r.b}"><span class="x">✕</span></div>`).join('')}
       ${['qty','spend','txn','txnq'].includes(t.id)?'<a class="btn ghost" data-act="addtier" style="padding:4px 0;color:var(--accent)">＋ 添加一档</a>':''}
-      ${t.id==='item'?'<a class="btn ghost" data-act="addtier" style="padding:4px 0;color:var(--accent)">＋ 添加一个力度（另一组商品）</a>':''}
     </div>
     ${t.id==='qty'?`<div class="field"><label>档位规则</label><div class="opt chk"><span class="cb">✓</span><div><b>超出门槛的件数也享受折扣</b><small>买 4 件时 4 件都按 6 折；取消勾选则只打满门槛的件数</small></div></div><div class="opt ${OPT.topn?'chk':''}" onclick="tog('topn')"><span class="cb">${OPT.topn?'✓':''}</span><div><b>按价格从高到低只打前 N 件</b><small>例：满 3 件 6 折，买 5 件只打价格最高的 3 件</small></div></div>${OPT.topn?'<div class="row" style="margin:-2px 0 8px 26px;font-size:13px">只打前 <input class="inp" style="width:70px" value="3"> 件，其余按原价</div>':''}</div>`:''}
     ${t.id==='txn'?`<div class="note">门槛填 <b>0</b> 即“全场额外 X 折”，例如：全场再 9 折。</div>`:''}`;
