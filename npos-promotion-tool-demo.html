@@ -180,6 +180,9 @@
   .sec{display:flex;align-items:baseline;gap:8px;margin:20px 0 12px;padding-top:16px;border-top:1px dashed var(--line);font-size:14px;font-weight:700}
   .sec:first-child{margin-top:0;padding-top:0;border-top:none}
   .sec small{font-weight:400;color:var(--muted);font-size:12px}
+  .layer-ro{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;background:var(--bg);font-size:13px;color:var(--sub)}
+  .layer-path{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:var(--muted)}
+  .layer-path .on{color:#111;font-weight:600}
   .sec .si{width:20px;height:20px;border-radius:5px;background:#111;color:#fff;font-size:11px;display:inline-flex;align-items:center;justify-content:center;align-self:center}
   .scope{border:1px solid var(--line);border-radius:10px;padding:14px;background:#fcfcfc}
   .how{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
@@ -619,9 +622,9 @@ function vStep3(type){
     const t=T(ids[0]);
     return head('活动 / 新建活动',`规则与商品范围 · ${t.name}`,`按样例预填：「${t.copy}」；优惠规则和它适用的商品在同一张卡片里设置`)+stepper(3,type)+
     `<div class="split"><div class="card">${secs(t,false)}
-      <div class="sec"><span class="si">3</span>叠加层级</div>
-      <div class="field"><label>叠加层级<em>*</em></label>
-        ${LAYER_OPTS.map(o=>`<div class="opt ${o[0]===t.layer?'on':''}"><span class="rd"></span><div><b>${o[0]}</b><small>${o[1]}</small></div></div>`).join('')}
+      <div class="sec"><span class="si">3</span>叠加层级 <small>由促销类型自动决定，无需选择</small></div>
+      <div class="field"><div class="layer-ro"><span class="tag k">${t.layer}</span><span>${LAYER_OPTS.find(o=>o[0]===t.layer)[1]}</span></div>
+        <div class="layer-path">计算顺序：${LAYER_OPTS.map(o=>`<span class="${o[0]===t.layer?'on':''}">${o[0]}</span>`).join('<span>→</span>')}</div>
       </div>
       <a class="btn" style="margin-top:4px" href="#new/2/${type}">＋ 再加一条规则（选择更多类型）</a>
     </div>
