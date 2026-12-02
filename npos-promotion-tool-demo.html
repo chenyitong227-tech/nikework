@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Retail Promotion 后台配置工具 · Demo</title>
+<style>
+  :root{
+    --ink:#111; --sub:#5f6368; --muted:#8a8f98; --line:#e6e6e6; --bg:#f5f5f5; --card:#fff;
+    --accent:#fa5400; --accent-soft:#fff1e8; --green:#1e8e3e; --green-soft:#e6f4ea;
+    --blue:#1a73e8; --blue-soft:#e8f0fe; --red:#d93025; --red-soft:#fce8e6; --amber:#b06000; --amber-soft:#fef7e0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  .app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+  /* sidebar */
+  .side{background:#111;color:#cfcfcf;padding:20px 0}
+  .brand{padding:0 20px 20px;border-bottom:1px solid #2a2a2a;margin-bottom:12px}
+  .brand .logo{font-weight:800;font-size:18px;color:#fff;letter-spacing:-.01em}
+  .brand .logo b{color:var(--accent)}
+  .brand small{display:block;color:#8a8a8a;font-size:12px;margin-top:2px}
+  .nav a{display:flex;align-items:center;gap:10px;padding:10px 20px;color:#cfcfcf;text-decoration:none;font-size:14px;border-left:3px solid transparent}
+  .nav a:hover{background:#1c1c1c}
+  .nav a.on{background:#1f1f1f;color:#fff;border-left-color:var(--accent);font-weight:600}
+  .nav .grp{font-size:11px;letter-spacing:.14em;color:#6f6f6f;padding:16px 20px 6px;text-transform:uppercase}
+  .nav .ico{width:18px;text-align:center;opacity:.85}
+  /* top */
+  .main{display:flex;flex-direction:column;min-width:0}
+  .top{height:56px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 28px}
+  .chan{display:flex;background:var(--bg);border-radius:8px;padding:3px}
+  .chan span{padding:5px 14px;border-radius:6px;font-size:13px;color:var(--sub)}
+  .chan span.on{background:#111;color:#fff;font-weight:600}
+  .user{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--sub)}
+  .avatar{width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+  .content{padding:24px 28px 40px}
+  .crumb{font-size:12px;color:var(--muted);margin-bottom:6px}
+  .ph{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:18px}
+  .ph h1{font-size:22px;font-weight:700;letter-spacing:-.01em}
+  .ph p{color:var(--sub);font-size:13px;margin-top:2px}
+  .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 16px;font-size:14px;cursor:pointer;color:var(--ink);text-decoration:none;font-weight:500}
+  .btn.pri{background:#111;color:#fff;border-color:#111}
+  .btn.acc{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btn.ghost{border-color:transparent;background:transparent;color:var(--sub)}
+  .btn.danger{color:var(--red);border-color:#f3c3be}
+  .btn.dis{opacity:.45;cursor:not-allowed}
+  .cp-rows td.mono{white-space:nowrap}
+  .fp-rows td,.fp-rows th{white-space:nowrap} .fp-rows td:nth-child(2),.fp-rows td:last-child{white-space:normal}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+  .card h3{font-size:15px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+  .card h3 small{font-weight:400;color:var(--muted);font-size:12px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .split{display:grid;grid-template-columns:1fr 360px;gap:16px;align-items:start}
+  .tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--bg);color:var(--sub);white-space:nowrap}
+  .tag.g{background:var(--green-soft);color:var(--green)} .tag.b{background:var(--blue-soft);color:var(--blue)}
+  .tag.r{background:var(--red-soft);color:var(--red)} .tag.a{background:var(--amber-soft);color:var(--amber)}
+  .tag.o{background:var(--accent-soft);color:var(--accent)} .tag.k{background:#111;color:#fff}
+  .dot{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+  table{width:100%;border-collapse:collapse}
+  th{font-size:12px;color:var(--muted);font-weight:500;text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);background:#fafafa}
+  td{padding:12px;border-bottom:1px solid #f0f0f0;font-size:13px;vertical-align:middle}
+  td .nm{font-weight:600;font-size:14px}
+  td .sm{color:var(--muted);font-size:12px}
+  .tabs{display:flex;gap:4px;margin-bottom:14px;border-bottom:1px solid var(--line)}
+  .tabs span{padding:8px 14px;font-size:13px;color:var(--sub);border-bottom:2px solid transparent;margin-bottom:-1px}
+  .tabs span.on{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
+  .tabs span i{font-style:normal;color:var(--muted);margin-left:4px}
+  /* form */
+  .field{margin-bottom:16px}
+  .field label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+  .field label em{color:var(--red);font-style:normal;margin-left:2px}
+  .field .hint{font-size:12px;color:var(--muted);margin-top:4px}
+  .inp{width:100%;border:1px solid #d9d9d9;border-radius:8px;padding:9px 12px;font-size:14px;background:#fff;color:var(--ink);font-family:inherit}
+  textarea.inp{min-height:84px;resize:vertical}
+  .row{display:flex;gap:10px;align-items:center}
+  .opt{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;cursor:pointer;background:#fff}
+  .opt.on{border-color:#111;box-shadow:0 0 0 1px #111}
+  .opt.dis{opacity:.55;cursor:not-allowed}
+  .opt .rd{width:16px;height:16px;border-radius:50%;border:2px solid #bdbdbd;margin-top:2px;flex-shrink:0}
+  .opt.on .rd{border:5px solid #111}
+  .opt .cb{width:16px;height:16px;border-radius:4px;border:2px solid #bdbdbd;margin-top:2px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff}
+  .opt.chk .cb{background:#111;border-color:#111}
+  .opt b{font-size:14px;font-weight:600;display:block}
+  .opt small{color:var(--muted);font-size:12px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid #d9d9d9;border-radius:999px;padding:5px 12px;font-size:13px;background:#fff}
+  .chip.on{background:#111;color:#fff;border-color:#111}
+  .chip.ex{background:var(--red-soft);color:var(--red);border-color:#f3c3be}
+  .chip b{font-weight:600}
+  /* stepper */
+  .stepper{display:flex;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:16px;gap:6px}
+  .st{flex:1;display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;text-decoration:none}
+  .st .n{width:26px;height:26px;border-radius:50%;border:1.5px solid #cfcfcf;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0;background:#fff}
+  .st.done .n{background:#111;color:#fff;border-color:#111}
+  .st.cur{color:var(--ink);font-weight:700}
+  .st.cur .n{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+  .st .bar{flex:1;height:1px;background:#e0e0e0;margin-left:6px}
+  .foot{display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 18px;margin-top:16px}
+  .foot .sm{font-size:12px;color:var(--muted)}
+  /* type cards */
+  .types{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .tgroup.item .types{grid-template-columns:repeat(5,1fr)}
+  .tcard{border:1px solid var(--line);border-radius:12px;padding:16px;background:#fff;cursor:pointer;position:relative;text-decoration:none;color:inherit;display:block}
+  .tcard:hover{border-color:#999}
+  .tcard.on{border-color:#111;box-shadow:0 0 0 2px #111}
+  .tcard .ic{width:36px;height:36px;border-radius:10px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:10px}
+  .tcard.on .ic{background:var(--accent);color:#fff}
+  .tcard h4{font-size:15px;font-weight:700}
+  .tcard .en{font-size:11px;color:var(--muted);letter-spacing:.04em}
+  .tcard p{font-size:12px;color:var(--sub);margin-top:6px;min-height:36px}
+  .tcard .ex{margin-top:10px;font-size:12px;background:var(--bg);border-radius:8px;padding:8px 10px;color:var(--ink)}
+  .tcard .ex::before{content:"样例  ";color:var(--accent);font-weight:700}
+  .tcard .ph2{position:absolute;top:14px;right:14px}  /* tiers */
+  .tier{display:grid;grid-template-columns:70px 1fr 1fr 34px;gap:10px;align-items:center;margin-bottom:8px}
+  .tier .lv{font-size:12px;color:var(--muted);font-weight:600}
+  .tier .x{color:var(--muted);text-align:center;cursor:pointer}
+  .box{border:1px dashed #cfcfcf;border-radius:10px;padding:14px;background:#fcfcfc}
+  .upload{display:flex;gap:14px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:14px;background:#fff}
+  .upload .file{width:40px;height:48px;border-radius:6px;background:var(--green-soft);color:var(--green);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px}
+  .kv{display:grid;grid-template-columns:110px 1fr;gap:8px 12px;font-size:13px}
+  .kv dt{color:var(--muted)} .kv dd{font-weight:500}
+  .preview-name{font-family:ui-monospace,Menlo,monospace;background:#111;color:#fff;border-radius:8px;padding:10px 12px;font-size:13px;margin-bottom:6px}
+  .mono{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+  .note{font-size:12px;color:var(--sub);background:var(--bg);border-radius:8px;padding:10px 12px;margin-top:10px}
+  .note.warn{background:var(--amber-soft);color:var(--amber)}
+  .note.ok{background:var(--green-soft);color:var(--green)}
+  .note.info{background:var(--blue-soft);color:var(--blue)}
+  /* calc */
+  .calc td,.calc th{padding:9px 10px}
+  .calc .tot td{font-weight:700;font-size:15px;border-bottom:none}
+  .strike{color:var(--muted);text-decoration:line-through;margin-right:6px}
+  .save{color:var(--accent);font-weight:700}
+  .receipt{background:#fff;border:1px solid var(--line);border-radius:6px;padding:16px 18px;font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:1.7;box-shadow:0 8px 20px -14px rgba(0,0,0,.35)}
+  .receipt .c{text-align:center} .receipt .r{display:flex;justify-content:space-between} .receipt hr{border:none;border-top:1px dashed #bbb;margin:6px 0}
+  /* timeline */
+  .tl{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin:6px 0 4px}
+  .tl .s{position:relative;padding-top:30px;text-align:center;font-size:13px}
+  .tl .s::before{content:"";position:absolute;top:11px;left:0;right:0;height:2px;background:#e0e0e0}
+  .tl .s:first-child::before{left:50%} .tl .s:last-child::before{right:50%}
+  .tl .s.ok::before{background:var(--green)}
+  .tl .s .c{position:absolute;top:2px;left:50%;transform:translateX(-50%);width:20px;height:20px;border-radius:50%;background:#e0e0e0;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;font-weight:700;z-index:1}
+  .tl .s.ok .c{background:var(--green)} .tl .s.warn .c{background:var(--amber)} .tl .s.wait .c{background:#fff;border:2px solid #cfcfcf;color:#999}
+  .tl .s b{display:block;font-weight:600} .tl .s small{color:var(--muted);font-size:12px}
+  .stat{display:flex;flex-direction:column;gap:2px}
+  .stat .v{font-size:26px;font-weight:800;letter-spacing:-.02em}
+  .stat .l{font-size:12px;color:var(--muted)}
+  .lib{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  .lib .card{padding:16px 18px}
+  .lib .hd{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+  .lib h4{font-size:16px;font-weight:700} .lib h4 small{font-size:12px;color:var(--muted);font-weight:400;margin-left:6px}
+  .lib .copy{font-size:13px;background:var(--accent-soft);border-left:3px solid var(--accent);padding:6px 10px;border-radius:4px;margin:8px 0}
+  .lib .cfg{font-size:12px;color:var(--sub)}
+  .lib .res{display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:13px}
+  .hl{outline:2px dashed var(--accent);outline-offset:3px;border-radius:8px}
+  #toast{position:fixed;left:50%;bottom:32px;transform:translate(-50%,20px);background:#111;color:#fff;padding:10px 18px;border-radius:10px;font-size:13px;opacity:0;transition:all .2s;pointer-events:none;z-index:99;max-width:640px}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  /* multi rules */
+  .split.wide{grid-template-columns:1fr 440px}
+  .tgroup{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px 16px;margin-bottom:12px}
+  .tgroup.all{background:#fffaf6;border-color:#f6d9c4}
+  .tg-h{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .tg-h b{font-size:15px}
+  .tg-d{font-size:12px;color:var(--muted)}
+  .tg-ic{width:24px;height:24px;border-radius:6px;background:#111;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+  .tgroup.all .tg-ic{background:var(--accent)}
+  .picked{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:12px;font-size:13px}
+  .picked .lbl{color:var(--muted)}
+  .picked .ar{color:var(--muted)}
+  .rule{margin-bottom:12px}
+  .rule .rh{display:flex;align-items:center;gap:10px;margin:-20px -20px 16px;padding:12px 16px;border-bottom:1px solid var(--line);background:#fafafa;border-radius:12px 12px 0 0;cursor:grab}
+  .rule .rh b{font-size:15px}
+  .grip{color:#aaa;font-size:16px;letter-spacing:-3px;user-select:none}
+  .ord{width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:12px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+  .mini{padding:4px 8px;font-size:12px}
+  .seq{list-style:none}
+  .seq li{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line);cursor:grab}
+  .seq li:last-child{border-bottom:none}
+  .seq li b{display:block;font-size:13px} .seq li small{color:var(--muted);font-size:12px}
+  /* per-rule sections */
+  .sec{display:flex;align-items:baseline;gap:8px;margin:20px 0 12px;padding-top:16px;border-top:1px dashed var(--line);font-size:14px;font-weight:700}
+  .sec:first-child{margin-top:0;padding-top:0;border-top:none}
+  .sec small{font-weight:400;color:var(--muted);font-size:12px}
+  .sec .si{width:20px;height:20px;border-radius:5px;background:#111;color:#fff;font-size:11px;display:inline-flex;align-items:center;justify-content:center;align-self:center}
+  .scope{border:1px solid var(--line);border-radius:10px;padding:14px;background:#fcfcfc}
+  .how{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+  .how .opt{margin-bottom:0}
+  .scope-sum{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#111;color:#fff;border-radius:8px;padding:9px 12px;font-size:13px;margin-top:12px}
+  .scope-sum b{color:#fff;font-size:15px} .scope-sum .btn{margin-left:auto;color:#fff;border-color:#444;background:transparent}
+  .chip.dis{opacity:.4;cursor:not-allowed}
+  .chrow{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  .chrow .cl{width:76px;font-size:12px;color:var(--muted);flex-shrink:0}
+  .how.four{grid-template-columns:repeat(4,1fr)}
+  .hist td,.hist th{padding:8px 10px;font-size:12px}
+  .diff{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+  .diff div{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}
+  .diff b{display:block;font-size:20px;font-weight:800}
+  .diff small{color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><div class="logo">PAT <b>Retail</b></div><small>Promotion 后台配置工具 · GC</small></div>
+    <nav class="nav" id="nav"></nav>
+  </aside>
+  <div class="main">
+    <div class="top">
+      <div class="row" style="gap:14px">
+        <span style="font-size:13px;color:var(--muted)">渠道</span>
+        <div class="chan"><span>Digital 线上</span><span class="on">Retail 门店</span></div>
+        <span class="tag">市场：MLC</span>
+      </div>
+      <div class="user"><span id="roleTxt">配置人 · Pricing &amp; Promo</span><div class="avatar" id="av">SC</div></div>
+    </div>
+    <div class="content" id="view"></div>
+  </div>
+</div>
+
+<script>
+/* ---------------- Promotion types (each with a business sample) ---------------- */
+const TYPES = [
+  { id:'item', grp:'item', ic:'%', name:'单品折扣', en:'ITEM DISCOUNT', phase:'MVP', layer:'基础活动',
+    one:'指定商品打 X 折或直降 Y 元；同一活动可给不同商品组不同力度',
+    copy:'鞋/配：部分产品 55 折，部分产品 7 折',
+    rules:[ {lv:'力度 1', a:'商品组 · WK27 限时特惠 A（1,240 款）', b:'55 折（45% OFF）'},
+            {lv:'力度 2', a:'商品组 · WK27 限时特惠 B（860 款）', b:'7 折（30% OFF）'} ],
+    th:['适用商品','折扣'],
+    names:['ML 1PCS45%OFF','ML 1PCS30%OFF'], desc:'ML 1PCS45%OFF 1PCS30%OFF',
+    basket:[ {n:'Pegasus 41 跑鞋',p:1000,g:'A'},{n:'Pegasus 40 跑鞋（上季）',p:900,g:'A'},{n:'Heritage 双肩包',p:400,g:'B'},{n:'Club 卫衣（不在活动内）',p:500,g:null} ],
+    cb:{scope:'限时特惠 A 组 / B 组', elig:g=>g.includes('A')||g.includes('B'), run:it=>it.map(i=>i.tags.includes('A')?{f:i.cur*0.55,name:'ML 1PCS45%OFF',note:'55 折'}:{f:i.cur*0.7,name:'ML 1PCS30%OFF',note:'7 折'})},
+    calc(b){ return b.map(i=>({...i, f: i.g==='A'? i.p*0.55 : i.g==='B'? i.p*0.7 : i.p, note: i.g==='A'?'55 折': i.g==='B'?'7 折':'不参加'})); }
+  },
+  { id:'fp', grp:'item', ic:'价', name:'一口价', en:'FIXED PRICE', phase:'MVP', layer:'基础活动',
+    one:'上传商品清单和每款的一口价，活动期内按清单价格出售',
+    copy:'指定款：Pegasus 41 跑鞋一口价 ¥699，Heritage 双肩包一口价 ¥299',
+    rules:[ {lv:'清单', a:'WK30_一口价清单.csv（312 款）', b:'按清单逐款一口价'} ],
+    th:['一口价清单','价格'],
+    names:['ML FP699','ML FP449','ML FP299','…（按清单价格逐款生成）'], desc:'ML FIXED PRICE · 按款一口价',
+    basket:[ {n:'Pegasus 41 跑鞋',p:1000,g:'Y'},{n:'Heritage 双肩包',p:400,g:'Y'},{n:'Club 卫衣（不在清单内）',p:500,g:null} ],
+    cb:{scope:'一口价清单', elig:g=>g.includes('FP'), run:it=>it.map(i=>fpHit(i.n,true))},
+    calc(b){ return b.map(i=>{ const h=fpHit(i.n); return h?{...i,...h}:{...i,f:i.p,note:'不在一口价清单'}; }); }
+  },
+  { id:'qty', grp:'item', ic:'N', name:'满件折扣', en:'BUY MORE SAVE MORE', phase:'MVP', layer:'基础活动',
+    one:'指定商品买满 N 件打折（或减金额），可设多档阶梯',
+    copy:'服装：满 2 件 7 折，满 3 件及以上 6 折',
+    rules:[ {lv:'第 1 档',a:'满 2 件',b:'7 折（30% OFF）'},{lv:'第 2 档',a:'满 3 件及以上',b:'6 折（40% OFF）'} ],
+    th:['门槛（件数）','折扣'],
+    names:['ML 2PCS30%OFF','ML 3PCS40%OFF'], desc:'ML 2PCS30%OFF 3PCS40%OFF',
+    basket:[ {n:'Sportswear T 恤',p:300,g:'Y'},{n:'Tech Fleece 卫衣',p:600,g:'Y'},{n:'Club 长裤',p:500,g:'Y'},{n:'Air Max 90（鞋，不在活动内）',p:800,g:null} ],
+    cb:{scope:'服装 APP', elig:g=>g.includes('APP'), run:it=>{ const n=it.length, r=n>=3?0.6:n===2?0.7:1; return it.map(i=>r<1?{f:i.cur*r,name:n>=3?'ML 3PCS40%OFF':'ML 2PCS30%OFF',note:`满 ${n} 件 ${r*10} 折`}:null); }},
+    calc(b){ const n=b.filter(i=>i.g).length; const r=n>=3?0.6:n===2?0.7:1; return b.map(i=>({...i,f:i.g?i.p*r:i.p,note:i.g?(r<1?`满 ${n} 件 ${r*10} 折`:'未达门槛'):'不参加'})); }
+  },
+  { id:'spend', grp:'item', ic:'¥', name:'满额折扣 / 满减', en:'SPEND & SAVE · ITEM', phase:'MVP', layer:'基础活动',
+    one:'指定商品合计满 X 元打折或减 Y 元，优惠按金额分摊到每件商品',
+    copy:'指定跑鞋：满 1,000 减 150，满 1,500 减 300',
+    rules:[ {lv:'第 1 档',a:'指定商品满 ¥1,000',b:'减 ¥150'},{lv:'第 2 档',a:'指定商品满 ¥1,500',b:'减 ¥300'} ],
+    th:['门槛（金额）','优惠'],
+    names:['ML RUN 1000-150 1500-300'], desc:'ML RUN 1000-150 1500-300',
+    basket:[ {n:'Pegasus 41 跑鞋',p:900,g:'Y'},{n:'Vomero 18 跑鞋',p:1100,g:'Y'},{n:'Club 卫衣（不在活动内）',p:500,g:null} ],
+    cb:{scope:'跑鞋 RUN', elig:g=>g.includes('RUN'), run:it=>{ const s=it.reduce((a,i)=>a+i.cur,0), off=s>=1500?300:s>=1000?150:0; return it.map(i=>off?{f:i.cur-off*i.cur/s,name:'ML RUN 1000-150 1500-300',note:`满减 −¥${Math.round(off*i.cur/s)}`}:null); }},
+    calc(b){ const s=b.filter(i=>i.g).reduce((a,i)=>a+i.p,0); const off=s>=1500?300:s>=1000?150:0; return b.map(i=>({...i,f:i.g?i.p-off*i.p/s:i.p,note:i.g?(off?`分摊 −¥${(off*i.p/s).toFixed(0)}`:'未达门槛'):'不参加'})); }
+  },
+  { id:'txn', grp:'all', ic:'Σ', name:'整单满额折扣 / 满减', en:'SPEND & SAVE · ORDER', phase:'MVP', layer:'整单活动',
+    one:'全场任意商品，整单满 X 元打折或减 Y 元；门槛填 0 即“全场额外 X 折”',
+    copy:'全场单笔满 688 享 65 折，满 988 及以上享 55 折',
+    rules:[ {lv:'第 1 档',a:'整单满 ¥688',b:'65 折（35% OFF）'},{lv:'第 2 档',a:'整单满 ¥988',b:'55 折（45% OFF）'} ],
+    th:['门槛（整单金额）','折扣'],
+    names:['ML 688-35% 988-45%'], desc:'ML 688-35% 988-45%',
+    basket:[ {n:'Air Max 90 鞋',p:800,g:'Y'},{n:'Sportswear T 恤',p:300,g:'Y'} ],
+    cb:{scope:'全部商品', elig:()=>true, run:it=>{ const s=it.reduce((a,i)=>a+i.cur,0), r=s>=988?0.55:s>=688?0.65:1; return it.map(i=>r<1?{f:i.cur*r,name:'ML 688-35% 988-45%',note:`整单 ${Math.round(r*100)/10} 折`}:null); }},
+    calc(b){ const s=b.reduce((a,i)=>a+i.p,0); const r=s>=988?0.55:s>=688?0.65:1; return b.map(i=>({...i,f:i.p*r,note:r<1?`整单 ${Math.round(r*100)/10} 折`:'未达门槛'})); }
+  },
+  { id:'txnq', grp:'all', ic:'#', name:'整单满件折扣', en:'BUY MORE · ORDER', phase:'MVP', layer:'整单活动',
+    one:'全场任意商品，整单买满 N 件打折，可设多档',
+    copy:'全场 1 件 8 折，2 件 7 折，3 件及以上 65 折',
+    rules:[ {lv:'第 1 档',a:'整单满 1 件',b:'8 折（20% OFF）'},{lv:'第 2 档',a:'整单满 2 件',b:'7 折（30% OFF）'},{lv:'第 3 档',a:'整单满 3 件及以上',b:'65 折（35% OFF）'} ],
+    th:['门槛（整单件数）','折扣'],
+    names:['ML 1PCS20%OFF','ML 2PCS30%OFF','ML 3PCS35%OFF'], desc:'ML 1PCS20% 2PCS30% 3PCS35%',
+    basket:[ {n:'Air Max 90 鞋',p:800,g:'Y'},{n:'Sportswear T 恤',p:300,g:'Y'},{n:'Club 长裤',p:500,g:'Y'} ],
+    cb:{scope:'全部商品', elig:()=>true, run:it=>{ const n=it.length, r=n>=3?0.65:n===2?0.7:n===1?0.8:1; return it.map(i=>r<1?{f:i.cur*r,name:['ML 1PCS20%OFF','ML 2PCS30%OFF','ML 3PCS35%OFF'][Math.min(n,3)-1],note:`整单 ${n} 件 ${zhe(r)} 折`}:null); }},
+    calc(b){ const n=b.length, r=n>=3?0.65:n===2?0.7:n===1?0.8:1; return b.map(i=>({...i,f:i.p*r,name:['ML 1PCS20%OFF','ML 2PCS30%OFF','ML 3PCS35%OFF'][Math.min(n,3)-1],note:`整单 ${n} 件 ${zhe(r)} 折`})); }
+  },
+  { id:'boost', grp:'item', ic:'+', name:'叠加加码', en:'BOOSTER · 第二层', phase:'MVP', layer:'加码活动',
+    one:'在已有基础活动的折后价上，对部分商品再打一层折扣（如鞋类再 9 折）',
+    copy:'基础：全场 1 件 8 折 / 2 件 7 折 / 3 件及以上 65 折；加码：鞋类再 9 折',
+    rules:[ {lv:'叠加在',a:'基础活动 · WK27 全场满件折',b:'1 件 8 折 / 2 件 7 折 / 3 件 65 折'},{lv:'加码',a:'商品组 · 全部鞋类 FTW',b:'在基础折后价上再 9 折'} ],
+    th:['适用范围','折扣'],
+    names:['ML FTW EXTRA10%OFF'], desc:'[PE-L2] ML FTW EXTRA10%OFF',
+    basket:[ {n:'Pegasus 41 跑鞋',p:1000,g:'F'},{n:'Club 卫衣',p:500,g:'A'} ],
+    cb:{scope:'鞋类 FTW', copy:'鞋类再 9 折', rules:[{lv:'加码',a:'鞋类 FTW',b:'在前面规则折后价上再 9 折'}], elig:g=>g.includes('FTW'), run:it=>it.map(i=>({f:i.cur*0.9,name:'ML FTW EXTRA10%OFF',note:'再 9 折'}))},
+    calc(b){ const r=b.length>=3?0.65:b.length===2?0.7:0.8; return b.map(i=>{ const l1=i.p*r; return {...i,f:i.g==='F'?l1*0.9:l1,note:i.g==='F'?`基础 ${r*10} 折 → 再 9 折`:`基础 ${r*10} 折`}; }); }
+  }
+];
+const T = id => TYPES.find(t=>t.id===id) || TYPES.find(t=>t.id==='qty');
+const zhe = r => Math.round(r*100)%10 ? Math.round(r*100) : Math.round(r*10);
+const GRPS = [['item','单品活动','指定商品参加，按商品计算'],['all','全场活动','全部商品参加，按整单金额 / 件数计算']];
+const money = v => '¥' + (Math.floor(v*10+1e-6)/10).toLocaleString('zh-CN',{minimumFractionDigits:0,maximumFractionDigits:1});
+const num = v => v.toLocaleString('zh-CN');
+
+/* ---------------- Per-rule product scope ---------------- */
+const SC = {
+  item: {how:'tier', label:'限时特惠 A 组 / B 组', n:2100, fp:36},
+  fp:   {how:'fp', n:312, fp:0},
+  qty:  {how:'upload', grp:'FY27 SU 服装 APP', file:'WK27_服装满件折_清单.csv', rows:2318, skip:17, attr:['服装 APP'], n:2301, fp:112, list:36,
+         m2:['2 件 7 折，应付 ¥749','3 件 6 折，应付 ¥699']},
+  spend:{how:'group', grp:'FY27 跑鞋 RUN', file:'WK28_跑鞋满减_清单.csv', rows:652, skip:12, attr:['鞋类 FTW','跑步 RUN'], n:640, fp:12},
+  txn:  {how:'all', n:18420, fp:1086},
+  txnq: {how:'all', n:18420, fp:1086, cntOnly:true},
+  boost:{how:'attr', grp:'全部鞋类 FTW', file:'WK28_鞋类加码_清单.csv', rows:4820, skip:0, attr:['鞋类 FTW'], n:4820, fp:63},
+};
+/* ---------- 一口价 ---------- */
+const FP={lock:true, lowOk:false, filter:'all'};
+const FP_PRICE={'Pegasus 41 跑鞋':699,'Tech Fleece 卫衣':449,'Heritage 双肩包':299};
+/* [款号, 商品, 吊牌价, 当前 MD 价, 一口价, 结果 ok|warn|err, 说明] */
+const FP_ROWS=[['DV3853-001','Pegasus 41 跑鞋',1000,null,699,'ok'],['FB7921-063','Tech Fleece 卫衣',600,null,449,'ok'],['DN3592-010','Heritage 双肩包',400,null,299,'ok'],['FD2722-100','Vomero 18 跑鞋',1100,null,799,'ok'],['DD1391-100','Dunk Low',799,null,599,'ok'],
+  ['FJ4146-100','Cortez',699,null,499,'warn','所选门店中 12 家不卖此款'],
+  ['DH8015-100','Everyday 袜子（3 双装）',99,null,9,'warn','价格异常低（低于 1 折）'],
+  ['XX1234-000','—',null,null,199,'err','款号不存在'],
+  ['FD0739-010','Sportswear T 恤',300,null,329,'err','不低于计算基准价（无 current price，按吊牌价 ¥300）'],
+  ['CW2288-111','Air Force 1',799,559,599,'err','不低于计算基准价（current price ¥559）'],
+  ['DZ5485-612','Air Jordan 1 Low',899,null,699,'err','与“WK29 鞋类一口价”冲突（NVS LL · 7/17–7/19）'],
+  ['DV1234-100','Structure 25 跑鞋',899,null,699,'err','清单内重复（第 41、218 行价格不同）'],
+  ['DV1234-100','Structure 25 跑鞋',899,null,649,'err','清单内重复（第 41、218 行价格不同）'],
+  ['FN7432-001','Zoom Fly 6',1299,null,'','err','价格为空']];
+const FP_ERR=10, FP_WARN=2, FP_LOW=1;
+const FP_RULES=[['err','款号不存在','商品主数据里查不到该款号 / 款色'],['err','一口价不低于计算基准价','一口价 ≥ current price（没有 current price 时比吊牌价），顾客没有优惠甚至多付'],['err','价格格式错误','为空、≤ 0、不是数字或超过 1 位小数'],
+  ['err','清单内重复','同一款号出现多行，这几行都不下发，改成一行后重新上传'],['err','与其他一口价活动冲突','同一款在同一门店、同一时段已有生效或待生效的一口价'],
+  ['warn','门店不卖此款','所选门店中有门店不卖该款，照常下发，只在卖的门店生效'],['warn','价格异常低','一口价低于吊牌价 1 折，可能少填了 0；需勾选确认后才能提交审批']];
+const FP_VERS=[{v:1,file:'WK30_一口价清单.csv',t:'10:12',by:'Sabrina Chen',n:312,add:null,rm:null,st:'当前'}];
+const fpOk = () => FP_VERS[FP_VERS.length-1].n;
+const fpHit = (n,combo) => FP_PRICE[n]==null?null:{f:FP_PRICE[n],name:'ML FP'+FP_PRICE[n],note:'一口价 ¥'+FP_PRICE[n],lock:combo&&FP.lock};
+const fpChecks = () => `<div class="note ok">✓ 一口价清单：可下发 ${num(fpOk())} 款</div><div class="note warn">! ${FP_ERR} 行有问题不会下发（款号不存在、不低于计算基准价、活动冲突、重复等），可在第 3 步下载问题行</div>
+  ${FP.lowOk?`<div class="note ok">✓ 价格异常低的 ${FP_LOW} 行已核对确认</div>`:`<div class="note warn" style="background:var(--red-soft);color:var(--red)">✕ 价格异常低的 ${FP_LOW} 行未确认，不能提交审批 · <a href="#new/3/${location.hash.split('/')[2]||'fp'}" style="color:inherit;text-decoration:underline">去第 3 步确认</a></div>`}`;
+function togLock(){ FP.lock=!FP.lock; render(); }
+function fpReup(){ const nv=nextVer(FP_VERS); FP_VERS.forEach(x=>x.st='已覆盖'); FP_VERS.push({...nv,t:'10:'+(30+FP_VERS.length*5),by:'Sabrina Chen',st:'当前'});
+  toast(`已用 ${nv.file} 完全覆盖旧一口价清单：新增 ${nv.add} 款，移除 ${nv.rm} 款，价格以新清单为准`); render(); }
+const zheOf = (p,f) => { const pct=Math.round(f/p*1000)/10, z=Math.round(pct)/10; return `约 ${z} 折<br><small style="color:var(--muted)">${pct}%</small>`; };
+function fpBlock(){
+  const last=FP_VERS[FP_VERS.length-1];
+  return `<div class="field"><label>一口价清单<em>*</em> <span style="font-weight:400;color:var(--muted)">款号 / 款色 + 一口价，无数量上限</span></label>
+    <div class="upload"><div class="file">CSV</div><div style="flex:1"><b>${last.file}</b><div style="color:var(--muted);font-size:12px">v${last.v} · 上传于 ${last.t} · ${num(last.n+FP_ERR)} 行</div></div>
+      <div style="text-align:right;font-size:13px"><span class="tag g">可下发 ${num(last.n)} 款</span><div style="margin-top:4px"><span class="tag r">${FP_ERR} 行有问题，不会下发</span></div><div style="margin-top:4px"><span class="tag a">${FP_WARN} 行需注意，照常下发</span></div></div>
+      <div class="row" style="flex-direction:column;gap:6px"><a class="btn mini" onclick="fpReup()">上传新清单覆盖</a><a class="btn mini" data-toast="已下载一口价清单模板：款号/款色、一口价（元，最多 1 位小数）">下载模板</a></div></div>
+    <div class="row fp-filter" style="margin-top:10px;gap:6px">${[['all','全部'],['err',`有问题 ${FP_ERR}`],['warn',`需注意 ${FP_WARN}`]].map(([k,b])=>`<span class="chip ${FP.filter===k?'on':''}" onclick="FP.filter='${k}';render()">${b}</span>`).join('')}</div>
+    <table class="calc fp-rows" style="margin-top:8px"><tr><th>款号</th><th>商品</th><th style="text-align:right">吊牌价</th><th style="text-align:right">current price</th><th style="text-align:right">一口价</th><th>相当于</th><th>校验</th></tr>
+    ${FP_ROWS.filter(r=>FP.filter==='all'||r[5]===FP.filter).map(r=>`<tr${r[5]==='err'?' style="background:var(--red-soft)"':r[5]==='warn'?' style="background:var(--amber-soft)"':''}><td class="mono">${r[0]}</td><td>${r[1]}</td><td style="text-align:right">${r[2]==null?'—':money(r[2])}</td><td style="text-align:right">${r[3]==null?'—':money(r[3])}</td><td style="text-align:right"><b>${r[4]===''?'（空）':money(r[4])}</b></td><td>${(r[3]??r[2])&&r[4]!==''&&r[4]<(r[3]??r[2])?zheOf(r[3]??r[2],r[4]):'—'}</td><td>${r[5]==='ok'?'<span class="tag g">通过</span>':`<span class="tag ${r[5]==='err'?'r':'a'}">${r[6]}</span>`}</td></tr>`).join('')}</table>
+    <div class="row" style="justify-content:space-between;margin-top:6px"><span class="hint" style="font-size:12px;color:var(--muted)">示例显示部分行；“相当于”按计算基准价（current price，没有则吊牌价）换算；成交价向下取整到 0.1 元</span><a class="btn ghost mini" data-toast="开始下载问题行清单（${FP_ERR + FP_WARN} 行，含原因列）">下载问题行</a></div>
+    <details class="fp-legend" style="margin-top:8px;font-size:12px"><summary style="cursor:pointer;color:var(--sub)">校验规则（${FP_RULES.length} 条）</summary>
+      <table class="calc" style="margin-top:6px"><tr><th>结果</th><th>规则</th><th>什么情况</th></tr>${FP_RULES.map(([k,b,d])=>`<tr><td><span class="tag ${k==='err'?'r':'a'}">${k==='err'?'不下发':'提示'}</span></td><td>${b}</td><td>${d}</td></tr>`).join('')}</table></details>
+    ${FP_LOW?`<div class="opt ${FP.lowOk?'chk':''}" style="margin-top:8px" onclick="FP.lowOk=!FP.lowOk;render()"><span class="cb">${FP.lowOk?'✓':''}</span><div><b>我已核对价格异常低的 ${FP_LOW} 行，价格无误</b><small>不勾选不能提交审批</small></div></div>`:''}
+    ${FP_VERS.length>1?`<div style="margin-top:8px"><div style="font-size:12px;font-weight:600;margin-bottom:4px">一口价清单修改记录（新清单完全覆盖旧清单，价格以新清单为准）</div>${histTable(FP_VERS,false)}</div>`:''}</div>
+  <div class="field"><label>一口价规则</label>
+    <div class="opt ${FP.lock?'chk':''}" onclick="togLock()"><span class="cb">${FP.lock?'✓':''}</span><div><b>一口价商品不再参加本活动其他规则</b><small>取消勾选后，后面设为“叠加”的规则（如加码、整单）会在一口价基础上继续计算</small></div></div>
+    <div class="note">一口价商品会自动进入“PH 一口价商品”，其他活动勾选“自动排除一口价”时会排除这些商品。</div></div>`;
+}
+/* ---------- Current Price：所有促销按计算基准价计算（有 current price 用 current price，没有用吊牌价 MSRP） ---------- */
+const CP_PRICE={'Pegasus 40 跑鞋（上季）':630,'Air Force 1':559};
+const withBase = b => b.map(i=>{ const cp=CP_PRICE[i.n]; return cp!=null?{...i,msrp:i.p,p:cp,cp}:{...i,msrp:i.p}; });
+const baseCell = i => i.cp!=null?`${money(i.p)}<div style="font-size:11px;color:var(--muted)">current price · 吊牌 ${money(i.msrp)}</div>`:`${money(i.p)}<div style="font-size:11px;color:var(--muted)">吊牌价</div>`;
+const CP_TOTAL=18420;
+const CP_VERS=[{v:1,file:'FY27_CurrentPrice_WK27.csv',t:'7/1 09:30',by:'Sabrina Chen',n:3264,add:null,rm:null,st:'当前'}];
+/* [款号, 商品, 吊牌价, current price, 生效开始, 生效结束, ok|err, 说明] */
+const CP_ROWS=[['FB2207-001','Pegasus 40 跑鞋（上季）',900,630,'7/1','—','ok'],['CW2288-111','Air Force 1',799,559,'7/1','—','ok'],['DM9036-104','Air Max Plus',1399,979,'7/1','8/31','ok'],['FQ8143-010','Club 抓绒卫衣',399,279,'7/5','—','ok'],
+  ['XX9999-000','—',null,199,'7/1','—','err','款号不存在'],['DX2312-010','Sportswear 短裤',249,269,'7/1','—','err','current price 高于吊牌价'],
+  ['DR6188-100','Revolution 7',459,359,'7/1','—','err','清单内重复（第 88、902 行）'],['DR6188-100','Revolution 7',459,329,'7/1','—','err','清单内重复（第 88、902 行）'],
+  ['FD6721-010','Tech 风衣',899,'','7/1','—','err','价格为空'],['FV5948-001','Air Max Dn',1299,999,'7/20','7/10','err','结束时间早于开始时间']];
+const CP_ERR=7;
+const CP_RULES=[['款号不存在','商品主数据里查不到该款号 / 款色'],['current price 高于吊牌价','current price 只能 ≤ 吊牌价'],['价格格式错误','为空、≤ 0、不是数字或超过 1 位小数'],['清单内重复','同一款号出现多行，这几行都不生效'],['生效时间错误','结束时间早于开始时间，或格式不对']];
+const CP_IMPACT=[['WK27 周末服装满件折','生效中',126],['WK28 全场满件折（计件不计折）','已排期',842],['WK29 周末组合促销','待审批',214]];
+const cpOk = () => CP_VERS[CP_VERS.length-1].n;
+function cpReup(){ const nv=nextVer(CP_VERS); CP_VERS.forEach(x=>x.st='已覆盖'); CP_VERS.push({...nv,t:'7/4 '+(10+CP_VERS.length)+':20',by:'Sabrina Chen',st:'当前'});
+  toast(`已用 ${nv.file} 完全覆盖旧 current price：新增 ${nv.add} 款，移除 ${nv.rm} 款；被移除的款恢复按吊牌价计算`); render(); }
+function vCPrice(){
+  role('cfg'); const last=CP_VERS[CP_VERS.length-1], n=cpOk();
+  return head('配置 / 当前价','当前价 Current Price','所有促销都按 <b>计算基准价</b> 计算：商品有 current price 用 current price，没有就用吊牌价（MSRP）',`<a class="btn" data-toast="已下载 current price 模板：款号/款色、current price、生效开始、生效结束（可空）">下载模板</a><a class="btn pri" onclick="cpReup()">上传新清单覆盖</a>`)+
+  `<div class="stats" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px">
+    <div class="card stat"><span class="v">${num(n)}</span><span class="l">款有 current price · 按 current price 计算</span></div>
+    <div class="card stat"><span class="v">${num(CP_TOTAL-n)}</span><span class="l">款没有 current price · 按吊牌价计算</span></div>
+    <div class="card stat"><span class="v" style="color:var(--red)">${CP_ERR}</span><span class="l">行有问题 · 不生效</span></div></div>
+  <div class="split"><div>
+    <div class="card" style="margin-bottom:16px"><h3>当前清单 <small>新清单完全覆盖旧清单</small></h3>
+      <div class="upload"><div class="file">CSV</div><div style="flex:1"><b>${last.file}</b><div style="color:var(--muted);font-size:12px">v${last.v} · ${last.t} · ${last.by} 上传 · ${num(n+CP_ERR)} 行</div></div>
+        <div style="text-align:right;font-size:13px"><span class="tag g">生效 ${num(n)} 款</span><div style="margin-top:4px"><span class="tag r">${CP_ERR} 行有问题，不生效</span></div></div></div>
+      <table class="calc cp-rows" style="margin-top:10px"><tr><th>款号</th><th>商品</th><th style="text-align:right">吊牌价</th><th style="text-align:right">current price</th><th>相当于</th><th>生效时间</th><th>校验</th></tr>
+      ${CP_ROWS.map(r=>`<tr${r[6]==='err'?' style="background:var(--red-soft)"':''}><td class="mono">${r[0]}</td><td>${r[1]}</td><td style="text-align:right">${r[2]==null?'—':money(r[2])}</td><td style="text-align:right"><b>${r[3]===''?'（空）':money(r[3])}</b></td><td>${r[2]&&r[3]!==''&&r[3]<r[2]?zheOf(r[2],r[3]):'—'}</td><td style="white-space:nowrap">${r[4]} – ${r[5]}</td><td>${r[6]==='ok'?'<span class="tag g">通过</span>':`<span class="tag r">${r[7]}</span>`}</td></tr>`).join('')}</table>
+      <div class="row" style="justify-content:space-between;margin-top:6px"><span class="hint" style="font-size:12px;color:var(--muted)">示例显示部分行；生效结束为空 = 长期有效，到期后恢复按吊牌价</span><a class="btn ghost mini" data-toast="开始下载问题行清单（${CP_ERR} 行，含原因列）">下载问题行</a></div>
+      <details class="cp-legend" style="margin-top:8px;font-size:12px"><summary style="cursor:pointer;color:var(--sub)">校验规则（${CP_RULES.length} 条）</summary>
+        <table class="calc" style="margin-top:6px"><tr><th>结果</th><th>规则</th><th>什么情况</th></tr>${CP_RULES.map(([b,d])=>`<tr><td><span class="tag r">不生效</span></td><td>${b}</td><td>${d}</td></tr>`).join('')}</table></details></div>
+    <div class="card"><h3>修改记录</h3>${histTable(CP_VERS,false)}</div>
+  </div><div>
+    <div class="card" style="margin-bottom:16px"><h3>计算基准价怎么取</h3>
+      <table class="calc cp-base"><tr><th>商品</th><th style="text-align:right">吊牌价</th><th style="text-align:right">current price</th><th style="text-align:right">计算基准价</th></tr>
+        <tr><td>Pegasus 41 跑鞋</td><td style="text-align:right">¥1,000</td><td style="text-align:right">—</td><td style="text-align:right"><b>¥1,000</b><div style="font-size:11px;color:var(--muted)">吊牌价</div></td></tr>
+        <tr><td>Pegasus 40 跑鞋（上季）</td><td style="text-align:right">¥900</td><td style="text-align:right">¥630</td><td style="text-align:right"><b>¥630</b><div style="font-size:11px;color:var(--muted)">current price</div></td></tr>
+        <tr><td>Air Force 1</td><td style="text-align:right">¥799</td><td style="text-align:right">¥559</td><td style="text-align:right"><b>¥559</b><div style="font-size:11px;color:var(--muted)">current price</div></td></tr></table>
+      <div class="note">例：单品折扣 55 折 → Pegasus 41 ¥1,000 × 0.55 = <b>¥550</b>；Pegasus 40 ¥630 × 0.55 = <b>¥346.5</b>（不是 ¥900 × 0.55）。满额门槛、满件、一口价校验、整单门槛都用计算基准价。</div></div>
+    <div class="card"><h3>本次覆盖影响的活动</h3>
+      <table class="calc"><tr><th>活动</th><th>状态</th><th style="text-align:right">涉及款数</th></tr>${CP_IMPACT.map(a=>`<tr><td>${a[0]}</td><td><span class="tag ${ST_TAG[a[1]]||''}">${a[1]}</span></td><td style="text-align:right">${a[2]}</td></tr>`).join('')}</table>
+      <div class="note warn">current price 变化后，这些活动的成交价跟着变（折扣力度不变）；生效中的活动从新 current price 生效时起按新价计算。</div></div>
+  </div></div>`;
+}
+const HOW = [['group','选择商品组','可在多个活动复用'],['upload','上传商品清单','CSV / Excel，重新上传会覆盖'],['attr','按属性筛选','品类 / 性别 / 系列 / 季节']];
+const ATTRS = ['鞋类 FTW','服装 APP','配件 ACC','跑步 RUN','篮球 BB','女子','男子','儿童'];
+const SCOPE = {};
+const sc = id => { const d=SC[id]; return SCOPE[id] || (SCOPE[id]={how:d.how, fp:true, list:!!d.list, m2:false, cnt:'none'}); };
+const CNT=[['none','不设置','被排除商品不计件'],['ex','被排除的商品','一口价 + 排除清单都计件'],['upload','上传清单','单独一份只计件清单'],['group','选择商品组','如 PH 一口价商品']];
+const cntN = id => { const d=SC[id], s=sc(id); return s.cnt==='ex'?(s.fp?d.fp:0)+(s.list?36:0):s.cnt==='upload'?150:s.cnt==='group'?112:0; };
+function setCnt(id,v){ sc(id).cnt=v; render(); }
+const fixedItem = id => id==='fp';
+const scFinal = id => { const d=SC[id], s=sc(id), fx=fixedItem(id), n=fx?fpOk():d.n; return n-(!fx&&s.fp?d.fp:0)-(s.list?(d.list||36):0); };
+const scLabel = id => { const d=SC[id], h=sc(id).how;
+  return fixedItem(id)?'一口价清单 · '+FP_VERS[FP_VERS.length-1].file:h==='all'?'全部商品':h==='tier'?d.label:h==='group'?'商品组 · '+d.grp:h==='upload'?'清单 · '+d.file:'属性 · '+d.attr.join(' + '); };
+function setHow(id,h){ sc(id).how=h; render(); }
+function togSc(id,k){ const s=sc(id); s[k]=!s[k]; render(); }
+function scopeBlock(t){
+  const d=SC[t.id], s=sc(t.id), id=t.id;
+  const box = (k,b,sm) => `<div class="opt ${s[k]?'chk':''}" onclick="togSc('${id}','${k}')"><span class="cb">${s[k]?'✓':''}</span><div><b>${b}</b><small>${sm}</small></div></div>`;
+  let pick;
+  if(s.how==='all') pick=`<div class="opt on" style="cursor:default"><span class="rd"></span><div><b>全部商品</b><small>全场活动固定为全部在售商品（${num(d.n)} 款），只需设置下方排除</small></div></div>`;
+  else if(fixedItem(id)) pick=`<div class="note" style="margin-top:0">参加商品 = 上方 <b>一口价清单</b> 中校验通过的 ${num(fpOk())} 款；这里设置本规则的排除。</div>`;
+  else if(s.how==='tier') pick=`<div class="note" style="margin-top:0">每个力度的商品在上方 <b>适用商品</b> 里分别选择（商品组 / 上传清单 / 按属性），合计 ${num(d.n)} 款；这里设置本规则的排除。</div>`;
+  else {
+    const detail = s.how==='group' ? `<div class="row"><select class="inp">${[...PGROUPS].sort((a,b)=>(b.name===d.grp)-(a.name===d.grp)).map(g=>`<option>${g.name}（${num(g.n)} 款）</option>`).join('')}</select><a class="btn mini" href="#pgroups" style="white-space:nowrap">管理商品组 ↗</a></div>`
+      : s.how==='upload' ? `<div class="upload"><div class="file">CSV</div><div style="flex:1"><b>${d.file}</b><div style="color:var(--muted);font-size:12px">v${listOf(id).length} · 上传于 ${listOf(id).slice(-1)[0].t} · ${num(d.rows)} 行</div></div><div style="text-align:right;font-size:13px"><span class="tag g">可参加 ${num(d.n)} 款</span>${d.skip?`<div style="margin-top:4px"><span class="tag a">${d.skip} 款未上架，已自动忽略</span></div>`:''}</div><a class="btn mini" onclick="reup('${id}')">上传新清单覆盖</a></div>${listOf(id).length>1?`<div style="margin-top:8px"><div style="font-size:12px;font-weight:600;margin-bottom:4px">清单修改记录（新清单完全覆盖旧清单）</div>${histTable(listOf(id),false)}</div>`:''}`
+      : `<div class="chips">${ATTRS.map(a=>`<span class="chip ${d.attr.includes(a)?'on':''}" data-tg>${a}</span>`).join('')}</div><div class="hint" style="font-size:12px;color:var(--muted);margin-top:6px">按所选属性生成清单快照：${num(d.n)} 款；新上架商品自动纳入</div>`;
+    pick=`<div class="how">${HOW.map(([k,b,sm])=>`<div class="opt ${s.how===k?'on':''}" onclick="setHow('${id}','${k}')"><span class="rd"></span><div><b>${b}</b><small>${sm}</small></div></div>`).join('')}</div>${detail}`;
+  }
+  const m2 = d.m2 ? `<div class="field" style="margin:12px 0 0"><label>被排除商品是否计入件数门槛</label>${box('m2','计件不计折','被排除商品计入本规则的件数门槛，但自己不打折')}
+    <div class="note ${s.m2?'ok':''}" style="margin-top:0">例：T 恤 ¥300 + 短裤 ¥200 + 一口价鞋 ¥399 → ${s.m2?`算 3 件，<b>${d.m2[1]}</b>`:`一口价鞋不计件，只算 2 件，<b>${d.m2[0]}</b>`}</div></div>` : '';
+  const cnt = d.cntOnly ? `<div class="field" style="margin:12px 0 0"><label>只计件不计折的商品 <span style="font-weight:400;color:var(--muted)">计入整单件数门槛，但自己不打折</span></label>
+    <div class="how four">${CNT.map(([k,b,sm])=>`<div class="opt ${s.cnt===k?'on':''}" onclick="setCnt('${id}','${k}')"><span class="rd"></span><div><b>${b}</b><small>${sm}</small></div></div>`).join('')}</div>
+    ${s.cnt==='upload'?`<div class="upload"><div class="file">CSV</div><div style="flex:1"><b>WK28_计件不计折_清单.csv</b><div style="color:var(--muted);font-size:12px">上传于 10:20 · 150 行</div></div><span class="tag o">150 款只计件不计折</span><a class="btn mini" data-toast="请选择新的计件不计折清单：会完全覆盖旧清单">重新上传</a></div>`
+     :s.cnt==='group'?`<div class="row"><select class="inp">${[...PGROUPS].sort((a,b)=>(b.how==='sync')-(a.how==='sync')).map(g=>`<option>${g.name}（${num(g.n)} 款）</option>`).join('')}</select><a class="btn mini" href="#pgroups" style="white-space:nowrap">管理商品组 ↗</a></div>`
+     :s.cnt==='ex'?`<div class="note" style="margin-top:0">上方排除的 ${num(cntN(id))} 款商品全部 <b>计件不计折</b></div>`:''}
+    <div class="note ${s.cnt!=='none'?'ok':''}">例：T 恤 ¥300 + 短裤 ¥200 + 范围内的鞋 ¥399 → ${s.cnt!=='none'?'鞋计件，算 3 件，<b>3 件 65 折，应付 ¥724</b>（鞋按原价）':'鞋不计件，只算 2 件，<b>2 件 7 折，应付 ¥749</b>'}</div></div>` : '';
+  return `<div class="scope"><div class="field" style="margin-bottom:12px"><label>参加商品<em>*</em></label>${pick}</div>
+    <div class="field" style="margin-bottom:0"><label>排除商品</label>
+      ${fixedItem(id)?'':box('fp','自动排除一口价商品',`本规则范围内 ${num(d.fp)} 款，无需 Tech 逐个标记`)}
+      ${box('list','上传排除清单',s.list?`WK27_排除_热卖款.csv · ${d.list||36} 款`:'款号或款色清单')}</div>${m2}${cnt}
+    <div class="scope-sum">本规则商品：${scLabel(id)} · 最终 <b>${num(scFinal(id))}</b> 款${cntN(id)?` · 只计件不计折 ${num(cntN(id))} 款`:''}<a class="btn mini" data-toast="开始下载本规则最终商品清单（${num(scFinal(id))} 款）">下载清单</a></div></div>`;
+}
+
+/* ---------------- Multi-rule activities ---------------- */
+const IDS = ty => { const a=[...new Set((ty||'').split(','))].filter(id=>TYPES.some(t=>t.id===id)); return a.length?a:['qty']; };
+const RANK = {'基础活动':0,'加码活动':1,'整单活动':2};
+const CIRC = '①②③④⑤';
+const MODE = {};
+const mode = id => MODE[id] || (T(id).layer==='基础活动'?'excl':'stack');
+const swap = (a,i,j) => { const b=[...a]; [b[i],b[j]]=[b[j],b[i]]; return b.join(','); };
+const suggest = ids => [...ids].sort((a,b)=>RANK[T(a).layer]-RANK[T(b).layer]);
+const COMBO = [
+  {n:'Pegasus 41 跑鞋',p:1000,tags:['FTW','RUN','A','FP']},
+  {n:'Tech Fleece 卫衣',p:600,tags:['APP','A','FP']},
+  {n:'Sportswear T 恤',p:300,tags:['APP']},
+  {n:'Club 长裤',p:500,tags:['APP']},
+  {n:'Heritage 双肩包',p:400,tags:['ACC','B','FP']},
+];
+function runCombo(ids){
+  const items=withBase(COMBO).map(i=>({...i,cur:i.p,steps:[]}));
+  ids.forEach((id,k)=>{
+    const t=T(id), stack=k===0||mode(id)==='stack';
+    const el=items.filter(i=>!i.locked&&t.cb.elig(i.tags)&&(stack||!i.steps.length));
+    const res=t.cb.run(el);
+    el.forEach((i,j)=>{ const r=res[j]; if(r&&r.f<i.cur-1e-9){ i.steps.push({k,name:r.name,note:r.note,off:i.cur-r.f}); i.cur=r.f; if(r.lock) i.locked=true; } });
+  });
+  return items;
+}
+const sumCur = items => items.reduce((a,i)=>a+i.cur,0);
+function orderWarns(ids){
+  const w=[], boost=ids.indexOf('boost');
+  if(ids.some((id,k)=>T(id).layer==='整单活动'&&ids.slice(k+1).some(x=>T(x).layer!=='整单活动'))) w.push('整单活动没有排在最后：后面的商品规则会在整单折后价上计算，或因商品已打折被跳过');
+  if(boost>-1 && ids.slice(boost+1).some(id=>T(id).layer==='基础活动')) w.push('加码规则排在基础规则前面：鞋类先打 9 折，后面“不叠加”的基础规则会跳过这些商品');
+  return w;
+}
+function comboTable(items,compact){
+  const list=items.reduce((a,i)=>a+i.p,0), fin=sumCur(items);
+  const hit=i=>i.steps.length?i.steps.map(s=>`<span class="tag o">${CIRC[s.k]} ${s.note}</span>`).join(' '):'<span class="tag">不参加</span>';
+  return `<table class="calc"><tr><th>商品</th>${compact?'':'<th>计算基准价</th>'}<th>按顺序命中</th><th style="text-align:right">成交价</th></tr>
+  ${items.map(i=>`<tr><td>${i.n}</td>${compact?'':`<td>${money(i.p)}</td>`}<td>${hit(i)}</td><td style="text-align:right;white-space:nowrap">${i.cur<i.p?`<span class="strike">${money(i.p)}</span>`:''}<b>${money(i.cur)}</b></td></tr>`).join('')}
+  <tr class="tot"><td>合计</td>${compact?'':`<td>${money(list)}</td>`}<td><span class="save">共优惠 ${money(list-fin)}</span></td><td style="text-align:right">${money(fin)}</td></tr></table>`;
+}
+function comboReceipt(items){
+  const list=items.reduce((a,i)=>a+i.p,0), fin=sumCur(items);
+  return `<div class="receipt"><div class="c"><b>NIKE 上海南京西路店</b></div><div class="c">销售小票 · NPOS</div><hr>
+  ${items.map(i=>`<div class="r"><span>${i.n}</span><span>${money(i.p)}</span></div>${i.steps.map(s=>`<div class="r" style="color:#666"><span>&nbsp;&nbsp;${s.name}</span><span>-${money(s.off).slice(1)}</span></div>`).join('')}`).join('')}
+  <hr><div class="r"><span>基准价合计</span><span>${money(list)}</span></div><div class="r"><span>促销优惠</span><span>-${money(list-fin).slice(1)}</span></div><div class="r"><b>应付</b><b>${money(fin)}</b></div></div>`;
+}
+let dragK=null;
+function dragS(e,k){ dragK=k; e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain',String(k)); }
+function dropR(e,k){
+  e.preventDefault(); const ids=IDS(location.hash.split('/')[2]);
+  if(dragK===null||dragK===k) return;
+  const [m]=ids.splice(dragK,1); ids.splice(k,0,m); dragK=null; location.hash='#new/3/'+ids.join(',');
+}
+function setMode(id,m){ MODE[id]=m; render(); }
+
+/* ---------------- Layout helpers ---------------- */
+const NAV = [
+  ['grp','活动'],['list','▤','活动列表'],['new/1/qty','＋','新建活动'],['approve','✓','审批中心'],['track','⇢','下发追踪'],
+  ['grp','配置'],['types','◇','促销类型库'],['channels','⇄','折扣渠道'],['pgroups','▦','商品组'],['sgroups','⌂','门店组'],['cprice','￥','当前价 Current Price'],
+];
+function nav(cur){
+  document.getElementById('nav').innerHTML = NAV.map(n=> n[0]==='grp' ? `<div class="grp">${n[1]}</div>` :
+    `<a href="#${n[0]}" class="${cur===n[0].split('/')[0]?'on':''}"><span class="ico">${n[1]}</span>${n[2]}</a>`).join('');
+}
+function role(r){
+  const m={cfg:['配置人 · Pricing & Promo','SC'],apv:['审批人 · Pricing & Promo Lead','JL'],ops:['Retail Tech 运维 / Store Ops','RT']}[r];
+  document.getElementById('roleTxt').textContent=m[0]; document.getElementById('av').textContent=m[1];
+}
+const STEPS=['基本信息','促销类型','规则与商品范围','门店与时段','预览与试算'];
+function stepper(s,type){
+  return `<div class="stepper">${STEPS.map((n,i)=>`<a class="st ${i+1<s?'done':''} ${i+1===s?'cur':''}" href="#new/${i+1}/${type}"><span class="n">${i+1<s?'✓':i+1}</span>${n}${i<STEPS.length-1?'<span class="bar"></span>':''}</a>`).join('')}</div>`;
+}
+function foot(s,type,extra=''){
+  const prev = s>1?`<a class="btn" href="#new/${s-1}/${type}">上一步</a>`:`<a class="btn ghost" href="#list">取消</a>`;
+  const lowBlock = s===STEPS.length && IDS(type).includes('fp') && !FP.lowOk;
+  const next = s<STEPS.length?`<a class="btn pri" href="#new/${s+1}/${type}">下一步：${STEPS[s]}</a>`
+    : lowBlock?`<a class="btn acc dis" data-toast="一口价清单有 ${FP_LOW} 行价格异常低，请回到第 3 步核对并勾选确认后再提交">提交审批</a>`
+    : `<a class="btn acc" href="#approve" onclick="toast('已提交审批，已通知审批人 J. Li')">提交审批</a>`;
+  return `<div class="foot"><span class="sm">草稿已自动保存 · 10:01 ${extra}</span><div class="row"><a class="btn ghost">保存草稿</a>${prev}${next}</div></div>`;
+}
+function head(crumb,title,sub,right=''){ return `<div class="crumb">${crumb}</div><div class="ph"><div><h1>${title}</h1><p>${sub}</p></div><div class="row">${right}</div></div>`; }
+function phaseTag(){ return '<span class="tag g">MVP</span>'; }
+
+/* ---------------- Views ---------------- */
+function vList(){
+  role('cfg');
+  const rows=[
+    ['WK27 周末服装满件折','满件折扣','qty','257 家 · 3 个门店组','7/3 – 7/6','生效中','g','POS 255/257 已接收','a'],
+    ['WK27 鞋/配限时特惠','单品折扣','item','257 家','7/1 – 7/7','生效中','g','POS 257/257 已接收','g'],
+    ['618 全场满额折','整单满额折扣','txn','NVS 206 家','6/14 – 6/18','已结束','','—',''],
+    ['WK28 跑鞋满减','满额折扣 / 满减','spend','NSO 51 家','7/10 – 7/16','已排期','b','待生效 · 7/10 00:00','b'],
+    ['WK28 鞋类加码 9 折','叠加加码','boost','MLC NPOS 试点 6 家','7/10 – 7/12','待审批','a','—',''],
+    ['WK29 周末组合促销','组合 · 3 条规则','item,qty,boost','257 家 · 3 个门店组','7/17 – 7/19','草稿','','—',''],
+  ];
+  return head('活动 / 活动列表','门店促销活动','Retail 渠道 · 一处配置，审批后下发门店 POS',`<a class="btn">导出报表</a><a class="btn pri" href="#new/1/qty">＋ 新建活动</a>`)+
+  `<div class="grid3" style="grid-template-columns:repeat(4,1fr);margin-bottom:16px">
+    <div class="card stat"><span class="v">12</span><span class="l">生效中活动</span></div>
+    <div class="card stat"><span class="v">3</span><span class="l">待我审批 / 待审批</span></div>
+    <div class="card stat"><span class="v" style="color:var(--amber)">2</span><span class="l">下发异常门店（需处理）</span></div>
+    <div class="card stat"><span class="v">≈30 分钟</span><span class="l">审批 → 门店 POS 可用（目标）</span></div>
+  </div>
+  <div class="card" style="padding:0 0 4px">
+    <div style="padding:14px 18px 0"><div class="tabs"><span class="on">全部<i>28</i></span><span>草稿<i>4</i></span><span>待审批<i>3</i></span><span>已排期<i>5</i></span><span>生效中<i>12</i></span><span>已结束<i>4</i></span></div>
+    <div class="row" style="margin-bottom:12px"><input class="inp" style="width:280px" placeholder="搜索活动名称 / 活动 ID"><select class="inp" style="width:160px"><option>促销类型：全部</option></select><select class="inp" style="width:160px"><option>门店组：全部</option></select></div></div>
+    <table><tr><th style="padding-left:18px">活动</th><th>促销类型</th><th>门店</th><th>活动周期</th><th>状态</th><th>下发状态</th><th>操作</th></tr>
+    ${rows.map((r,i)=>`<tr><td style="padding-left:18px"><div class="nm">${r[0]}</div><div class="sm">ID RP-2027-0${(i+41)} · 创建人 Sabrina Chen</div></td><td>${r[1]}</td><td>${r[3]}</td><td>${r[4]}</td>
+      <td><span class="tag ${r[6]}"><span class="dot"></span>${r[5]}</span></td><td>${r[8]?`<span class="tag ${r[8]}">${r[7]}</span>`:r[7]}</td>
+      <td><a class="btn ghost" style="padding:4px 8px" href="#${i===0?'track':i===4?'approve':i===5?'new/3/'+r[2]:'new/5/'+r[2]}">${i===0?'追踪':i===4?'审批':i===5?'编辑':'查看'}</a>${i===0?'<a class="btn ghost" style="padding:4px 8px" href="#change">改清单</a>':''}<a class="btn ghost" style="padding:4px 8px" href="#new/1/${r[2]}" onclick="toast('已复制为草稿，请修改周期和清单')">复制</a></td></tr>`).join('')}
+    </table></div>`;
+}
+
+function vStep1(type){
+  role('cfg'); const ids=IDS(type), multi=ids.length>1;
+  const nm=multi?'WK29 周末组合促销':'WK27 周末服装满件折';
+  const cp=multi?'NVS 门店 7/17–7/19：'+ids.map(id=>T(id).cb.copy||T(id).copy).join('；')+'。':'NVS 门店 7/3–7/6：服装满 2 件 7 折，满 3 件及以上 6 折；LL 门店周五至周日生效；X158 天津店不参加。';
+  return head('活动 / 新建活动','新建门店促销活动','按 5 步完成配置，提交后进入审批')+stepper(1,type)+
+  `<div class="split"><div class="card">
+    <div class="field"><label>活动名称<em>*</em></label><input class="inp" value="${nm}"><div class="hint">业务可读的名称，用于列表与审批；下发 POS 的促销名称由系统按规范自动生成</div></div>
+    <div class="field"><label>业务文案（选填）</label><textarea class="inp">${cp}</textarea><div class="hint">粘贴业务邮件原文，方便审批人对照</div></div>
+    <div class="grid2"><div class="field"><label>活动周期<em>*</em></label><div class="row"><input class="inp" value="2027-07-03 00:00"><span>至</span><input class="inp" value="2027-07-06 23:59"></div><div class="hint">不同门店组可在第 4 步设置不同时段，须落在活动周期内</div></div>
+    <div class="field"><label>市场</label><input class="inp" value="${[...new Set(chOn().map(c=>c.mk))].join(' / ')}" readonly><div class="hint">由下方折扣渠道自动带出</div></div></div>
+    <div class="field"><label>折扣渠道<em>*</em> <span style="font-weight:400;color:var(--muted)">大陆分为 NSO / NVS 两个渠道，可多选</span></label>
+      <div class="how" style="grid-template-columns:repeat(5,1fr)">${CHANNELS.map(c=>`<div class="opt ${OPT.ch[c.id]?'chk':''}" onclick="togCh('${c.id}')"><span class="cb">${OPT.ch[c.id]?'✓':''}</span><div><b>${c.name}</b><small>${c.stores} 家${c.id==='nvs'||c.id==='nso'?' · 含 @Wo':''}</small></div></div>`).join('')}</div>
+      <div class="hint">渠道决定可选门店组、POS 名称前缀（NSO：<span class="mono">NSO ML IL</span>，NVS：<span class="mono">ML</span>）和审批人；在“配置 → 折扣渠道”维护</div></div>
+    <div class="field"><label>下发到</label>
+      <div class="opt chk"><span class="cb">✓</span><div><b>门店 POS（NPOS）</b><small>审批通过、到达生效时间后自动下发</small></div></div>
+      <div class="opt ${OPT.wo?'chk':''} ${woOn()?'':'dis'}" onclick="${woOn()?"tog('wo')":"toast('HK / MC / TW 没有 @Wo 小程序门店；请先选择大陆 NSO 或大陆 NVS')"}"><span class="cb">${OPT.wo?'✓':''}</span><div><b>@Wo 小程序门店</b><small>${woOn()?`同步${woScope()}的云店；`:'HK / MC / TW 没有 @Wo，选择大陆 NSO / NVS 后可勾选；'}替代财务下载 + BZ 逐店维护；生效时间可在第 4 步单独设置${woOn()&&(OPT.ch.hk||OPT.ch.mc||OPT.ch.tw)?'（HK / MC / TW 门店不同步）':''}</small></div></div>
+    </div>
+  </div>
+  <div class="card"><h3>小提示</h3><ul style="padding-left:18px;font-size:13px;color:var(--sub);line-height:1.9">
+    <li>一个活动可包含多条规则（第 2 步多选类型），例如“单品折扣 + 满件折扣 + 鞋类加码”，第 3 步调整生效顺序。</li><li>可从历史活动 <b>复制</b>，只改日期和商品清单。</li><li>促销期内的 <b>一口价</b>：第 2 步选“一口价”类型，上传款号和价格；长期调价（MD）仍属于价格功能。</li></ul>
+    <div class="note info">创建人与审批人不能是同一人（四眼原则）。</div></div></div>`+foot(1,type);
+}
+
+function vStep2(type){
+  role('cfg'); const ids=IDS(type);
+  const toggle=id=>ids.includes(id)?(ids.length>1?ids.filter(x=>x!==id):ids):[...ids,id];
+  const card=t=>{ const k=ids.indexOf(t.id); return `<a class="tcard ${k>-1?'on':''}" href="#new/2/${toggle(t.id).join(',')}"><span class="ph2">${k>-1?`<span class="tag k">第 ${k+1} 条</span> `:''}${phaseTag(t.phase)}</span><div class="ic">${k>-1?'✓':t.ic}</div><h4>${t.name}</h4><div class="en">${t.en}</div><p>${t.one}</p><div class="ex">${t.copy}</div></a>`; };
+  return head('活动 / 新建活动','选择促销类型','单品活动和全场活动分开选择；两组可以组合多选，第 3 步按选择顺序生成规则并可调整生效顺序')+stepper(2,type)+
+  `<div class="picked"><span class="lbl">已选 ${ids.length} 种：</span>${ids.map((id,k)=>`<span class="tag k">${CIRC[k]} ${T(id).name}<span style="opacity:.6;margin-left:4px">${T(id).grp==='all'?'全场':'单品'}</span></span>`).join('<span class="ar">→</span>')}<span class="lbl" style="margin-left:auto">再次点击卡片可取消</span></div>
+  ${GRPS.map(([g,nm,desc])=>{ const ts=TYPES.filter(t=>t.grp===g), n=ts.filter(t=>ids.includes(t.id)).length;
+    return `<div class="tgroup ${g}"><div class="tg-h"><span class="tg-ic">${g==='all'?'◎':'◇'}</span><b>${nm}</b><span class="tg-d">${desc}</span><span class="tag ${n?'o':''}" style="margin-left:auto">已选 ${n} / ${ts.length}</span></div>
+      <div class="types">${ts.map(card).join('')}</div></div>`; }).join('')}
+  <div class="note" style="margin-top:4px">通用选项（所有类型可用）：排除商品 / 计件不计折 · 排除门店 / 门店组分时段 · 周末加码 / 每日时段 · 多条规则的生效顺序</div>`+foot(2,type,`· 已选：${ids.map(id=>T(id).name).join('、')}`);
+}
+
+const LAYER_OPTS=[['基础活动','同一商品只取力度最大的一个基础活动'],['加码活动','叠加在基础活动折后价上，再打一层折扣'],['整单活动','按整单金额/件数计算，叠加在商品折扣之后']];
+function ruleBody(t,multi){
+  const rules=(multi&&t.cb.rules)||t.rules;
+  const nameF=`<div class="field"><label>规则名称<em>*</em></label><input class="inp" value="${(multi&&t.cb.copy)||t.copy.split('：')[0]} · ${t.name}"></div>`;
+  if(t.id==='fp') return nameF+fpBlock();
+  return nameF+`
+    <div class="field"><label>${t.id==='boost'&&!multi?'叠加关系':'档位'}<em>*</em></label>
+      <div class="tier" style="margin-bottom:4px"><span></span><span style="font-size:12px;color:var(--muted)">${t.th[0]}</span><span style="font-size:12px;color:var(--muted)">${t.th[1]}</span><span></span></div>
+      ${rules.map(r=>`<div class="tier"><span class="lv">${r.lv}</span><input class="inp" value="${r.a}"><input class="inp" value="${r.b}"><span class="x">✕</span></div>`).join('')}
+      ${['qty','spend','txn','txnq'].includes(t.id)?'<a class="btn ghost" data-act="addtier" style="padding:4px 0;color:var(--accent)">＋ 添加一档</a>':''}
+      ${t.id==='item'?'<a class="btn ghost" data-act="addtier" style="padding:4px 0;color:var(--accent)">＋ 添加一个力度（另一组商品）</a>':''}
+    </div>
+    ${t.id==='qty'?`<div class="field"><label>档位规则</label><div class="opt chk"><span class="cb">✓</span><div><b>超出门槛的件数也享受折扣</b><small>买 4 件时 4 件都按 6 折；取消勾选则只打满门槛的件数</small></div></div><div class="opt ${OPT.topn?'chk':''}" onclick="tog('topn')"><span class="cb">${OPT.topn?'✓':''}</span><div><b>按价格从高到低只打前 N 件</b><small>例：满 3 件 6 折，买 5 件只打价格最高的 3 件</small></div></div>${OPT.topn?'<div class="row" style="margin:-2px 0 8px 26px;font-size:13px">只打前 <input class="inp" style="width:70px" value="3"> 件，其余按原价</div>':''}</div>`:''}
+    ${t.id==='txn'?`<div class="note">门槛填 <b>0</b> 即“全场额外 X 折”，例如：全场再 9 折。</div>`:''}`;
+}
+const secs = (t,multi) => `<div class="sec"><span class="si">1</span>优惠规则<small>${t.one}</small></div>${ruleBody(t,multi)}
+  <div class="sec"><span class="si">2</span>商品范围<small>${t.grp==='all'?'全场活动：全部商品参加，可设置排除':'本规则对哪些商品生效'}</small></div>${scopeBlock(t)}`;
+function ruleCard(t,k,ids){
+  const n=ids.length;
+  const rel = k===0 ? `<div class="note" style="margin-top:14px">第 1 条规则：按商品原价计算</div>` :
+   `<div class="sec"><span class="si">3</span>和前面规则的关系</div><div class="field" style="margin-bottom:0"><label>叠加方式<em>*</em></label>
+     <div class="opt ${mode(t.id)==='excl'?'on':''}" onclick="setMode('${t.id}','excl')"><span class="rd"></span><div><b>不叠加</b><small>已被前面规则打折的商品，不再参加本规则</small></div></div>
+     <div class="opt ${mode(t.id)==='stack'?'on':''}" onclick="setMode('${t.id}','stack')"><span class="rd"></span><div><b>叠加</b><small>在前面规则的折后价上继续计算</small></div></div></div>`;
+  return `<div class="card rule" ondragover="event.preventDefault()" ondrop="dropR(event,${k})">
+    <div class="rh" draggable="true" ondragstart="dragS(event,${k})" title="拖动调整生效顺序"><span class="grip">⋮⋮</span><span class="ord">${k+1}</span><b>${t.name}</b><span class="tag">${t.grp==='all'?'全场活动':'单品活动'} · ${t.layer}</span>
+      <div class="row" style="margin-left:auto;gap:2px">${k>0?`<a class="btn ghost mini" href="#new/3/${swap(ids,k,k-1)}">↑ 上移</a>`:''}${k<n-1?`<a class="btn ghost mini" href="#new/3/${swap(ids,k,k+1)}">↓ 下移</a>`:''}<a class="btn ghost mini" title="移除这条规则" href="#new/3/${ids.filter(x=>x!==t.id).join(',')}">✕</a></div></div>
+    ${secs(t,true)}${rel}</div>`;
+}
+function vStep3(type){
+  role('cfg'); const ids=IDS(type);
+  if(ids.length===1){
+    const t=T(ids[0]);
+    return head('活动 / 新建活动',`规则与商品范围 · ${t.name}`,`按样例预填：「${t.copy}」；优惠规则和它适用的商品在同一张卡片里设置`)+stepper(3,type)+
+    `<div class="split"><div class="card">${secs(t,false)}
+      <div class="sec"><span class="si">3</span>叠加层级</div>
+      <div class="field"><label>叠加层级<em>*</em></label>
+        ${LAYER_OPTS.map(o=>`<div class="opt ${o[0]===t.layer?'on':''}"><span class="rd"></span><div><b>${o[0]}</b><small>${o[1]}</small></div></div>`).join('')}
+      </div>
+      <a class="btn" style="margin-top:4px" href="#new/2/${type}">＋ 再加一条规则（选择更多类型）</a>
+    </div>
+    <div><div class="card"><h3>系统将生成 <small>下发 POS / 小票显示</small></h3>
+      ${t.names.map(n=>`<div class="preview-name">${n}</div>`).join('')}
+      <dl class="kv" style="margin-top:10px"><dt>描述</dt><dd class="mono">${t.desc}</dd><dt>折扣方式</dt><dd>${fixedItem(t.id)?'一口价（按清单逐款定价）':t.id==='spend'?'减金额（按金额分摊）':'百分比'}</dd><dt>叠加层级</dt><dd>${t.layer}</dd><dt>商品范围</dt><dd>${scLabel(t.id)} · ${num(scFinal(t.id))} 款</dd><dt>计算基准</dt><dd>current price，没有则吊牌价 · <a href="#cprice">当前价 ↗</a></dd></dl>
+      <div class="note">名称按现有 DCN 命名规范自动生成（≤ 30 字符），财务查账口径不变，无需手写。</div></div>
+    </div></div>`+foot(3,type);
+  }
+  const items=runCombo(ids), fin=sumCur(items), sug=suggest(ids), isSug=sug.join()===ids.join();
+  const sugFin=isSug?0:sumCur(runCombo(sug)), warns=orderWarns(ids);
+  return head('活动 / 新建活动','规则与商品范围 · 组合促销',`每条规则分别设置优惠和适用商品；${ids.length} 条规则按 ①→${CIRC[ids.length-1]} 顺序生效，在右侧拖动顺序列表或点 ↑↓ 调整`)+stepper(3,type)+
+  `<div class="split wide"><div>${ids.map((id,k)=>ruleCard(T(id),k,ids)).join('')}
+    <a class="btn" href="#new/2/${type}">＋ 添加规则（选择更多类型）</a></div>
+  <div>
+    <div class="card hl" style="margin-bottom:16px"><h3>生效顺序 <small>拖动这里的列表或点 ↑↓ 调整</small></h3>
+      <ol class="seq">${ids.map((id,k)=>`<li draggable="true" ondragstart="dragS(event,${k})" ondragover="event.preventDefault()" ondrop="dropR(event,${k})" title="拖动调整生效顺序"><span class="grip">⋮⋮</span><span class="ord">${k+1}</span><div><b>${T(id).name}</b><small>${scLabel(id)} · ${num(scFinal(id))} 款 · ${k===0?'按原价计算':mode(id)==='stack'?'叠加在前面规则之上':'不叠加，已打折商品跳过'}</small></div><div class="row" style="margin-left:auto;gap:0">${k>0?`<a class="btn ghost mini" href="#new/3/${swap(ids,k,k-1)}">↑</a>`:''}${k<ids.length-1?`<a class="btn ghost mini" href="#new/3/${swap(ids,k,k+1)}">↓</a>`:''}</div></li>`).join('')}</ol>
+      ${warns.map(w=>`<div class="note warn">! ${w}</div>`).join('')}
+      ${isSug?'<div class="note ok">✓ 当前是建议顺序：基础活动 → 加码活动 → 整单活动</div>':`<a class="btn" style="margin-top:10px" href="#new/3/${sug.join(',')}">恢复建议顺序</a>`}
+    </div>
+    <div class="card" style="margin-bottom:16px"><h3>顺序试算 <small>调整顺序后实时变化</small></h3>${comboTable(items,true)}
+      ${isSug?'':`<div class="note">建议顺序应付 ${money(sugFin)}；当前顺序应付 <b>${money(fin)}</b>，${fin<sugFin?'多':'少'}优惠 ${money(Math.abs(sugFin-fin))}</div>`}
+    </div>
+    <div class="card"><h3>系统将生成 <small>下发 POS / 小票显示</small></h3>
+      ${ids.map((id,k)=>T(id).names.map(nm=>`<div class="preview-name">${CIRC[k]} ${nm}</div>`).join('')).join('')}
+      <div class="note">每条规则自动生成 POS 名称，生效顺序随活动一起下发到门店。</div></div>
+  </div></div>`+foot(3,type);
+}
+
+function vStep4(type){
+  role('cfg');
+  return head('活动 / 新建活动','门店与时段','先选门店组，再排除个别门店；不同门店组可设置不同生效时段')+stepper(4,type)+
+  `<div class="card" style="margin-bottom:16px">
+    <div class="field"><label>参加门店组<em>*</em> <span style="font-weight:400;color:var(--muted)">一家门店可以同时属于多个组</span></label>
+      ${CHANNELS.map(c=>`<div class="chrow"><span class="cl">${c.name}</span><div class="chips">${STORE_GRPS.filter(g=>g[2]===c.id).map(g=>`<span class="chip ${OPT.ch[c.id]?(g[3]?'on':''):'dis'}" data-n="${g[1]}" data-ch="${c.id}">${g[0]} <b>${g[1]}</b></span>`).join('')}${OPT.ch[c.id]?'':'<span style="font-size:12px;color:var(--muted)">第 1 步未选此渠道</span>'}</div></div>`).join('')}
+      <div class="chips" style="margin-left:86px"><span class="chip" data-toast="已打开“新建门店组”：先选折扣渠道，再按门店属性筛选或上传门店清单">＋ 新建门店组</span></div></div></div>
+    <div class="field"><label>排除门店</label><div class="chips"><span class="chip ex" data-ex="1" title="点击移除">X158 天津大悦城 ✕</span><span class="chip" data-toast="已打开门店搜索：输入门店编码或名称">＋ 添加排除门店</span></div></div>
+    <div class="note ok" id="storeCnt"></div>
+  </div>
+  <div class="card"><h3>生效时段 <small>同一活动内不同门店组可以不同</small></h3>
+    <table><tr><th>门店组</th><th>开始</th><th>结束</th><th>生效星期</th><th>每日时段</th><th></th></tr>
+      <tr><td><span class="tag k">ML NVS LL</span></td><td>2027-07-03 00:00</td><td>2027-07-05 23:59</td><td>五 · 六 · 日</td><td>全天</td><td class="sm">✕</td></tr>
+      <tr><td><span class="tag k">ML NVS NON-LL</span></td><td>2027-07-03 00:00</td><td>2027-07-06 23:59</td><td>每天</td><td>全天</td><td class="sm">✕</td></tr>
+      <tr><td><span class="tag k">NSO ML INLINE</span></td><td>2027-07-03 00:00</td><td>2027-07-06 23:59</td><td>每天</td><td>18:00 – 22:00</td><td class="sm">✕</td></tr>
+    </table>
+    <a class="btn ghost" style="padding:8px 0;color:var(--accent)">＋ 添加时段（如周末加码：周五–周日另设一档）</a>
+    <div class="note">系统会按“门店组 × 时段”自动拆分下发，不再需要人工把一条文案拆成多条促销。</div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3>门店 POS 与 @Wo 生效时间 <small>两者可以不一致</small></h3>
+    ${OPT.wo?`<table><tr><th style="width:200px">下发目标</th><th>生效时间</th></tr>
+      <tr><td><b>门店 POS（NPOS）</b></td><td>按上方门店组时段生效（如 LL 7/3–7/5 周五–周日）</td></tr>
+      <tr><td><b>@Wo 小程序门店</b><div class="sm">${woScope()} · ${woN()} 家云店</div></td><td>
+        <div class="how" style="grid-template-columns:1fr 1fr;margin-bottom:8px"><div class="opt ${OPT.woSep?'':'on'}" onclick="setWo(false)"><span class="rd"></span><div><b>与门店 POS 一致</b><small>按门店组时段同步</small></div></div>
+        <div class="opt ${OPT.woSep?'on':''}" onclick="setWo(true)"><span class="rd"></span><div><b>单独设置</b><small>如线上提前预热、延后结束</small></div></div></div>
+        ${OPT.woSep?`<div class="row" id="woTime"><input class="inp" value="2027-07-02 20:00"><span>至</span><input class="inp" value="2027-07-07 12:00"><select class="inp" style="width:140px"><option>每天</option><option>周五–周日</option></select></div>
+        <div class="note info">@Wo 7/2 20:00 提前开始、7/7 12:00 结束；门店 POS 仍按门店组时段。系统分别下发，互不影响。</div>`:''}</td></tr></table>`
+    :'<div class="note" style="margin-top:0">第 1 步未勾选 @Wo 小程序门店，本活动只下发门店 POS。</div>'}
+  </div>`+foot(4,type);
+}
+
+function calcTable(t){
+  const r=t.calc(withBase(t.basket)); const list=r.reduce((a,i)=>a+i.p,0), fin=r.reduce((a,i)=>a+i.f,0);
+  return {list,fin,html:`<table class="calc"><tr><th>商品</th><th>计算基准价</th><th>命中规则</th><th style="text-align:right">成交价</th></tr>
+  ${r.map(i=>`<tr><td>${i.n}</td><td>${baseCell(i)}</td><td><span class="tag ${i.f<i.p?'o':''}">${i.note}</span></td><td style="text-align:right">${i.f<i.p?`<span class="strike">${money(i.p)}</span>`:''}<b>${money(i.f)}</b></td></tr>`).join('')}
+  <tr class="tot"><td>合计</td><td>${money(list)}</td><td><span class="save">共优惠 ${money(list-fin)}</span></td><td style="text-align:right">${money(fin)}</td></tr></table>`};
+}
+function receipt(t){
+  const r=t.calc(withBase(t.basket)); const fin=r.reduce((a,i)=>a+i.f,0), list=r.reduce((a,i)=>a+i.p,0);
+  return `<div class="receipt"><div class="c"><b>NIKE 上海南京西路店</b></div><div class="c">销售小票 · NPOS</div><hr>
+  ${r.map(i=>`<div class="r"><span>${i.n.replace(/（.*）/,'').slice(0,14)}</span><span>${money(i.p)}</span></div>${i.cp!=null?`<div class="r" style="color:#999"><span>&nbsp;&nbsp;吊牌价 ${money(i.msrp)}</span><span>按当前价</span></div>`:''}${i.f<i.p?`<div class="r" style="color:#666"><span>&nbsp;&nbsp;${i.name||((t.id==='item'&&i.g==='B')?t.names[1]:t.names[0])}</span><span>-${money(i.p-i.f).slice(1)}</span></div>`:''}`).join('')}
+  <hr><div class="r"><span>基准价合计</span><span>${money(list)}</span></div><div class="r"><span>促销优惠</span><span>-${money(list-fin).slice(1)}</span></div><div class="r"><b>应付</b><b>${money(fin)}</b></div></div>`;
+}
+function vStep5(type){
+  role('cfg'); const ids=IDS(type);
+  if(ids.length>1) return vStep5Multi(type,ids);
+  const t=T(ids[0]); const c=calcTable(t);
+  return head('活动 / 新建活动','预览与试算','确认配置，用样例购物车试算结账结果后提交审批')+stepper(5,type)+
+  `<div class="split"><div>
+    <div class="card" style="margin-bottom:16px"><h3>活动摘要</h3><dl class="kv"><dt>活动</dt><dd>WK27 · ${t.name}</dd><dt>业务文案</dt><dd>${t.copy}</dd><dt>促销类型</dt><dd>${t.name} · ${t.layer}</dd><dt>商品范围</dt><dd>${scLabel(t.id)} · 最终 ${num(scFinal(t.id))} 款</dd><dt>计算基准</dt><dd>current price，没有则吊牌价（${num(cpOk())} 款有 current price）</dd><dt>门店</dt><dd>257 家 · 3 个门店组 · 排除 X158</dd><dt>时段</dt><dd>LL 周五–周日；NON-LL 7/3–7/6；NSO 每日 18:00–22:00</dd><dt>折扣渠道</dt><dd>${chOn().map(c=>c.name).join('、')}</dd><dt>下发</dt><dd>门店 POS${OPT.wo?' + @Wo 小程序门店':''} · 审批通过后到点自动生效</dd>${OPT.wo?`<dt>@Wo 时段</dt><dd>${OPT.woSep?'单独设置：'+WO_SEP:'与门店 POS 一致'}</dd>`:''}</dl></div>
+    <div class="card hl"><h3>试算 <small>样例购物车 · 可增删商品</small></h3>${c.html}
+      <div class="note ok">试算结果：计算基准价合计 ${money(c.list)} → 应付 <b>${money(c.fin)}</b>。有 current price 的商品按 current price 计算，没有的按吊牌价；与门店 POS 计算口径一致（金额向下取整到 0.1 元）。</div></div>
+  </div>
+  <div><div class="card" style="margin-bottom:16px"><h3>小票预览</h3>${receipt(t)}</div>
+    <div class="card"><h3>检查结果</h3>
+      <div class="note ok" style="margin-top:0">✓ 必填项完整</div><div class="note ok">✓ 时段落在活动周期内</div>
+      ${t.id==='fp'?fpChecks():'<div class="note warn">! 与“WK27 鞋/配限时特惠”有 18 款商品重叠，同一商品取力度更大的基础活动</div>'}</div></div></div>`+foot(5,type);
+}
+
+function vStep5Multi(type,ids){
+  const items=runCombo(ids), list=items.reduce((a,i)=>a+i.p,0), fin=sumCur(items), warns=orderWarns(ids);
+  return head('活动 / 新建活动','预览与试算','确认配置，用样例购物车试算结账结果后提交审批')+stepper(5,type)+
+  `<div class="split"><div>
+    <div class="card" style="margin-bottom:16px"><h3>活动摘要</h3><dl class="kv"><dt>活动</dt><dd>WK29 周末组合促销</dd><dt>促销类型</dt><dd>组合 · ${ids.length} 条规则（按顺序生效）</dd><dt>计算基准</dt><dd>current price，没有则吊牌价（${num(cpOk())} 款有 current price）</dd>
+      <dt>规则顺序与商品</dt><dd>${ids.map((id,k)=>`<div>${CIRC[k]} <b>${T(id).name}</b> · ${scLabel(id)} · ${num(scFinal(id))} 款 · ${k===0?'按原价':mode(id)==='stack'?'叠加':'不叠加'}</div>`).join('')}</dd><dt>门店</dt><dd>257 家 · 3 个门店组 · 排除 X158</dd><dt>时段</dt><dd>7/17–7/19；NSO 每日 18:00–22:00</dd><dt>折扣渠道</dt><dd>${chOn().map(c=>c.name).join('、')}</dd><dt>下发</dt><dd>门店 POS${OPT.wo?' + @Wo 小程序门店':''} · 审批通过后到点自动生效</dd>${OPT.wo?`<dt>@Wo 时段</dt><dd>${OPT.woSep?'单独设置：'+WO_SEP:'与门店 POS 一致'}</dd>`:''}</dl></div>
+    <div class="card hl"><h3>试算 <small>样例购物车 · 按规则顺序计算</small></h3>${comboTable(items,false)}
+      <div class="note ok">试算结果：计算基准价合计 ${money(list)} → 应付 <b>${money(fin)}</b>。有 current price 的商品按 current price 计算，没有的按吊牌价；与门店 POS 计算口径一致（金额向下取整到 0.1 元）。</div></div>
+  </div>
+  <div><div class="card" style="margin-bottom:16px"><h3>小票预览</h3>${comboReceipt(items)}</div>
+    <div class="card"><h3>检查结果</h3>
+      <div class="note ok" style="margin-top:0">✓ 必填项完整</div><div class="note ok">✓ 每条规则都已设置商品范围</div>
+      ${warns.length?warns.map(w=>`<div class="note warn">! ${w}</div>`).join(''):'<div class="note ok">✓ 规则顺序符合建议：基础 → 加码 → 整单</div>'}${ids.includes('fp')?fpChecks():''}</div></div></div>`+foot(5,type);
+}
+
+function vApprove(){
+  role('apv'); const t=T('boost'); const c=calcTable(t);
+  return head('活动 / 审批中心','审批：WK28 鞋类加码 9 折','提交人 Sabrina Chen · 10:12 提交 · 等待你审批',`<a class="btn danger" onclick="reject()">驳回</a><a class="btn acc" href="#track" onclick="toast('审批通过：到生效时间自动下发')">审批通过</a>`)+
+  `<div class="split"><div>
+    <div class="card" style="margin-bottom:16px"><h3>活动内容</h3><dl class="kv"><dt>业务文案</dt><dd>${t.copy}</dd><dt>促销类型</dt><dd>叠加加码 · 加码活动（叠加在“WK28 全场满件折”之上）</dd><dt>商品</dt><dd>全部鞋类 FTW · 4,820 款（排除一口价 63 款）</dd><dt>门店</dt><dd>MLC NPOS 试点 · 6 家</dd><dt>时段</dt><dd>2027-07-10 00:00 – 07-12 23:59（周五–周日）</dd><dt>POS 名称</dt><dd class="mono">ML FTW EXTRA10%OFF</dd></dl></div>
+    <div class="card"><h3>试算结果 <small>提交人附带</small></h3>${c.html}<div class="note">对照：没有加码时应付 ¥1,050；加码后鞋子 ¥1,000 → 7 折 ¥700 → 再 9 折 ¥630。</div></div>
+  </div>
+  <div><div class="card" style="margin-bottom:16px"><h3>审批要点</h3>
+    <div class="note warn" style="margin-top:0">! 加码活动只在 NPOS 门店生效；1POS 门店暂不支持，所以本活动只选了 NPOS 试点门店</div>
+    <div class="note">折扣深度：鞋类最低 <b>58.5 折</b>（65 折 × 9 折）</div>
+    <div class="note info">四眼原则：你不是创建人，可以审批</div></div>
+    <div class="card"><h3>审批意见</h3><textarea class="inp" id="apvNote" placeholder="选填，驳回时必填"></textarea>
+    <div class="sm" style="font-size:12px;color:var(--muted);margin-top:10px">审批记录：10:12 Sabrina Chen 提交 · 10:13 系统检查通过</div></div></div></div>`;
+}
+
+function vTrack(){
+  role('ops');
+  return head('活动 / 下发追踪','下发追踪：WK27 周末服装满件折','审批通过后自动下发；每一步结果都可见，异常主动提醒',`<a class="btn" href="#change">修改商品清单</a><a class="btn">导出对账</a><a class="btn pri" data-toast="已重新下发 2 家门店：M507 已改由新工具下发；M231 门店编码已停用，已通知 Store Ops">重试失败门店</a>`)+
+  `<div class="card" style="margin-bottom:16px"><div class="tl">
+    <div class="s ok"><span class="c">✓</span><b>审批通过</b><small>7/2 10:02 · J. Li</small></div>
+    <div class="s ok"><span class="c">✓</span><b>已下发</b><small>7/2 10:03 · 3 条促销</small></div>
+    <div class="s ok"><span class="c">✓</span><b>促销平台已保存</b><small>7/2 10:09 · 商品 2,153/2,153</small></div>
+    <div class="s warn"><span class="c">!</span><b>门店 POS 已接收</b><small>7/2 10:21 · 255/257 家</small></div>
+    <div class="s ok"><span class="c">✓</span><b>已生效</b><small>7/3 00:00</small></div></div></div>
+  <div class="grid3" style="grid-template-columns:repeat(4,1fr);margin-bottom:16px">
+    <div class="card stat"><span class="v">19 分钟</span><span class="l">审批 → 门店接收</span></div>
+    <div class="card stat"><span class="v" style="color:var(--green)">2,153 / 2,153</span><span class="l">商品对账（应发 / 实收）</span></div>
+    <div class="card stat"><span class="v" style="color:var(--amber)">255 / 257</span><span class="l">门店对账（应发 / 实收）</span></div>
+    <div class="card stat"><span class="v">3</span><span class="l">系统自动拆分的 POS 促销</span></div></div>
+  <div class="grid2"><div class="card"><h3>系统拆分的 POS 促销</h3><table><tr><th>POS 名称</th><th>门店组</th><th>时段</th><th>状态</th></tr>
+    <tr><td class="mono">ML 2PCS30%OFF 3PCS40%OFF</td><td>NVS LL · 86</td><td>7/3–7/5 五六日</td><td><span class="tag g">已生效</span></td></tr>
+    <tr><td class="mono">ML 2PCS30%OFF 3PCS40%OFF</td><td>NVS NON-LL · 120</td><td>7/3–7/6</td><td><span class="tag a">2 店未接收</span></td></tr>
+    <tr><td class="mono">NSO ML IL 2PCS30% 3PCS40%</td><td>NSO INLINE · 51</td><td>7/3–7/6 18–22 点</td><td><span class="tag g">已生效</span></td></tr>
+    ${OPT.wo?`<tr><td>@Wo 小程序门店（云店同步）</td><td>${woScope()} · ${woN()}</td><td>${OPT.woSep?WO_SEP.replace(/2027-/g,'')+'（单独设置）':'同门店时段'}</td><td><span class="tag g">已同步 ${woN()}/${woN()}</span></td></tr>`:''}</table></div>
+  <div class="card"><h3>异常门店 <small>已邮件通知配置人和 Store Ops</small></h3><table><tr><th>门店</th><th>原因</th><th>操作</th></tr>
+    <tr><td>M231 成都太古里</td><td>门店编码已停用</td><td><a class="btn" style="padding:4px 10px">联系 Store Ops</a></td></tr>
+    <tr><td>M507 西安赛格</td><td>门店未切换到新工具（仍由 DCN 下发）</td><td><a class="btn" style="padding:4px 10px">查看切换计划</a></td></tr></table>
+    <div class="note">每家门店当前生效的活动可在“门店组 → 门店详情”查看，方便门店核对价格。</div></div></div>`;
+}
+
+function vTypes(){
+  role('cfg');
+  return head('配置 / 促销类型库','促销类型库','单品活动 5 种 + 全场活动 2 种 · 每种都附业务样例和试算结果；一个活动可组合多种类型')+
+  GRPS.map(([g,nm,desc])=>`<div class="tg-h" style="margin:${g==='all'?'22px':'0'} 0 12px"><span class="tg-ic">${g==='all'?'◎':'◇'}</span><b>${nm}</b><span class="tg-d">${desc}</span></div>
+  <div class="lib">${TYPES.filter(t=>t.grp===g).map(t=>{ const c=calcTable(t); return `<div class="card"><div class="hd"><h4>${t.name}<small>${t.en}</small></h4>${phaseTag(t.phase)}</div>
+   <div class="cfg">${t.one}</div><div class="copy">${t.copy}</div>   <div class="cfg">配置：${t.rules.map(r=>`${r.a} → ${r.b}`).join('；')} · 层级：${t.layer}</div>
+   <div class="cfg" style="margin-top:4px">样例购物车：${t.basket.map(i=>`${i.n.replace(/（.*）/,'')} ${money(i.p)}`).join(' + ')}</div>
+   <div class="res"><span>POS 名称 <span class="mono">${(t.calc(t.basket).find(i=>i.name)||{}).name||t.names[0]}</span></span><span><span class="strike">${money(c.list)}</span><b>${money(c.fin)}</b> <span class="save">−${money(c.list-c.fin).slice(1)}</span></span></div></div>`;}).join('')}${g==='all'?`
+   <div class="card" style="background:#fafafa;border-style:dashed"><div class="hd"><h4>通用选项<small>所有类型可用</small></h4></div>
+   <div class="cfg" style="line-height:1.9">· <b>排除商品</b>：一口价自动排除、上传排除清单<br>· <b>计件不计折</b>：满 3 件再 7 折，T 恤 ¥300 + 短裤 ¥200 + 一口价鞋 ¥399 → ¥749<br>· <b>门店差异时段</b>：LL 周五–周日，NON-LL 全周<br>· <b>多规则生效顺序</b>：一个活动可组合多种类型，按顺序计算，可拖动调整；例如夹克 ¥1,000，7 折 + 满 800 减 100：商品先算 ¥700 / 整单先算 ¥630</div></div>`:''}</div>`).join('');
+}
+function vChannels(){
+  role('cfg');
+  return head('配置 / 折扣渠道','折扣渠道','大陆拆分为 <b>大陆 NSO</b> 和 <b>大陆 NVS</b> 两个折扣渠道，分别维护门店、POS 名称前缀、审批人和 @Wo 同步',`<a class="btn pri" data-toast="已打开“新建折扣渠道”">＋ 新建渠道</a>`)+
+  `<div class="card" style="padding:0 0 4px"><table><tr><th style="padding-left:18px">折扣渠道</th><th>市场</th><th>门店数</th><th>门店 POS</th><th>同步小程序</th><th>POS 名称前缀</th><th>默认审批人</th><th>状态</th><th></th></tr>
+  ${CHANNELS.map(c=>`<tr><td style="padding-left:18px"><div class="nm">${c.name}</div>${c.id==='nso'||c.id==='nvs'?'<div class="sm">由原“MLC 中国大陆”拆分</div>':''}</td><td>${c.mk}</td><td>${c.stores}</td><td>${c.pos}</td><td>${c.wo}</td><td class="mono">${c.prefix}</td><td>${c.apv}</td><td><span class="tag g">启用</span></td><td><a class="btn ghost mini" data-toast="已打开渠道“${c.name}”：可维护门店、前缀、审批人">编辑</a></td></tr>`).join('')}</table></div>
+  <div class="note info">新建活动第 1 步选择折扣渠道（可多选）；第 4 步只能选所选渠道下的门店组；下发 POS 的促销名称按渠道前缀自动生成。</div>`;
+}
+function vChange(){
+  role('cfg'); const l=LISTS.live, cur=l.filter(r=>r.st==='生效中').pop()||l[0];
+  return head('活动 / 生效中修改','修改商品清单：WK27 周末服装满件折','活动生效中 · 上传新清单 <b>完全覆盖</b> 旧清单，无需逐条核对或手工删除；每次修改都留存记录',`<a class="btn" href="#track">返回下发追踪</a>`)+
+  `<div class="split"><div>
+    <div class="card" style="margin-bottom:16px"><h3>当前生效清单</h3><div class="upload"><div class="file">CSV</div><div style="flex:1"><b>${cur.file}</b><div style="color:var(--muted);font-size:12px">v${cur.v} · ${cur.t} · ${cur.by} 上传</div></div><span class="tag g">生效中 ${num(cur.n)} 款</span></div></div>
+    <div class="card hl" style="margin-bottom:16px"><h3>上传新清单 <small>完全覆盖旧清单</small></h3>
+      ${PENDING?`<div class="upload"><div class="file">CSV</div><div style="flex:1"><b>${PENDING.file}</b><div style="color:var(--muted);font-size:12px">刚刚上传 · 逐款校验完成</div></div><a class="btn mini" onclick="upNew()">换一个文件</a></div>
+      <div class="diff"><div><b style="color:var(--green)">+${PENDING.add}</b><small>新增款（旧清单没有）</small></div><div><b style="color:var(--red)">−${PENDING.rm}</b><small>移除款（新清单没有）</small></div><div><b>${num(PENDING.n)}</b><small>覆盖后参加款数</small></div></div>
+      <div class="row" style="margin-bottom:12px"><a class="btn mini" data-toast="开始下载新增款清单">下载新增款</a><a class="btn mini" data-toast="开始下载移除款清单">下载移除款</a></div>
+      <div class="field"><label>新清单生效时间<em>*</em></label><div class="row"><select class="inp" id="effAt" style="width:260px"><option>审批通过后立即生效</option><option>指定时间：2027-07-05 00:00</option></select></div><div class="hint">生效前门店继续按旧清单执行；生效后旧清单整体失效</div></div>
+      <a class="btn acc" onclick="submitVer()">提交审批</a>`
+      :`<div class="box" style="text-align:center"><div style="margin-bottom:10px;color:var(--sub)">上传整份新清单（CSV / Excel，无数量上限），系统自动对比新增 / 移除</div><a class="btn pri" onclick="upNew()">上传新清单</a></div>`}
+    </div>
+    <div class="card"><h3>修改记录 <small>每个版本可下载、可追溯</small></h3>${histTable(l,true)}</div>
+  </div>
+  <div><div class="card"><h3>修改规则</h3><ul style="padding-left:18px;font-size:13px;color:var(--sub);line-height:1.9">
+    <li>新清单 <b>完全覆盖</b> 旧清单，不需要对比旧明细、不需要手工删除变更的款</li><li>提交后需重新审批；审批通过前门店继续按旧清单执行</li><li>每次修改记录：版本、时间、操作人、文件、新增 / 移除款数、审批人</li><li>每个历史版本都可下载，方便 Finance 对账</li></ul></div></div></div>`;
+}
+/* ---------- 商品组 / 门店组 ---------- */
+const SKU_POOL=[
+  ['DV3853-001','Pegasus 41 跑鞋','鞋类','男子',1000],['FD2722-100','Vomero 18 跑鞋','鞋类','女子',1100],['DZ4512-002','Air Max 90','鞋类','男子',800],
+  ['FB7582-400','Pegasus Trail 5 跑鞋','鞋类','女子',900],['DD1391-100','Dunk Low','鞋类','中性',799],['FB7921-063','Tech Fleece 卫衣','服装','男子',600],
+  ['FD0739-010','Sportswear T 恤','服装','女子',300],['DQ5409-063','Club 长裤','服装','男子',500],['FN3456-100','Dri-FIT 瑜伽背心','服装','女子',350],
+  ['FV7110-133','女子 Phoenix 卫衣','服装','女子',549],['DN3592-010','Heritage 双肩包','配件','中性',400],['DH2077-010','Club 运动帽','配件','中性',200],
+];
+const PGROUPS=[
+  {name:'WK27 限时特惠 A',how:'upload',src:'WK27_特惠A.csv',n:1240,upd:'7/1 09:30',by:'Sabrina Chen',key:r=>r[2]!=='服装',used:[['WK27 鞋/配限时特惠','生效中'],['WK29 周末组合促销','草稿']]},
+  {name:'WK27 限时特惠 B',how:'upload',src:'WK27_特惠B.csv',n:860,upd:'7/1 09:32',by:'Sabrina Chen',key:r=>r[2]==='配件'||r[1].includes('Dunk'),used:[['WK27 鞋/配限时特惠','生效中'],['WK29 周末组合促销','草稿']]},
+  {name:'FY27 SU 服装 APP',how:'attr',src:['服装 APP'],n:2301,upd:'6/28 15:10',by:'Amy Wang',key:r=>r[2]==='服装',used:[['WK27 周末服装满件折','生效中'],['WK29 周末组合促销','草稿']]},
+  {name:'FY27 跑鞋 RUN',how:'attr',src:['鞋类 FTW','跑步 RUN'],n:640,upd:'6/30 11:02',by:'Amy Wang',key:r=>r[1].includes('跑鞋'),used:[['WK28 跑鞋满减','已排期']]},
+  {name:'全部鞋类 FTW',how:'attr',src:['鞋类 FTW'],n:4820,upd:'6/20 10:00',by:'Retail Tech',key:r=>r[2]==='鞋类',used:[['WK28 鞋类加码 9 折','待审批'],['WK29 周末组合促销','草稿']]},
+  {name:'FY27 SP 女子 APP',how:'attr',src:['服装 APP','女子'],n:3120,upd:'3/2 14:20',by:'Amy Wang',key:r=>r[2]==='服装'&&r[3]==='女子',used:[]},
+  {name:'PH 一口价商品',how:'sync',src:'价格主数据 · 当前生效一口价',n:112,upd:'今天 06:00',by:'系统同步',key:r=>['DD1391-100','FV7110-133','DH2077-010'].includes(r[0]),used:[['WK28 全场满件折（计件不计折）','已排期']]},
+  {name:'FY27 联名限量',how:'upload',src:'FY27_联名限量.csv',n:48,upd:'5/18 17:45',by:'Sabrina Chen',key:r=>r[0]==='DD1391-100'||r[0]==='DZ4512-002',used:[]},
+];
+PGROUPS.forEach(g=>{ if(g.how==='upload') g.vers=[{v:1,file:g.src,t:g.upd,by:g.by,n:g.n,add:null,rm:null,st:'当前'}]; });
+const HOWNAME={upload:'上传清单',attr:'按属性筛选',sync:'系统同步'};
+const ST_TAG={'生效中':'g','已排期':'b','待审批':'a','草稿':''};
+const ATTR_N={'鞋类 FTW':4820,'服装 APP':6200,'配件 ACC':1400,'跑步 RUN':900,'篮球 BB':600,'女子':5200,'男子':6900,'儿童':2100};
+const PGNEW={name:'',how:'attr',attrs:['服装 APP','女子'],file:false};
+const pgEst = a => { const c=a.filter(x=>!['女子','男子','儿童'].includes(x)), g=a.filter(x=>['女子','男子','儿童'].includes(x));
+  const base=c.length?c.reduce((t,x)=>t+ATTR_N[x],0):18420; return Math.round(g.length?base*g.reduce((t,x)=>t+ATTR_N[x],0)/18420:base); };
+function pgAttr(a){ const i=PGNEW.attrs.indexOf(a); i>-1?PGNEW.attrs.splice(i,1):PGNEW.attrs.push(a); render(); }
+function pgHow(h){ PGNEW.how=h; render(); }
+function pgFile(){ PGNEW.file=true; render(); }
+function pgSave(){
+  const name=(document.getElementById('pgName').value||'').trim();
+  if(!name){ toast('请填写商品组名称'); document.getElementById('pgName').focus(); return; }
+  if(PGROUPS.some(g=>g.name===name)){ toast('已有同名商品组'); return; }
+  const n=PGNEW.how==='attr'?pgEst(PGNEW.attrs):1586;
+  if(PGNEW.how==='attr'&&!PGNEW.attrs.length){ toast('请至少选择一个属性'); return; }
+  if(PGNEW.how==='upload'&&!PGNEW.file){ toast('请先上传商品清单'); return; }
+  const g={name,how:PGNEW.how,src:PGNEW.how==='attr'?[...PGNEW.attrs]:'新建_商品组清单.csv',n,upd:'刚刚',by:'Sabrina Chen',key:PGNEW.how==='attr'?(r=>PGNEW.attrs.some(a=>a.startsWith(r[2])||a===r[3])):(()=>true),used:[]};
+  if(g.how==='upload') g.vers=[{v:1,file:g.src,t:'刚刚',by:g.by,n,add:null,rm:null,st:'当前'}];
+  PGROUPS.push(g); PGNEW.name=''; PGNEW.file=false; toast(`商品组“${name}”已保存（${num(n)} 款），可在规则的商品范围里选择`); location.hash='#pgroups/'+(PGROUPS.length-1);
+}
+function pgReup(i){ const g=PGROUPS[i], nv=nextVer(g.vers); g.vers.forEach(x=>x.st='已覆盖'); g.vers.push({...nv,t:'刚刚',by:'Sabrina Chen',st:'当前'}); g.n=nv.n; g.src=nv.file; g.upd='刚刚';
+  toast(`已用 ${nv.file} 完全覆盖：新增 ${nv.add} 款，移除 ${nv.rm} 款${g.used.length?`；${g.used.length} 个引用活动将按新清单执行（生效中活动需重新审批）`:''}`); render(); }
+const srcText = g => g.how==='attr'?g.src.join(' + '):g.src;
+function vPGroups(sub){
+  role('cfg');
+  if(sub==='new') return vPGroupNew();
+  if(sub!==undefined && PGROUPS[+sub]) return vPGroup(+sub);
+  return head('配置 / 商品组','商品组','保存后可在多个活动、多条规则里复用；规则卡片“商品范围 → 选择商品组”从这里取',`<a class="btn pri" href="#pgroups/new">＋ 新建商品组</a>`)+
+  `<div class="card" style="padding:0 0 4px"><div style="padding:14px 18px 12px" class="row"><input class="inp" style="width:280px" placeholder="搜索商品组名称" oninput="document.querySelectorAll('tr[data-pg]').forEach(r=>r.style.display=r.dataset.pg.includes(this.value)?'':'none')"></div>
+  <table><tr><th style="padding-left:18px">商品组</th><th>定义方式</th><th>款数</th><th>被引用活动</th><th>最近更新</th><th></th></tr>
+  ${PGROUPS.map((g,i)=>`<tr data-pg="${g.name}"><td style="padding-left:18px"><a href="#pgroups/${i}" style="color:inherit;text-decoration:none"><div class="nm">${g.name}</div></a><div class="sm">${srcText(g)}</div></td><td><span class="tag ${g.how==='sync'?'b':''}">${HOWNAME[g.how]}</span></td><td>${num(g.n)}</td>
+    <td>${g.used.length?g.used.map(u=>`<span class="tag ${ST_TAG[u[1]]}" style="margin:2px 4px 2px 0">${u[0]}</span>`).join(''):'<span class="sm">未被引用</span>'}</td><td><div>${g.upd}</div><div class="sm">${g.by}</div></td><td><a class="btn ghost mini" href="#pgroups/${i}">查看</a></td></tr>`).join('')}</table></div>
+  <div class="note">一口价商品组由系统每天从价格主数据同步，配置人不能手改；上传类商品组可用新清单 <b>完全覆盖</b>，并留存修改记录。</div>`;
+}
+function vPGroup(i){
+  const g=PGROUPS[i], rows=SKU_POOL.filter(g.key).slice(0,6), live=g.used.filter(u=>u[1]!=='草稿').length;
+  const def = g.how==='upload' ? `<div class="upload"><div class="file">CSV</div><div style="flex:1"><b>${g.src}</b><div style="color:var(--muted);font-size:12px">v${g.vers.length} · ${g.upd} · ${g.by}</div></div><span class="tag g">可参加 ${num(g.n)} 款</span><a class="btn mini" onclick="pgReup(${i})">上传新清单覆盖</a></div>`
+    : g.how==='attr' ? `<div class="row" style="gap:6px">${g.src.map(a=>`<span class="tag k">${a}</span>`).join('')}</div><div class="note">按属性生成清单快照；<b>新上架且符合条件的商品自动纳入</b>，下架商品自动移出。</div>`
+    : `<div class="note info" style="margin-top:0">${g.src}：每天 06:00 自动同步当前生效的一口价 / Price Highlight 商品；配置人不能手改。</div>`;
+  return head('配置 / 商品组',g.name,`${HOWNAME[g.how]} · ${num(g.n)} 款 · 最近更新 ${g.upd}`,`<a class="btn" href="#pgroups">返回列表</a><a class="btn" data-toast="开始下载“${g.name}”商品清单（${num(g.n)} 款）">下载清单</a>`)+
+  `<div class="split"><div>
+    <div class="card" style="margin-bottom:16px"><h3>定义方式</h3>${def}</div>
+    <div class="card" style="margin-bottom:16px"><h3>商品预览 <small>共 ${num(g.n)} 款，显示前 ${rows.length} 款</small></h3>
+      <table class="calc"><tr><th>款号</th><th>商品</th><th>品类</th><th>性别</th><th style="text-align:right">吊牌价</th></tr>
+      ${rows.map(r=>`<tr><td class="mono">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td style="text-align:right">${money(r[4])}</td></tr>`).join('')}</table></div>
+    ${g.vers?`<div class="card"><h3>修改记录 <small>新清单完全覆盖旧清单，每个版本可下载</small></h3>${histTable(g.vers,false)}</div>`:''}
+  </div>
+  <div><div class="card" style="margin-bottom:16px"><h3>被引用活动</h3>
+    ${g.used.length?`<ul class="seq">${g.used.map(u=>`<li><div><b>${u[0]}</b></div><span class="tag ${ST_TAG[u[1]]}" style="margin-left:auto">${u[1]}</span></li>`).join('')}</ul>
+      ${live?`<div class="note warn">! 修改本商品组会影响 ${live} 个已提交的活动；生效中 / 已排期活动需重新审批，审批前按旧商品执行</div>`:''}`:'<div class="note" style="margin-top:0">暂未被活动引用，可放心修改或删除</div>'}</div>
+    <div class="card"><h3>使用方式</h3><div class="note" style="margin-top:0">新建活动 → 第 3 步规则卡片 → <b>商品范围 → 选择商品组</b>；全场“整单满件折扣”的 <b>只计件不计折 → 选择商品组</b> 也可用。</div></div></div></div>`;
+}
+function vPGroupNew(){
+  const est=PGNEW.how==='attr'?pgEst(PGNEW.attrs):1586;
+  return head('配置 / 商品组','新建商品组','保存后可在多个活动复用',`<a class="btn" href="#pgroups">取消</a><a class="btn pri" onclick="pgSave()">保存商品组</a>`)+
+  `<div class="split"><div class="card">
+    <div class="field"><label>商品组名称<em>*</em></label><input class="inp" id="pgName" placeholder="如：FY27 HO 女子服装"></div>
+    <div class="field"><label>定义方式<em>*</em></label><div class="how" style="grid-template-columns:1fr 1fr">
+      <div class="opt ${PGNEW.how==='attr'?'on':''}" onclick="pgHow('attr')"><span class="rd"></span><div><b>按属性筛选</b><small>新上架商品自动纳入</small></div></div>
+      <div class="opt ${PGNEW.how==='upload'?'on':''}" onclick="pgHow('upload')"><span class="rd"></span><div><b>上传商品清单</b><small>CSV / Excel，无数量上限</small></div></div></div></div>
+    ${PGNEW.how==='attr'?`<div class="field"><label>属性条件 <span style="font-weight:400;color:var(--muted)">品类之间为“或”，再和性别取交集</span></label><div class="chips">${ATTRS.map(a=>`<span class="chip ${PGNEW.attrs.includes(a)?'on':''}" onclick="pgAttr('${a}')">${a}</span>`).join('')}</div></div>`
+      :`<div class="field"><label>商品清单</label>${PGNEW.file?`<div class="upload"><div class="file">CSV</div><div style="flex:1"><b>新建_商品组清单.csv</b><div style="color:var(--muted);font-size:12px">刚刚上传 · 1,603 行</div></div><div style="text-align:right"><span class="tag g">可参加 1,586 款</span><div style="margin-top:4px"><span class="tag a">17 款款号错误，已列出</span></div></div></div>`:`<div class="box" style="text-align:center"><a class="btn pri" onclick="pgFile()">选择文件上传</a></div>`}</div>`}
+  </div>
+  <div class="card"><h3>预览</h3><div class="stat"><span class="v" id="pgEst">${num(PGNEW.how==='upload'&&!PGNEW.file?0:est)}</span><span class="l">预计款数</span></div>
+    <div class="note">保存后出现在规则卡片“商品范围 → 选择商品组”的下拉框里。</div></div></div>`;
+}
+
+const STORE_SAMPLE={nvs:[['M101','上海南京西路','上海','NPOS'],['M118','北京三里屯','北京','NPOS'],['M231','成都太古里','成都','NPOS'],['M507','西安赛格','西安','1POS'],['X158','天津大悦城','天津','NPOS'],['M322','广州天河城','广州','NPOS']],
+  nso:[['N021','上海淮海中路 NSO','上海','NPOS'],['N034','北京王府井 NSO','北京','NPOS'],['N052','深圳万象城 NSO','深圳','NPOS']],
+  hk:[['H011','尖沙咀','香港','NPOS']],mc:[['C002','澳门威尼斯人','澳门','NPOS']],tw:[['T015','台北信义','台北','NPOS']]};
+function vSGroups(sub){
+  role('cfg');
+  if(sub!==undefined && STORE_GRPS[+sub]){
+    const g=STORE_GRPS[+sub], rows=(STORE_SAMPLE[g[2]]||[]).slice(0,Math.min(g[1],6));
+    return head('配置 / 门店组',g[0],`${chName(g[2])} · ${g[1]} 家门店`,`<a class="btn" href="#sgroups">返回列表</a><a class="btn" data-toast="开始下载“${g[0]}”门店清单">下载门店清单</a>`)+
+    `<div class="split"><div class="card"><h3>门店 <small>共 ${g[1]} 家，显示前 ${rows.length} 家</small></h3><table class="calc"><tr><th>门店编码</th><th>门店</th><th>城市</th><th>POS</th></tr>
+      ${rows.map(r=>`<tr><td class="mono">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td><span class="tag ${r[3]==='1POS'?'a':''}">${r[3]}</span></td></tr>`).join('')}</table>
+      ${rows.some(r=>r[3]==='1POS')?'<div class="note warn">! 组内含 1POS 门店：叠加加码规则在这些门店不生效</div>':''}</div>
+    <div class="card"><h3>说明</h3><div class="note" style="margin-top:0">一家门店可以属于多个门店组；门店组成员变化会自动带入 <b>未开始</b> 的活动，已生效活动不受影响。</div></div></div>`;
+  }
+  return head('配置 / 门店组','门店组','门店组归属一个折扣渠道；新建活动第 4 步按渠道选择',`<a class="btn pri" data-toast="已打开“新建门店组”：先选折扣渠道，再按门店属性筛选或上传门店清单">＋ 新建门店组</a>`)+
+  `<div class="card" style="padding:0 0 4px"><table><tr><th style="padding-left:18px">门店组</th><th>折扣渠道</th><th>门店数</th><th>维护人</th><th></th></tr>
+  ${STORE_GRPS.map((g,i)=>`<tr><td style="padding-left:18px"><a href="#sgroups/${i}" style="color:inherit;text-decoration:none"><div class="nm">${g[0]}</div></a></td><td><span class="tag">${chName(g[2])}</span></td><td>${g[1]}</td><td>Retail Ops</td><td><a class="btn ghost mini" href="#sgroups/${i}">查看</a></td></tr>`).join('')}</table></div>`;
+}
+function vSimple(title){ role('cfg'); return head('配置',title,'演示版本未展开此页面'); }
+
+const OPT={wo:true,topn:false,woSep:false,ch:{nso:true,nvs:true,hk:false,mc:false,tw:false}};
+const CHANNELS=[
+  {id:'nso',name:'大陆 NSO',mk:'MLC 中国大陆',stores:51,pos:'NPOS',wo:'@Wo 小程序门店',prefix:'NSO ML IL',apv:'NSO Pricing Lead'},
+  {id:'nvs',name:'大陆 NVS',mk:'MLC 中国大陆',stores:207,pos:'NPOS',wo:'@Wo 小程序门店',prefix:'ML',apv:'NVS Pricing Lead'},
+  {id:'hk',name:'HK',mk:'香港',stores:38,pos:'NPOS',wo:'—',prefix:'HK',apv:'HK Pricing'},
+  {id:'mc',name:'MC',mk:'澳门',stores:4,pos:'NPOS',wo:'—',prefix:'MC',apv:'HK Pricing'},
+  {id:'tw',name:'TW',mk:'台湾',stores:27,pos:'NPOS',wo:'—',prefix:'TW',apv:'TW Pricing'},
+];
+const chName = id => CHANNELS.find(c=>c.id===id).name;
+const chOn = () => CHANNELS.filter(c=>OPT.ch[c.id]);
+function togCh(k){ const on=chOn().length; if(OPT.ch[k]&&on===1){ toast('至少选择一个折扣渠道'); return; } OPT.ch[k]=!OPT.ch[k]; if(!woOn()) OPT.wo=false; render(); }
+const woOn = () => OPT.ch.nso || OPT.ch.nvs;
+const woScope = () => [OPT.ch.nso&&'大陆 NSO',OPT.ch.nvs&&'大陆 NVS'].filter(Boolean).join(' + ');
+const woN = () => (OPT.ch.nso?51:0)+(OPT.ch.nvs?206:0);
+function setWo(v){ OPT.woSep=v; render(); }
+const WO_SEP='2027-07-02 20:00 – 07-07 12:00';
+const STORE_GRPS=[['ML NVS LL',86,'nvs',1],['ML NVS NON-LL',121,'nvs',1],['ES 3833',1,'nvs',0],['MLC NPOS 试点',6,'nvs',0],['NSO ML INLINE',51,'nso',1],['HK 全部门店',38,'hk',0],['MC 全部门店',4,'mc',0],['TW 全部门店',27,'tw',0]];
+
+/* ---------- SKU list versions (overwrite + history) ---------- */
+const LISTS={live:[{v:1,file:'WK27_服装满件折_清单.csv',t:'7/2 10:05',by:'Sabrina Chen',n:2301,add:null,rm:null,apv:'J. Li · 7/2 10:02',st:'生效中'}]};
+let PENDING=null;
+const listOf = id => LISTS[id] || (LISTS[id]=[{v:1,file:SC[id].file,t:'10:05',by:'Sabrina Chen',n:SC[id].n,add:null,rm:null,apv:'—',st:'当前'}]);
+const vName = (f,v) => v===1?f:f.replace(/(_v\d+)?\.csv$/,`_v${v}.csv`);
+function nextVer(list){ const last=list[list.length-1], v=last.v+1, add=180-v*12, rm=40+v*4; return {v,file:vName(list[0].file,v),n:last.n+add-rm,add,rm}; }
+function reup(id){ const l=listOf(id), nv=nextVer(l); l.forEach(x=>x.st='已覆盖'); l.push({...nv,t:'10:'+(30+l.length*5),by:'Sabrina Chen',apv:'—',st:'当前'}); SC[id].n=nv.n; SC[id].file=nv.file; toast(`已用 ${nv.file} 完全覆盖旧清单：新增 ${nv.add} 款，移除 ${nv.rm} 款`); render(); }
+function histTable(list,live){
+  return `<table class="calc hist"><tr><th>版本</th><th>时间</th><th>操作人</th><th>文件</th><th>款数</th><th>新增 / 移除</th>${live?'<th>审批</th>':''}<th>状态</th><th></th></tr>
+  ${[...list].reverse().map(r=>`<tr><td><b>v${r.v}</b></td><td>${r.t}</td><td>${r.by}</td><td class="mono">${r.file}</td><td>${num(r.n)}</td><td>${r.add==null?'—':`<span class="tag g">+${r.add}</span> <span class="tag r">−${r.rm}</span>`}</td>${live?`<td>${r.apv}</td>`:''}
+    <td><span class="tag ${r.st==='生效中'||r.st==='当前'?'g':r.st==='待审批'?'a':''}">${r.st}</span>${r.st==='待审批'?` <a class="btn ghost mini" onclick="approveVer(${r.v})">模拟审批通过</a>`:''}</td><td><a class="btn ghost mini" data-toast="开始下载 ${r.file}">下载</a></td></tr>`).join('')}</table>`;
+}
+function upNew(){ PENDING=nextVer(LISTS.live); render(); }
+function submitVer(){ if(!PENDING) return; const at=(document.getElementById('effAt')||{}).value; LISTS.live.push({...PENDING,t:'7/4 10:20',by:'Sabrina Chen',apv:'待 J. Li 审批',st:'待审批',at}); PENDING=null; toast('已提交审批：审批通过后新清单完全覆盖旧清单，并重新下发门店'); render(); }
+function approveVer(v){ LISTS.live.forEach(r=>{ if(r.st==='生效中') r.st='已覆盖'; if(r.v===v){ r.st='生效中'; r.apv='J. Li · 7/4 10:26'; } }); toast(`v${v} 审批通过：门店按新清单执行，旧清单已失效`); render(); }
+
+function tog(k){ OPT[k]=!OPT[k]; render(); }
+function toast(msg){
+  let t=document.getElementById('toast');
+  if(!t){ t=document.createElement('div'); t.id='toast'; document.body.appendChild(t); }
+  t.textContent=msg; t.className='show'; clearTimeout(t._h); t._h=setTimeout(()=>t.className='',2600);
+}
+function reject(){
+  const v=(document.getElementById('apvNote')||{}).value||'';
+  if(!v.trim()){ toast('驳回需要填写审批意见'); document.getElementById('apvNote').focus(); return; }
+  toast('已驳回，已通知 Sabrina Chen 修改'); location.hash='#list';
+}
+function storeCount(){
+  const sum=[...document.querySelectorAll('.chip.on[data-n]')].reduce((a,c)=>a+ +c.dataset.n,0);
+  const ex=sum?document.querySelectorAll('.chip[data-ex]').length:0, el=document.getElementById('storeCnt');
+  if(el){ el.className='note '+(sum?'ok':'warn'); el.innerHTML=sum?`共 <b>${sum-ex}</b> 家门店参加（已选门店组合计 ${sum} 家，排除 ${ex} 家）`:'请至少选择一个门店组'; }
+}
+const TOASTS={'保存草稿':'草稿已保存','导出报表':'已生成 Excel 报表，开始下载','导出对账':'已生成对账 Excel（商品 + 门店），开始下载','下载最终商品清单':'开始下载最终商品清单（2,153 款）','联系 Store Ops':'已通过企业微信通知 Store Ops','查看切换计划':'M507 计划 2027-08 切换到新工具'};
+document.addEventListener('click',e=>{
+  const x=e.target.closest('.tier .x');
+  if(x){ const rows=x.closest('.field').querySelectorAll('.tier .x'); if(rows.length>1) x.closest('.tier').remove(); else toast('至少保留一档'); return; }
+  const add=e.target.closest('[data-act="addtier"]');
+  if(add){ const rows=add.closest('.field').querySelectorAll('.tier'); const last=rows[rows.length-1], c=last.cloneNode(true);
+    const lv=c.querySelector('.lv'); lv.textContent=lv.textContent.replace(/\d+/,m=>+m+1); c.querySelectorAll('input').forEach(i=>i.value=''); last.after(c); c.querySelector('input').focus(); return; }
+  const o=e.target.closest('.opt');
+  if(o && !o.hasAttribute('onclick')){
+    if(o.querySelector('.cb')){ o.classList.toggle('chk'); o.querySelector('.cb').textContent=o.classList.contains('chk')?'✓':''; }
+    else { o.parentElement.querySelectorAll(':scope > .opt').forEach(i=>i.classList.remove('on')); o.classList.add('on'); }
+    return;
+  }
+  const ch=e.target.closest('.chip');
+  if(ch && ch.dataset.n){ if(ch.classList.contains('dis')){ toast(`请先在第 1 步选择折扣渠道：${chName(ch.dataset.ch)}`); return; } ch.classList.toggle('on'); storeCount(); return; }
+  if(ch && ch.dataset.ex){ ch.remove(); storeCount(); return; }
+  if(ch && ch.hasAttribute('data-tg')){ ch.classList.toggle('on'); return; }
+  const b=e.target.closest('.btn,.chip');
+  if(b && !b.getAttribute('href') && !b.hasAttribute('onclick')){ toast(b.dataset.toast||TOASTS[b.textContent.trim()]||`${b.textContent.trim()}：演示环境已记录`); }
+});
+let lastView='';
+function render(){
+  const h=(location.hash||'#list').slice(1); const [page,s,type]=h.split('/');
+  nav(page); const v=document.getElementById('view');
+  if(page==='new'){ const st=+s||1, ty=type||'qty'; v.innerHTML=[vStep1,vStep2,vStep3,vStep4,vStep5][Math.min(st,5)-1](ty); }
+  else if(page==='approve') v.innerHTML=vApprove();
+  else if(page==='track') v.innerHTML=vTrack();
+  else if(page==='types') v.innerHTML=vTypes();
+  else if(page==='channels') v.innerHTML=vChannels();
+  else if(page==='change') v.innerHTML=vChange();
+  else if(page==='pgroups') v.innerHTML=vPGroups(s);
+  else if(page==='sgroups') v.innerHTML=vSGroups(s);
+  else if(page==='cprice') v.innerHTML=vCPrice();
+  else v.innerHTML=vList();
+  storeCount();
+  if(page+'/'+(s||'')!==lastView) window.scrollTo(0,0);
+  lastView=page+'/'+(s||'');
+}
+window.addEventListener('hashchange',render); render();
+</script>
+</body>
+</html>
