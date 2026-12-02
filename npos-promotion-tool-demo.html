@@ -99,7 +99,10 @@
   .foot .sm{font-size:12px;color:var(--muted)}
   /* type cards */
   .types{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-  .tgroup.item .types{grid-template-columns:repeat(5,1fr)}
+  .tlayers{display:grid;grid-template-columns:1fr 3fr;gap:12px;margin-bottom:12px}
+  .tlayers .tgroup{margin-bottom:0}
+  .tgroup.l1 .types,.tgroup.l3 .types{grid-template-columns:1fr}
+  .tgroup.l2 .types,.tgroup.l4 .types{grid-template-columns:repeat(3,1fr)}
   .tcard{border:1px solid var(--line);border-radius:12px;padding:16px;background:#fff;cursor:pointer;position:relative;text-decoration:none;color:inherit;display:block}
   .tcard:hover{border-color:#999}
   .tcard.on{border-color:#111;box-shadow:0 0 0 2px #111}
@@ -233,7 +236,7 @@ const TYPES = [
     cb:{scope:'限时特惠 A 组 / B 组', elig:g=>g.includes('A')||g.includes('B'), run:it=>it.map(i=>i.tags.includes('A')?{f:i.cur*0.55,name:'ML 1PCS45%OFF',note:'55 折'}:{f:i.cur*0.7,name:'ML 1PCS30%OFF',note:'7 折'})},
     calc(b){ return b.map(i=>({...i, f: i.g==='A'? i.p*0.55 : i.g==='B'? i.p*0.7 : i.p, note: i.g==='A'?'55 折': i.g==='B'?'7 折':'不参加'})); }
   },
-  { id:'fp', grp:'item', ic:'价', name:'一口价', en:'FIXED PRICE', phase:'MVP', layer:'基础活动',
+  { id:'fp', grp:'item', ic:'价', name:'一口价', en:'FIXED PRICE', phase:'MVP', layer:'一口价',
     one:'上传商品清单和每款的一口价，活动期内按清单价格出售',
     copy:'指定款：Pegasus 41 跑鞋一口价 ¥699，Heritage 双肩包一口价 ¥299',
     rules:[ {lv:'清单', a:'WK30_一口价清单.csv（312 款）', b:'按清单逐款一口价'} ],
@@ -263,7 +266,7 @@ const TYPES = [
     cb:{scope:'跑鞋 RUN', elig:g=>g.includes('RUN'), run:it=>{ const s=it.reduce((a,i)=>a+i.cur,0), off=s>=1500?300:s>=1000?150:0; return it.map(i=>off?{f:i.cur-off*i.cur/s,name:'ML RUN 1000-150 1500-300',note:`满减 −¥${Math.round(off*i.cur/s)}`}:null); }},
     calc(b){ const s=b.filter(i=>i.g).reduce((a,i)=>a+i.p,0); const off=s>=1500?300:s>=1000?150:0; return b.map(i=>({...i,f:i.g?i.p-off*i.p/s:i.p,note:i.g?(off?`分摊 −¥${(off*i.p/s).toFixed(0)}`:'未达门槛'):'不参加'})); }
   },
-  { id:'txn', grp:'all', ic:'Σ', name:'整单满额折扣 / 满减', en:'SPEND & SAVE · ORDER', phase:'MVP', layer:'整单活动',
+  { id:'txn', grp:'all', ic:'Σ', name:'整单满额折扣 / 满减', en:'SPEND & SAVE · ORDER', phase:'MVP', layer:'全场活动',
     one:'全场任意商品，整单满 X 元打折或减 Y 元；门槛填 0 即“全场额外 X 折”',
     copy:'全场单笔满 688 享 65 折，满 988 及以上享 55 折',
     rules:[ {lv:'第 1 档',a:'整单满 ¥688',b:'65 折（35% OFF）'},{lv:'第 2 档',a:'整单满 ¥988',b:'55 折（45% OFF）'} ],
@@ -273,7 +276,7 @@ const TYPES = [
     cb:{scope:'全部商品', elig:()=>true, run:it=>{ const s=it.reduce((a,i)=>a+i.cur,0), r=s>=988?0.55:s>=688?0.65:1; return it.map(i=>r<1?{f:i.cur*r,name:'ML 688-35% 988-45%',note:`整单 ${Math.round(r*100)/10} 折`}:null); }},
     calc(b){ const s=b.reduce((a,i)=>a+i.p,0); const r=s>=988?0.55:s>=688?0.65:1; return b.map(i=>({...i,f:i.p*r,note:r<1?`整单 ${Math.round(r*100)/10} 折`:'未达门槛'})); }
   },
-  { id:'txnq', grp:'all', ic:'#', name:'整单满件折扣', en:'BUY MORE · ORDER', phase:'MVP', layer:'整单活动',
+  { id:'txnq', grp:'all', ic:'#', name:'整单满件折扣', en:'BUY MORE · ORDER', phase:'MVP', layer:'全场活动',
     one:'全场任意商品，整单买满 N 件打折，可设多档',
     copy:'全场 1 件 8 折，2 件 7 折，3 件及以上 65 折',
     rules:[ {lv:'第 1 档',a:'整单满 1 件',b:'8 折（20% OFF）'},{lv:'第 2 档',a:'整单满 2 件',b:'7 折（30% OFF）'},{lv:'第 3 档',a:'整单满 3 件及以上',b:'65 折（35% OFF）'} ],
@@ -283,7 +286,7 @@ const TYPES = [
     cb:{scope:'全部商品', elig:()=>true, run:it=>{ const n=it.length, r=n>=3?0.65:n===2?0.7:n===1?0.8:1; return it.map(i=>r<1?{f:i.cur*r,name:['ML 1PCS20%OFF','ML 2PCS30%OFF','ML 3PCS35%OFF'][Math.min(n,3)-1],note:`整单 ${n} 件 ${zhe(r)} 折`}:null); }},
     calc(b){ const n=b.length, r=n>=3?0.65:n===2?0.7:n===1?0.8:1; return b.map(i=>({...i,f:i.p*r,name:['ML 1PCS20%OFF','ML 2PCS30%OFF','ML 3PCS35%OFF'][Math.min(n,3)-1],note:`整单 ${n} 件 ${zhe(r)} 折`})); }
   },
-  { id:'boost', grp:'item', ic:'+', name:'叠加加码', en:'BOOSTER · 第二层', phase:'MVP', layer:'加码活动',
+  { id:'boost', grp:'item', ic:'+', name:'叠加加码', en:'BOOSTER', phase:'MVP', layer:'叠加加码',
     one:'在已有基础活动的折后价上，对部分商品再打一层折扣（如鞋类再 9 折）',
     copy:'基础：全场 1 件 8 折 / 2 件 7 折 / 3 件及以上 65 折；加码：鞋类再 9 折',
     rules:[ {lv:'叠加在',a:'基础活动 · WK27 全场满件折',b:'1 件 8 折 / 2 件 7 折 / 3 件 65 折'},{lv:'加码',a:'商品组 · 全部鞋类 FTW',b:'在基础折后价上再 9 折'} ],
@@ -296,7 +299,9 @@ const TYPES = [
 ];
 const T = id => TYPES.find(t=>t.id===id) || TYPES.find(t=>t.id==='qty');
 const zhe = r => Math.round(r*100)%10 ? Math.round(r*100) : Math.round(r*10);
-const GRPS = [['item','单品活动','指定商品参加，按商品计算'],['all','全场活动','全部商品参加，按整单金额 / 件数计算']];
+const LAYERS = [['一口价','指定款按清单卖固定价；一口价商品默认不再参加其他规则'],['基础活动','同一商品只取力度最大的一个基础活动'],['叠加加码','在前面的折后价上，对部分商品再打一层折扣'],['全场活动','全部商品参加，商品折扣算完后按整单金额 / 件数计算']];
+const LV = ['第 1 层','第 2 层','第 3 层','第 4 层'];
+const lvL = l => LV[LAYERS.findIndex(x=>x[0]===l)];
 const money = v => '¥' + (Math.floor(v*10+1e-6)/10).toLocaleString('zh-CN',{minimumFractionDigits:0,maximumFractionDigits:1});
 const num = v => v.toLocaleString('zh-CN');
 
@@ -445,10 +450,10 @@ function scopeBlock(t){
 
 /* ---------------- Multi-rule activities ---------------- */
 const IDS = ty => { const a=[...new Set((ty||'').split(','))].filter(id=>TYPES.some(t=>t.id===id)); return a.length?a:['qty']; };
-const RANK = {'基础活动':0,'加码活动':1,'整单活动':2};
+const RANK = Object.fromEntries(LAYERS.map((l,i)=>[l[0],i]));
 const CIRC = '①②③④⑤';
 const MODE = {};
-const mode = id => MODE[id] || (T(id).layer==='基础活动'?'excl':'stack');
+const mode = id => MODE[id] || (['一口价','基础活动'].includes(T(id).layer)?'excl':'stack');
 const swap = (a,i,j) => { const b=[...a]; [b[i],b[j]]=[b[j],b[i]]; return b.join(','); };
 const suggest = ids => [...ids].sort((a,b)=>RANK[T(a).layer]-RANK[T(b).layer]);
 const COMBO = [
@@ -471,7 +476,8 @@ function runCombo(ids){
 const sumCur = items => items.reduce((a,i)=>a+i.cur,0);
 function orderWarns(ids){
   const w=[], boost=ids.indexOf('boost');
-  if(ids.some((id,k)=>T(id).layer==='整单活动'&&ids.slice(k+1).some(x=>T(x).layer!=='整单活动'))) w.push('整单活动没有排在最后：后面的商品规则会在整单折后价上计算，或因商品已打折被跳过');
+  if(ids.indexOf('fp')>0) w.push('一口价没有排在最前：前面规则先打折，一口价可能不生效，或一口价商品已被其他规则打折');
+  if(ids.some((id,k)=>T(id).layer==='全场活动'&&ids.slice(k+1).some(x=>T(x).layer!=='全场活动'))) w.push('全场活动没有排在最后：后面的商品规则会在整单折后价上计算，或因商品已打折被跳过');
   if(boost>-1 && ids.slice(boost+1).some(id=>T(id).layer==='基础活动')) w.push('加码规则排在基础规则前面：鞋类先打 9 折，后面“不叠加”的基础规则会跳过这些商品');
   return w;
 }
@@ -580,15 +586,14 @@ function vStep2(type){
   role('cfg'); const ids=IDS(type);
   const toggle=id=>ids.includes(id)?(ids.length>1?ids.filter(x=>x!==id):ids):[...ids,id];
   const card=t=>{ const k=ids.indexOf(t.id); return `<a class="tcard ${k>-1?'on':''}" href="#new/2/${toggle(t.id).join(',')}"><span class="ph2">${k>-1?`<span class="tag k">第 ${k+1} 条</span> `:''}${phaseTag(t.phase)}</span><div class="ic">${k>-1?'✓':t.ic}</div><h4>${t.name}</h4><div class="en">${t.en}</div><p>${t.one}</p><div class="ex">${t.copy}</div></a>`; };
-  return head('活动 / 新建活动','选择促销类型','单品活动和全场活动分开选择；两组可以组合多选，第 3 步按选择顺序生成规则并可调整生效顺序')+stepper(2,type)+
-  `<div class="picked"><span class="lbl">已选 ${ids.length} 种：</span>${ids.map((id,k)=>`<span class="tag k">${CIRC[k]} ${T(id).name}<span style="opacity:.6;margin-left:4px">${T(id).grp==='all'?'全场':'单品'}</span></span>`).join('<span class="ar">→</span>')}<span class="lbl" style="margin-left:auto">再次点击卡片可取消</span></div>
-  ${GRPS.map(([g,nm,desc])=>{ const ts=TYPES.filter(t=>t.grp===g), n=ts.filter(t=>ids.includes(t.id)).length;
-    return `<div class="tgroup ${g}"><div class="tg-h"><span class="tg-ic">${g==='all'?'◎':'◇'}</span><b>${nm}</b><span class="tg-d">${desc}</span><span class="tag ${n?'o':''}" style="margin-left:auto">已选 ${n} / ${ts.length}</span></div>
-      <div class="types">${ts.map(card).join('')}</div></div>`; }).join('')}
+  return head('活动 / 新建活动','选择促销类型','按 4 个叠加层级选择：一口价 → 基础活动 → 叠加加码 → 全场活动；可跨层组合多选，第 3 步按层级顺序计算并可调整')+stepper(2,type)+
+  `<div class="picked"><span class="lbl">已选 ${ids.length} 种：</span>${ids.map((id,k)=>`<span class="tag k">${CIRC[k]} ${T(id).name}<span style="opacity:.6;margin-left:4px">${lvL(T(id).layer)}</span></span>`).join('<span class="ar">→</span>')}<span class="lbl" style="margin-left:auto">再次点击卡片可取消</span></div>
+  <div class="tlayers">${LAYERS.map(([l,desc],i)=>{ const ts=TYPES.filter(t=>t.layer===l), n=ts.filter(t=>ids.includes(t.id)).length;
+    return `<div class="tgroup l${i+1}${i===3?' all':''}"><div class="tg-h"><span class="tg-ic">${i+1}</span><b>${LV[i]} · ${l}</b><span class="tag ${n?'o':''}" style="margin-left:auto">已选 ${n} / ${ts.length}</span></div><div class="tg-d" style="margin:-6px 0 12px">${desc}</div>
+      <div class="types">${ts.map(card).join('')}</div></div>`; }).join('')}</div>
   <div class="note" style="margin-top:4px">通用选项（所有类型可用）：排除商品 / 计件不计折 · 排除门店 / 门店组分时段 · 周末加码 / 每日时段 · 多条规则的生效顺序</div>`+foot(2,type,`· 已选：${ids.map(id=>T(id).name).join('、')}`);
 }
 
-const LAYER_OPTS=[['基础活动','同一商品只取力度最大的一个基础活动'],['加码活动','叠加在基础活动折后价上，再打一层折扣'],['整单活动','按整单金额/件数计算，叠加在商品折扣之后']];
 function ruleBody(t,multi){
   const rules=(multi&&t.cb.rules)||t.rules;
   const nameF=`<div class="field"><label>规则名称<em>*</em></label><input class="inp" value="${(multi&&t.cb.copy)||t.copy.split('：')[0]} · ${t.name}"></div>`;
@@ -612,7 +617,7 @@ function ruleCard(t,k,ids){
      <div class="opt ${mode(t.id)==='excl'?'on':''}" onclick="setMode('${t.id}','excl')"><span class="rd"></span><div><b>不叠加</b><small>已被前面规则打折的商品，不再参加本规则</small></div></div>
      <div class="opt ${mode(t.id)==='stack'?'on':''}" onclick="setMode('${t.id}','stack')"><span class="rd"></span><div><b>叠加</b><small>在前面规则的折后价上继续计算</small></div></div></div>`;
   return `<div class="card rule" ondragover="event.preventDefault()" ondrop="dropR(event,${k})">
-    <div class="rh" draggable="true" ondragstart="dragS(event,${k})" title="拖动调整生效顺序"><span class="grip">⋮⋮</span><span class="ord">${k+1}</span><b>${t.name}</b><span class="tag">${t.grp==='all'?'全场活动':'单品活动'} · ${t.layer}</span>
+    <div class="rh" draggable="true" ondragstart="dragS(event,${k})" title="拖动调整生效顺序"><span class="grip">⋮⋮</span><span class="ord">${k+1}</span><b>${t.name}</b><span class="tag">${lvL(t.layer)} · ${t.layer}</span>
       <div class="row" style="margin-left:auto;gap:2px">${k>0?`<a class="btn ghost mini" href="#new/3/${swap(ids,k,k-1)}">↑ 上移</a>`:''}${k<n-1?`<a class="btn ghost mini" href="#new/3/${swap(ids,k,k+1)}">↓ 下移</a>`:''}<a class="btn ghost mini" title="移除这条规则" href="#new/3/${ids.filter(x=>x!==t.id).join(',')}">✕</a></div></div>
     ${secs(t,true)}${rel}</div>`;
 }
@@ -623,8 +628,8 @@ function vStep3(type){
     return head('活动 / 新建活动',`规则与商品范围 · ${t.name}`,`按样例预填：「${t.copy}」；优惠规则和它适用的商品在同一张卡片里设置`)+stepper(3,type)+
     `<div class="split"><div class="card">${secs(t,false)}
       <div class="sec"><span class="si">3</span>叠加层级 <small>由促销类型自动决定，无需选择</small></div>
-      <div class="field"><div class="layer-ro"><span class="tag k">${t.layer}</span><span>${LAYER_OPTS.find(o=>o[0]===t.layer)[1]}</span></div>
-        <div class="layer-path">计算顺序：${LAYER_OPTS.map(o=>`<span class="${o[0]===t.layer?'on':''}">${o[0]}</span>`).join('<span>→</span>')}</div>
+      <div class="field"><div class="layer-ro"><span class="tag k">${lvL(t.layer)} · ${t.layer}</span><span>${LAYERS.find(o=>o[0]===t.layer)[1]}</span></div>
+        <div class="layer-path">计算顺序：${LAYERS.map(o=>`<span class="${o[0]===t.layer?'on':''}">${o[0]}</span>`).join('<span>→</span>')}</div>
       </div>
       <a class="btn" style="margin-top:4px" href="#new/2/${type}">＋ 再加一条规则（选择更多类型）</a>
     </div>
@@ -643,7 +648,7 @@ function vStep3(type){
     <div class="card hl" style="margin-bottom:16px"><h3>生效顺序 <small>拖动这里的列表或点 ↑↓ 调整</small></h3>
       <ol class="seq">${ids.map((id,k)=>`<li draggable="true" ondragstart="dragS(event,${k})" ondragover="event.preventDefault()" ondrop="dropR(event,${k})" title="拖动调整生效顺序"><span class="grip">⋮⋮</span><span class="ord">${k+1}</span><div><b>${T(id).name}</b><small>${scLabel(id)} · ${num(scFinal(id))} 款 · ${k===0?'按原价计算':mode(id)==='stack'?'叠加在前面规则之上':'不叠加，已打折商品跳过'}</small></div><div class="row" style="margin-left:auto;gap:0">${k>0?`<a class="btn ghost mini" href="#new/3/${swap(ids,k,k-1)}">↑</a>`:''}${k<ids.length-1?`<a class="btn ghost mini" href="#new/3/${swap(ids,k,k+1)}">↓</a>`:''}</div></li>`).join('')}</ol>
       ${warns.map(w=>`<div class="note warn">! ${w}</div>`).join('')}
-      ${isSug?'<div class="note ok">✓ 当前是建议顺序：基础活动 → 加码活动 → 整单活动</div>':`<a class="btn" style="margin-top:10px" href="#new/3/${sug.join(',')}">恢复建议顺序</a>`}
+      ${isSug?'<div class="note ok">✓ 当前是建议顺序：一口价 → 基础活动 → 叠加加码 → 全场活动</div>':`<a class="btn" style="margin-top:10px" href="#new/3/${sug.join(',')}">恢复建议顺序</a>`}
     </div>
     <div class="card" style="margin-bottom:16px"><h3>顺序试算 <small>调整顺序后实时变化</small></h3>${comboTable(items,true)}
       ${isSug?'':`<div class="note">建议顺序应付 ${money(sugFin)}；当前顺序应付 <b>${money(fin)}</b>，${fin<sugFin?'多':'少'}优惠 ${money(Math.abs(sugFin-fin))}</div>`}
@@ -732,11 +737,11 @@ function vApprove(){
   role('apv'); const t=T('boost'); const c=calcTable(t);
   return head('活动 / 审批中心','审批：WK28 鞋类加码 9 折','提交人 Sabrina Chen · 10:12 提交 · 等待你审批',`<a class="btn danger" onclick="reject()">驳回</a><a class="btn acc" href="#track" onclick="toast('审批通过：到生效时间自动下发')">审批通过</a>`)+
   `<div class="split"><div>
-    <div class="card" style="margin-bottom:16px"><h3>活动内容</h3><dl class="kv"><dt>业务文案</dt><dd>${t.copy}</dd><dt>促销类型</dt><dd>叠加加码 · 加码活动（叠加在“WK28 全场满件折”之上）</dd><dt>商品</dt><dd>全部鞋类 FTW · 4,820 款（排除一口价 63 款）</dd><dt>门店</dt><dd>MLC NPOS 试点 · 6 家</dd><dt>时段</dt><dd>2027-07-10 00:00 – 07-12 23:59（周五–周日）</dd><dt>POS 名称</dt><dd class="mono">ML FTW EXTRA10%OFF</dd></dl></div>
+    <div class="card" style="margin-bottom:16px"><h3>活动内容</h3><dl class="kv"><dt>业务文案</dt><dd>${t.copy}</dd><dt>促销类型</dt><dd>叠加加码 · 第 3 层（叠加在“WK28 全场满件折”之上）</dd><dt>商品</dt><dd>全部鞋类 FTW · 4,820 款（排除一口价 63 款）</dd><dt>门店</dt><dd>MLC NPOS 试点 · 6 家</dd><dt>时段</dt><dd>2027-07-10 00:00 – 07-12 23:59（周五–周日）</dd><dt>POS 名称</dt><dd class="mono">ML FTW EXTRA10%OFF</dd></dl></div>
     <div class="card"><h3>试算结果 <small>提交人附带</small></h3>${c.html}<div class="note">对照：没有加码时应付 ¥1,050；加码后鞋子 ¥1,000 → 7 折 ¥700 → 再 9 折 ¥630。</div></div>
   </div>
   <div><div class="card" style="margin-bottom:16px"><h3>审批要点</h3>
-    <div class="note warn" style="margin-top:0">! 加码活动只在 NPOS 门店生效；1POS 门店暂不支持，所以本活动只选了 NPOS 试点门店</div>
+    <div class="note warn" style="margin-top:0">! 叠加加码只在 NPOS 门店生效；1POS 门店暂不支持，所以本活动只选了 NPOS 试点门店</div>
     <div class="note">折扣深度：鞋类最低 <b>58.5 折</b>（65 折 × 9 折）</div>
     <div class="note info">四眼原则：你不是创建人，可以审批</div></div>
     <div class="card"><h3>审批意见</h3><textarea class="inp" id="apvNote" placeholder="选填，驳回时必填"></textarea>
@@ -770,14 +775,14 @@ function vTrack(){
 
 function vTypes(){
   role('cfg');
-  return head('配置 / 促销类型库','促销类型库','单品活动 5 种 + 全场活动 2 种 · 每种都附业务样例和试算结果；一个活动可组合多种类型')+
-  GRPS.map(([g,nm,desc])=>`<div class="tg-h" style="margin:${g==='all'?'22px':'0'} 0 12px"><span class="tg-ic">${g==='all'?'◎':'◇'}</span><b>${nm}</b><span class="tg-d">${desc}</span></div>
-  <div class="lib">${TYPES.filter(t=>t.grp===g).map(t=>{ const c=calcTable(t); return `<div class="card"><div class="hd"><h4>${t.name}<small>${t.en}</small></h4>${phaseTag(t.phase)}</div>
-   <div class="cfg">${t.one}</div><div class="copy">${t.copy}</div>   <div class="cfg">配置：${t.rules.map(r=>`${r.a} → ${r.b}`).join('；')} · 层级：${t.layer}</div>
+  return head('配置 / 促销类型库','促销类型库','4 个叠加层级、7 种类型 · 每种都附业务样例和试算结果；一个活动可跨层组合多种类型')+
+  LAYERS.map(([l,desc],i)=>{ const g=i===3?'all':''; return `<div class="tg-h" style="margin:${i?'22px':'0'} 0 12px"><span class="tg-ic">${i+1}</span><b>${LV[i]} · ${l}</b><span class="tg-d">${desc}</span></div>
+  <div class="lib">${TYPES.filter(t=>t.layer===l).map(t=>{ const c=calcTable(t); return `<div class="card"><div class="hd"><h4>${t.name}<small>${t.en}</small></h4>${phaseTag(t.phase)}</div>
+   <div class="cfg">${t.one}</div><div class="copy">${t.copy}</div>   <div class="cfg">配置：${t.rules.map(r=>`${r.a} → ${r.b}`).join('；')} · 层级：${lvL(t.layer)} · ${t.layer}</div>
    <div class="cfg" style="margin-top:4px">样例购物车：${t.basket.map(i=>`${i.n.replace(/（.*）/,'')} ${money(i.p)}`).join(' + ')}</div>
    <div class="res"><span>POS 名称 <span class="mono">${(t.calc(t.basket).find(i=>i.name)||{}).name||t.names[0]}</span></span><span><span class="strike">${money(c.list)}</span><b>${money(c.fin)}</b> <span class="save">−${money(c.list-c.fin).slice(1)}</span></span></div></div>`;}).join('')}${g==='all'?`
    <div class="card" style="background:#fafafa;border-style:dashed"><div class="hd"><h4>通用选项<small>所有类型可用</small></h4></div>
-   <div class="cfg" style="line-height:1.9">· <b>排除商品</b>：一口价自动排除、上传排除清单<br>· <b>计件不计折</b>：满 3 件再 7 折，T 恤 ¥300 + 短裤 ¥200 + 一口价鞋 ¥399 → ¥749<br>· <b>门店差异时段</b>：LL 周五–周日，NON-LL 全周<br>· <b>多规则生效顺序</b>：一个活动可组合多种类型，按顺序计算，可拖动调整；例如夹克 ¥1,000，7 折 + 满 800 减 100：商品先算 ¥700 / 整单先算 ¥630</div></div>`:''}</div>`).join('');
+   <div class="cfg" style="line-height:1.9">· <b>排除商品</b>：一口价自动排除、上传排除清单<br>· <b>计件不计折</b>：满 3 件再 7 折，T 恤 ¥300 + 短裤 ¥200 + 一口价鞋 ¥399 → ¥749<br>· <b>门店差异时段</b>：LL 周五–周日，NON-LL 全周<br>· <b>多规则生效顺序</b>：一个活动可组合多种类型，按顺序计算，可拖动调整；例如夹克 ¥1,000，7 折 + 满 800 减 100：商品先算 ¥700 / 整单先算 ¥630</div></div>`:''}</div>`; }).join('');
 }
 function vChannels(){
   role('cfg');

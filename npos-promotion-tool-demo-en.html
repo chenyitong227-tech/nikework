@@ -99,7 +99,10 @@
   .foot .sm{font-size:12px;color:var(--muted)}
   /* type cards */
   .types{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-  .tgroup.item .types{grid-template-columns:repeat(5,1fr)}
+  .tlayers{display:grid;grid-template-columns:1fr 3fr;gap:12px;margin-bottom:12px}
+  .tlayers .tgroup{margin-bottom:0}
+  .tgroup.l1 .types,.tgroup.l3 .types{grid-template-columns:1fr}
+  .tgroup.l2 .types,.tgroup.l4 .types{grid-template-columns:repeat(3,1fr)}
   .tcard{border:1px solid var(--line);border-radius:12px;padding:16px;background:#fff;cursor:pointer;position:relative;text-decoration:none;color:inherit;display:block}
   .tcard:hover{border-color:#999}
   .tcard.on{border-color:#111;box-shadow:0 0 0 2px #111}
@@ -222,7 +225,7 @@
 <script>
 /* ---------------- Promotion types (each with a business sample) ---------------- */
 const TYPES = [
-  { id:'item', grp:'item', ic:'%', name:'Item Discount', en:'ITEM DISCOUNT', phase:'MVP', layer:'Base layer',
+  { id:'item', grp:'item', ic:'%', name:'Item Discount', en:'ITEM DISCOUNT', phase:'MVP', layer:'Base promotions',
     one:'Take a % or ¥Y off selected products; one promotion can give different product groups different discount levels',
     copy:'Footwear/Accessories: selected products 45% off, others 30% off',
     rules:[ {lv:'Level 1', a:'Product group · WK27 Limited-time Deal A (1,240 styles)', b:'55 (45% OFF)'},
@@ -233,7 +236,7 @@ const TYPES = [
     cb:{scope:'Limited-time Deal Group A / Group B', elig:g=>g.includes('A')||g.includes('B'), run:it=>it.map(i=>i.tags.includes('A')?{f:i.cur*0.55,name:'ML 1PCS45%OFF',note:'45% off'}:{f:i.cur*0.7,name:'ML 1PCS30%OFF',note:'30% off'})},
     calc(b){ return b.map(i=>({...i, f: i.g==='A'? i.p*0.55 : i.g==='B'? i.p*0.7 : i.p, note: i.g==='A'?'45% off': i.g==='B'?'30% off':'Not eligible'})); }
   },
-  { id:'fp', grp:'item', ic:'FP', name:'Fixed Price', en:'FIXED PRICE', phase:'MVP', layer:'Base layer',
+  { id:'fp', grp:'item', ic:'FP', name:'Fixed Price', en:'FIXED PRICE', phase:'MVP', layer:'Fixed Price',
     one:'Upload a product list with a fixed price per style; items sell at list prices during the promotion',
     copy:'Selected styles: Pegasus 41 Running Shoe at fixed price ¥699, Heritage Backpack at fixed price ¥299',
     rules:[ {lv:'List', a:'WK30_FixedPrice_List.csv (312 styles)', b:'Fixed price per style from list'} ],
@@ -243,7 +246,7 @@ const TYPES = [
     cb:{scope:'Fixed Price List', elig:g=>g.includes('FP'), run:it=>it.map(i=>fpHit(i.n,true))},
     calc(b){ return b.map(i=>{ const h=fpHit(i.n); return h?{...i,...h}:{...i,f:i.p,note:'Not on fixed price list'}; }); }
   },
-  { id:'qty', grp:'item', ic:'N', name:'Buy More Save More', en:'BUY MORE SAVE MORE', phase:'MVP', layer:'Base layer',
+  { id:'qty', grp:'item', ic:'N', name:'Buy More Save More', en:'BUY MORE SAVE MORE', phase:'MVP', layer:'Base promotions',
     one:'Discount (or ¥ off) when buying N+ pcs of selected products; multiple tiers supported',
     copy:'Apparel: 30% off 2 pcs, 40% off 3+ pcs',
     rules:[ {lv:'Tier 1',a:'2+ pcs',b:'7 (30% OFF)'},{lv:'Tier 2',a:'3+ pcs',b:'6 (40% OFF)'} ],
@@ -253,7 +256,7 @@ const TYPES = [
     cb:{scope:'Apparel APP', elig:g=>g.includes('APP'), run:it=>{ const n=it.length, r=n>=3?0.6:n===2?0.7:1; return it.map(i=>r<1?{f:i.cur*r,name:n>=3?'ML 3PCS40%OFF':'ML 2PCS30%OFF',note:`Buy ${n} pcs ${off(r)}`}:null); }},
     calc(b){ const n=b.filter(i=>i.g).length; const r=n>=3?0.6:n===2?0.7:1; return b.map(i=>({...i,f:i.g?i.p*r:i.p,note:i.g?(r<1?`Buy ${n} pcs ${off(r)}`:'Below threshold'):'Not eligible'})); }
   },
-  { id:'spend', grp:'item', ic:'¥', name:'Spend & Save', en:'SPEND & SAVE · ITEM', phase:'MVP', layer:'Base layer',
+  { id:'spend', grp:'item', ic:'¥', name:'Spend & Save', en:'SPEND & SAVE · ITEM', phase:'MVP', layer:'Base promotions',
     one:'Selected products totaling ¥X+ get a discount or ¥Y off; savings are allocated to each item by amount',
     copy:'Selected running shoes: spend 1,000 save 150, spend 1,500 save 300',
     rules:[ {lv:'Tier 1',a:'Selected products ¥1,000+',b:'¥150 off'},{lv:'Tier 2',a:'Selected products ¥1,500+',b:'¥300 off'} ],
@@ -263,7 +266,7 @@ const TYPES = [
     cb:{scope:'Running Shoes RUN', elig:g=>g.includes('RUN'), run:it=>{ const s=it.reduce((a,i)=>a+i.cur,0), off=s>=1500?300:s>=1000?150:0; return it.map(i=>off?{f:i.cur-off*i.cur/s,name:'ML RUN 1000-150 1500-300',note:`Spend & Save −¥${Math.round(off*i.cur/s)}`}:null); }},
     calc(b){ const s=b.filter(i=>i.g).reduce((a,i)=>a+i.p,0); const off=s>=1500?300:s>=1000?150:0; return b.map(i=>({...i,f:i.g?i.p-off*i.p/s:i.p,note:i.g?(off?`Allocated −¥${(off*i.p/s).toFixed(0)}`:'Below threshold'):'Not eligible'})); }
   },
-  { id:'txn', grp:'all', ic:'Σ', name:'Order Spend & Save', en:'SPEND & SAVE · ORDER', phase:'MVP', layer:'Order layer',
+  { id:'txn', grp:'all', ic:'Σ', name:'Order Spend & Save', en:'SPEND & SAVE · ORDER', phase:'MVP', layer:'Store-wide promotions',
     one:'Any product store-wide: order total ¥X+ gets a discount or ¥Y off; set threshold to 0 for an extra store-wide discount',
     copy:'Store-wide: 35% off orders of 688+, 45% off orders of 988+',
     rules:[ {lv:'Tier 1',a:'Order ¥688+',b:'65 (35% OFF)'},{lv:'Tier 2',a:'Order ¥988+',b:'55 (45% OFF)'} ],
@@ -273,7 +276,7 @@ const TYPES = [
     cb:{scope:'All products', elig:()=>true, run:it=>{ const s=it.reduce((a,i)=>a+i.cur,0), r=s>=988?0.55:s>=688?0.65:1; return it.map(i=>r<1?{f:i.cur*r,name:'ML 688-35% 988-45%',note:`Order ${off(r)}`}:null); }},
     calc(b){ const s=b.reduce((a,i)=>a+i.p,0); const r=s>=988?0.55:s>=688?0.65:1; return b.map(i=>({...i,f:i.p*r,note:r<1?`Order ${off(r)}`:'Below threshold'})); }
   },
-  { id:'txnq', grp:'all', ic:'#', name:'Order Buy More', en:'BUY MORE · ORDER', phase:'MVP', layer:'Order layer',
+  { id:'txnq', grp:'all', ic:'#', name:'Order Buy More', en:'BUY MORE · ORDER', phase:'MVP', layer:'Store-wide promotions',
     one:'Any product store-wide: discount when the order reaches N pcs; multiple tiers supported',
     copy:'Store-wide: 1 pc 20% off, 2 pcs 30% off, 3+ pcs 35% off',
     rules:[ {lv:'Tier 1',a:'Order 1+ pcs',b:'8 (20% OFF)'},{lv:'Tier 2',a:'Order 2+ pcs',b:'7 (30% OFF)'},{lv:'Tier 3',a:'Order 3+ pcs',b:'65 (35% OFF)'} ],
@@ -283,7 +286,7 @@ const TYPES = [
     cb:{scope:'All products', elig:()=>true, run:it=>{ const n=it.length, r=n>=3?0.65:n===2?0.7:n===1?0.8:1; return it.map(i=>r<1?{f:i.cur*r,name:['ML 1PCS20%OFF','ML 2PCS30%OFF','ML 3PCS35%OFF'][Math.min(n,3)-1],note:`Order ${n} pcs ${off(r)}`}:null); }},
     calc(b){ const n=b.length, r=n>=3?0.65:n===2?0.7:n===1?0.8:1; return b.map(i=>({...i,f:i.p*r,name:['ML 1PCS20%OFF','ML 2PCS30%OFF','ML 3PCS35%OFF'][Math.min(n,3)-1],note:`Order ${n} pcs ${off(r)}`})); }
   },
-  { id:'boost', grp:'item', ic:'+', name:'Booster', en:'BOOSTER · Layer 2', phase:'MVP', layer:'Booster layer',
+  { id:'boost', grp:'item', ic:'+', name:'Booster', en:'BOOSTER', phase:'MVP', layer:'Booster',
     one:'Apply another discount to some products on top of the base promotion’s discounted price (e.g. extra 10% off footwear)',
     copy:'Base: store-wide 1 pc 20% off / 2 pcs 30% off / 3+ pcs 35% off; Booster: extra 10% off footwear',
     rules:[ {lv:'Stacks on',a:'Base layer · WK27 Store-wide Buy More',b:'1 pc 20% off / 2 pcs 30% off / 3 pcs 35% off'},{lv:'Booster',a:'Product group · All Footwear FTW',b:'Extra 10% off the base discounted price'} ],
@@ -297,7 +300,9 @@ const TYPES = [
 const T = id => TYPES.find(t=>t.id===id) || TYPES.find(t=>t.id==='qty');
 const off = r => Math.round((1-r)*100)+'% off';
 const zhe = r => Math.round(r*100)%10 ? Math.round(r*100) : Math.round(r*10);
-const GRPS = [['item','Item-level promotions','Selected products only, calculated per item'],['all','Store-wide promotions','All products, calculated on order amount / qty']];
+const LAYERS = [['Fixed Price','Listed styles sell at a fixed price; by default they skip all other rules'],['Base promotions','Each product gets only the deepest Base-layer promotion'],['Booster','Takes an extra discount on selected products, on top of the price after earlier rules'],['Store-wide promotions','All products; calculated on the order total / item count after product discounts']];
+const LV = ['Layer 1','Layer 2','Layer 3','Layer 4'];
+const lvL = l => LV[LAYERS.findIndex(x=>x[0]===l)];
 const money = v => '¥' + (Math.floor(v*10+1e-6)/10).toLocaleString('zh-CN',{minimumFractionDigits:0,maximumFractionDigits:1});
 const num = v => v.toLocaleString('zh-CN');
 
@@ -446,10 +451,10 @@ function scopeBlock(t){
 
 /* ---------------- Multi-rule activities ---------------- */
 const IDS = ty => { const a=[...new Set((ty||'').split(','))].filter(id=>TYPES.some(t=>t.id===id)); return a.length?a:['qty']; };
-const RANK = {'Base layer':0,'Booster layer':1,'Order layer':2};
+const RANK = Object.fromEntries(LAYERS.map((l,i)=>[l[0],i]));
 const CIRC = '①②③④⑤';
 const MODE = {};
-const mode = id => MODE[id] || (T(id).layer==='Base layer'?'excl':'stack');
+const mode = id => MODE[id] || (['Fixed Price','Base promotions'].includes(T(id).layer)?'excl':'stack');
 const swap = (a,i,j) => { const b=[...a]; [b[i],b[j]]=[b[j],b[i]]; return b.join(','); };
 const suggest = ids => [...ids].sort((a,b)=>RANK[T(a).layer]-RANK[T(b).layer]);
 const COMBO = [
@@ -472,8 +477,9 @@ function runCombo(ids){
 const sumCur = items => items.reduce((a,i)=>a+i.cur,0);
 function orderWarns(ids){
   const w=[], boost=ids.indexOf('boost');
-  if(ids.some((id,k)=>T(id).layer==='Order layer'&&ids.slice(k+1).some(x=>T(x).layer!=='Order layer'))) w.push('Order layer is not last: later product rules will calculate on the order-discounted price, or skip items already discounted');
-  if(boost>-1 && ids.slice(boost+1).some(id=>T(id).layer==='Base layer')) w.push('Booster rule is before base rules: footwear gets 10% off first, so later don’t-stack base rules will skip these items');
+  if(ids.indexOf('fp')>0) w.push('Fixed price is not first: earlier rules discount first, so the fixed price may not apply, or fixed-price styles get discounted by other rules');
+  if(ids.some((id,k)=>T(id).layer==='Store-wide promotions'&&ids.slice(k+1).some(x=>T(x).layer!=='Store-wide promotions'))) w.push('Store-wide promotion is not last: later product rules will calculate on the order-discounted price, or skip products that are already discounted');
+  if(boost>-1 && ids.slice(boost+1).some(id=>T(id).layer==='Base promotions')) w.push('Booster rule is before base rules: footwear gets 10% off first, so later don’t-stack base rules will skip these items');
   return w;
 }
 function comboTable(items,compact){
@@ -581,15 +587,14 @@ function vStep2(type){
   role('cfg'); const ids=IDS(type);
   const toggle=id=>ids.includes(id)?(ids.length>1?ids.filter(x=>x!==id):ids):[...ids,id];
   const card=t=>{ const k=ids.indexOf(t.id); return `<a class="tcard ${k>-1?'on':''}" href="#new/2/${toggle(t.id).join(',')}"><span class="ph2">${k>-1?`<span class="tag k">Rule ${k+1} </span> `:''}${phaseTag(t.phase)}</span><div class="ic">${k>-1?'✓':t.ic}</div><h4>${t.name}</h4><div class="en">${t.en}</div><p>${t.one}</p><div class="ex">${t.copy}</div></a>`; };
-  return head('Promotions / New promotion','Choose Promotion Type','Item-level and store-wide promotions are selected separately; you can combine multiple types from both groups. Step 3 generates rules in selection order, and you can adjust the calculation order')+stepper(2,type)+
-  `<div class="picked"><span class="lbl">Selected ${ids.length} types:</span>${ids.map((id,k)=>`<span class="tag k">${CIRC[k]} ${T(id).name}<span style="opacity:.6;margin-left:4px">${T(id).grp==='all'?'Store-wide':'Item-level'}</span></span>`).join('<span class="ar">→</span>')}<span class="lbl" style="margin-left:auto">Click a card again to deselect</span></div>
-  ${GRPS.map(([g,nm,desc])=>{ const ts=TYPES.filter(t=>t.grp===g), n=ts.filter(t=>ids.includes(t.id)).length;
-    return `<div class="tgroup ${g}"><div class="tg-h"><span class="tg-ic">${g==='all'?'◎':'◇'}</span><b>${nm}</b><span class="tg-d">${desc}</span><span class="tag ${n?'o':''}" style="margin-left:auto">Selected ${n} / ${ts.length}</span></div>
-      <div class="types">${ts.map(card).join('')}</div></div>`; }).join('')}
+  return head('Promotions / New promotion','Choose Promotion Type','Choose by 4 stacking layers: Fixed Price → Base promotions → Booster → Store-wide promotions; you can combine types across layers, and step 3 calculates in layer order (adjustable)')+stepper(2,type)+
+  `<div class="picked"><span class="lbl">Selected ${ids.length} types:</span>${ids.map((id,k)=>`<span class="tag k">${CIRC[k]} ${T(id).name}<span style="opacity:.6;margin-left:4px">${lvL(T(id).layer)}</span></span>`).join('<span class="ar">→</span>')}<span class="lbl" style="margin-left:auto">Click a card again to deselect</span></div>
+  <div class="tlayers">${LAYERS.map(([l,desc],i)=>{ const ts=TYPES.filter(t=>t.layer===l), n=ts.filter(t=>ids.includes(t.id)).length;
+    return `<div class="tgroup l${i+1}${i===3?' all':''}"><div class="tg-h"><span class="tg-ic">${i+1}</span><b>${LV[i]} · ${l}</b><span class="tag ${n?'o':''}" style="margin-left:auto">Selected ${n} / ${ts.length}</span></div><div class="tg-d" style="margin:-6px 0 12px">${desc}</div>
+      <div class="types">${ts.map(card).join('')}</div></div>`; }).join('')}</div>
   <div class="note" style="margin-top:4px">Common options (all types): exclude products / count-only · exclude stores / time windows per store group · weekend Booster / daily time window · calculation order for multiple rules</div>`+foot(2,type,`· Selected: ${ids.map(id=>T(id).name).join(', ')}`);
 }
 
-const LAYER_OPTS=[['Base layer','Each product gets only the deepest Base-layer promotion'],['Booster layer','Stacks on the Base-layer discounted price with an extra discount'],['Order layer','Calculated on order amount/qty, stacked after item discounts']];
 function ruleBody(t,multi){
   const rules=(multi&&t.cb.rules)||t.rules;
   const nameF=`<div class="field"><label>Rule Name<em>*</em></label><input class="inp" value="${(multi&&t.cb.copy)||t.copy.split(':')[0]} · ${t.name}"></div>`;
@@ -613,7 +618,7 @@ function ruleCard(t,k,ids){
      <div class="opt ${mode(t.id)==='excl'?'on':''}" onclick="setMode('${t.id}','excl')"><span class="rd"></span><div><b>Don’t stack</b><small>Products already discounted by previous rules are skipped by this rule</small></div></div>
      <div class="opt ${mode(t.id)==='stack'?'on':''}" onclick="setMode('${t.id}','stack')"><span class="rd"></span><div><b>Stack</b><small>Calculated on the price after previous rules</small></div></div></div>`;
   return `<div class="card rule" ondragover="event.preventDefault()" ondrop="dropR(event,${k})">
-    <div class="rh" draggable="true" ondragstart="dragS(event,${k})" title="Drag to change calculation order"><span class="grip">⋮⋮</span><span class="ord">${k+1}</span><b>${t.name}</b><span class="tag">${t.grp==='all'?'Store-wide promotions':'Item-level promotions'} · ${t.layer}</span>
+    <div class="rh" draggable="true" ondragstart="dragS(event,${k})" title="Drag to change calculation order"><span class="grip">⋮⋮</span><span class="ord">${k+1}</span><b>${t.name}</b><span class="tag">${lvL(t.layer)} · ${t.layer}</span>
       <div class="row" style="margin-left:auto;gap:2px">${k>0?`<a class="btn ghost mini" href="#new/3/${swap(ids,k,k-1)}">↑ Up</a>`:''}${k<n-1?`<a class="btn ghost mini" href="#new/3/${swap(ids,k,k+1)}">↓ Down</a>`:''}<a class="btn ghost mini" title="Remove this rule" href="#new/3/${ids.filter(x=>x!==t.id).join(',')}">✕</a></div></div>
     ${secs(t,true)}${rel}</div>`;
 }
@@ -624,8 +629,8 @@ function vStep3(type){
     return head('Promotions / New promotion',`Rules & Product Scope · ${t.name}`,`Prefilled from example: ‘${t.copy}’; each discount rule and its products are set in the same card`)+stepper(3,type)+
     `<div class="split"><div class="card">${secs(t,false)}
       <div class="sec"><span class="si">3</span>Stacking Layer <small>set automatically by the promotion type, no need to choose</small></div>
-      <div class="field"><div class="layer-ro"><span class="tag k">${t.layer}</span><span>${LAYER_OPTS.find(o=>o[0]===t.layer)[1]}</span></div>
-        <div class="layer-path">Calculation order: ${LAYER_OPTS.map(o=>`<span class="${o[0]===t.layer?'on':''}">${o[0]}</span>`).join('<span>→</span>')}</div>
+      <div class="field"><div class="layer-ro"><span class="tag k">${lvL(t.layer)} · ${t.layer}</span><span>${LAYERS.find(o=>o[0]===t.layer)[1]}</span></div>
+        <div class="layer-path">Calculation order: ${LAYERS.map(o=>`<span class="${o[0]===t.layer?'on':''}">${o[0]}</span>`).join('<span>→</span>')}</div>
       </div>
       <a class="btn" style="margin-top:4px" href="#new/2/${type}">+ Add another rule (choose more types)</a>
     </div>
@@ -644,7 +649,7 @@ function vStep3(type){
     <div class="card hl" style="margin-bottom:16px"><h3>Calculation Order <small>Drag this list or click ↑↓ to adjust</small></h3>
       <ol class="seq">${ids.map((id,k)=>`<li draggable="true" ondragstart="dragS(event,${k})" ondragover="event.preventDefault()" ondrop="dropR(event,${k})" title="Drag to change calculation order"><span class="grip">⋮⋮</span><span class="ord">${k+1}</span><div><b>${T(id).name}</b><small>${scLabel(id)} · ${num(scFinal(id))} styles · ${k===0?'Calculated on original price':mode(id)==='stack'?'Stacks on previous rules':'Don’t stack, discounted items skipped'}</small></div><div class="row" style="margin-left:auto;gap:0">${k>0?`<a class="btn ghost mini" href="#new/3/${swap(ids,k,k-1)}">↑</a>`:''}${k<ids.length-1?`<a class="btn ghost mini" href="#new/3/${swap(ids,k,k+1)}">↓</a>`:''}</div></li>`).join('')}</ol>
       ${warns.map(w=>`<div class="note warn">! ${w}</div>`).join('')}
-      ${isSug?'<div class="note ok">✓ Using suggested order: Base layer → Booster layer → Order layer</div>':`<a class="btn" style="margin-top:10px" href="#new/3/${sug.join(',')}">Restore suggested order</a>`}
+      ${isSug?'<div class="note ok">✓ This is the suggested order: Fixed Price → Base promotions → Booster → Store-wide promotions</div>':`<a class="btn" style="margin-top:10px" href="#new/3/${sug.join(',')}">Restore suggested order</a>`}
     </div>
     <div class="card" style="margin-bottom:16px"><h3>Order Simulation <small>Updates live as you reorder</small></h3>${comboTable(items,true)}
       ${isSug?'':`<div class="note">Suggested order, to pay ${money(sugFin)}; current order, to pay <b>${money(fin)}</b>, ${fin<sugFin?'more':'less'}Savings ${money(Math.abs(sugFin-fin))}</div>`}
@@ -733,11 +738,11 @@ function vApprove(){
   role('apv'); const t=T('boost'); const c=calcTable(t);
   return head('Promotions / Approval Center','Approval: WK28 Footwear Booster 10% off','Submitted by Sabrina Chen · 10:12 · Awaiting your approval',`<a class="btn danger" onclick="reject()">Reject</a><a class="btn acc" href="#track" onclick="toast('Approved: will push automatically at effective time')">Approve</a>`)+
   `<div class="split"><div>
-    <div class="card" style="margin-bottom:16px"><h3>Promotion Details</h3><dl class="kv"><dt>Business Copy</dt><dd>${t.copy}</dd><dt>Promotion type</dt><dd>Booster · Booster layer (stacks on WK28 Store-wide Buy More Save More)</dd><dt>Product</dt><dd>All Footwear FTW · 4,820 styles (excl. 63 Fixed Price styles)</dd><dt>Stores</dt><dd>MLC NPOS pilot · 6 stores</dd><dt>Time Window</dt><dd>2027-07-10 00:00 – 07-12 23:59 (Fri–Sun)</dd><dt>POS Name</dt><dd class="mono">ML FTW EXTRA10%OFF</dd></dl></div>
+    <div class="card" style="margin-bottom:16px"><h3>Promotion Details</h3><dl class="kv"><dt>Business Copy</dt><dd>${t.copy}</dd><dt>Promotion type</dt><dd>Booster · Layer 3 (on top of “WK28 store-wide buy more save more”)</dd><dt>Product</dt><dd>All Footwear FTW · 4,820 styles (excl. 63 Fixed Price styles)</dd><dt>Stores</dt><dd>MLC NPOS pilot · 6 stores</dd><dt>Time Window</dt><dd>2027-07-10 00:00 – 07-12 23:59 (Fri–Sun)</dd><dt>POS Name</dt><dd class="mono">ML FTW EXTRA10%OFF</dd></dl></div>
     <div class="card"><h3>Simulation Result <small>Attached by submitter</small></h3>${c.html}<div class="note">Comparison: without Booster, to pay ¥1,050; with Booster, shoe ¥1,000 → 30% off ¥700 → extra 10% off ¥630.</div></div>
   </div>
   <div><div class="card" style="margin-bottom:16px"><h3>Approval Checklist</h3>
-    <div class="note warn" style="margin-top:0">! Booster promotions only work in NPOS stores; 1POS stores are not yet supported, so only NPOS pilot stores are selected</div>
+    <div class="note warn" style="margin-top:0">! Booster only works in NPOS stores; 1POS stores are not supported yet, so this activity only uses the NPOS pilot stores</div>
     <div class="note">Discount depth: Footwear up to <b>41.5% off</b> (35% off × 10% off)</div>
     <div class="note info">Four-eyes principle: you are not the creator, so you can approve</div></div>
     <div class="card"><h3>Approval Comments</h3><textarea class="inp" id="apvNote" placeholder="Optional; required when rejecting"></textarea>
@@ -771,14 +776,14 @@ function vTrack(){
 
 function vTypes(){
   role('cfg');
-  return head('Config / Promotion Types','Promotion type library','5 item-level + 2 store-wide types · each with a business example and simulation result; one promotion can combine multiple types')+
-  GRPS.map(([g,nm,desc])=>`<div class="tg-h" style="margin:${g==='all'?'22px':'0'} 0 12px"><span class="tg-ic">${g==='all'?'◎':'◇'}</span><b>${nm}</b><span class="tg-d">${desc}</span></div>
-  <div class="lib">${TYPES.filter(t=>t.grp===g).map(t=>{ const c=calcTable(t); return `<div class="card"><div class="hd"><h4>${t.name}<small>${t.en}</small></h4>${phaseTag(t.phase)}</div>
-   <div class="cfg">${t.one}</div><div class="copy">${t.copy}</div>   <div class="cfg">Config: ${t.rules.map(r=>`${r.a} → ${r.b}`).join('; ')} · Layer: ${t.layer}</div>
+  return head('Config / Promotion Types','Promotion type library','4 stacking layers, 7 types · each with a business sample and a trial result; one activity can combine types across layers')+
+  LAYERS.map(([l,desc],i)=>{ const g=i===3?'all':''; return `<div class="tg-h" style="margin:${i?'22px':'0'} 0 12px"><span class="tg-ic">${i+1}</span><b>${LV[i]} · ${l}</b><span class="tg-d">${desc}</span></div>
+  <div class="lib">${TYPES.filter(t=>t.layer===l).map(t=>{ const c=calcTable(t); return `<div class="card"><div class="hd"><h4>${t.name}<small>${t.en}</small></h4>${phaseTag(t.phase)}</div>
+   <div class="cfg">${t.one}</div><div class="copy">${t.copy}</div>   <div class="cfg">Config: ${t.rules.map(r=>`${r.a} → ${r.b}`).join('; ')} · Layer: ${lvL(t.layer)} · ${t.layer}</div>
    <div class="cfg" style="margin-top:4px">Example cart: ${t.basket.map(i=>`${i.n.replace(/ ?[(].*[)]/,'')} ${money(i.p)}`).join(' + ')}</div>
    <div class="res"><span>POS Name <span class="mono">${(t.calc(t.basket).find(i=>i.name)||{}).name||t.names[0]}</span></span><span><span class="strike">${money(c.list)}</span><b>${money(c.fin)}</b> <span class="save">−${money(c.list-c.fin).slice(1)}</span></span></div></div>`;}).join('')}${g==='all'?`
    <div class="card" style="background:#fafafa;border-style:dashed"><div class="hd"><h4>Common options<small>Available for all types</small></h4></div>
-   <div class="cfg" style="line-height:1.9">· <b>Excluded products</b>: Fixed Price items auto-excluded; upload an exclusion list<br>· <b>Count-only</b>: 3+ pcs get 30% off; T-Shirt ¥300 + Shorts ¥200 + Fixed Price Shoe ¥399 → ¥749<br>· <b>Store-specific time windows</b>: LL Fri–Sun, NON-LL all week<br>· <b>Multi-rule calculation order</b>: one promotion can combine multiple types, calculated in order (drag to reorder); e.g. Jacket ¥1,000, 30% off + ¥100 off ¥800+: item first ¥700 / order first ¥630</div></div>`:''}</div>`).join('');
+   <div class="cfg" style="line-height:1.9">· <b>Excluded products</b>: Fixed Price items auto-excluded; upload an exclusion list<br>· <b>Count-only</b>: 3+ pcs get 30% off; T-Shirt ¥300 + Shorts ¥200 + Fixed Price Shoe ¥399 → ¥749<br>· <b>Store-specific time windows</b>: LL Fri–Sun, NON-LL all week<br>· <b>Multi-rule calculation order</b>: one promotion can combine multiple types, calculated in order (drag to reorder); e.g. Jacket ¥1,000, 30% off + ¥100 off ¥800+: item first ¥700 / order first ¥630</div></div>`:''}</div>`; }).join('');
 }
 function vChannels(){
   role('cfg');
