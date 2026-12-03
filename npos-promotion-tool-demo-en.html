@@ -786,7 +786,7 @@ function vStep1(type){
     <div class="grid2"><div class="field"><label>Promotion period<em>*</em></label><div class="row"><input class="inp" value="2027-07-03 00:00"><span>to</span><input class="inp" value="2027-07-06 23:59"></div><div class="hint">Store groups can have different time windows in Step 4, within the promotion period</div></div>
     <div class="field"><label>Market</label><input class="inp" value="${[...new Set(chOn().map(c=>c.mk))].join(' / ')}" readonly><div class="hint">Auto-filled from the discount channels below</div></div></div>
     <div class="field"><label>Discount channels<em>*</em> <span style="font-weight:400;color:var(--muted)">Mainland, HK and TW are each split into NSO / NVS; pick one or more</span></label>
-      <div class="chgrid">${CH_GRP.map(([g,ks])=>`<div class="chg"><div class="chg-h">${g}</div><div class="chg-o" style="grid-template-columns:repeat(2,1fr)">${ks.map(k=>CHANNELS.find(c=>c.id===k)).map(c=>`<div class="opt ${OPT.ch[c.id]?'chk':''}" onclick="togCh('${c.id}')"><span class="cb">${OPT.ch[c.id]?'✓':''}</span><div><b>${c.name}</b><small>${c.stores} stores${c.id==='nvs'||c.id==='nso'?' · incl. @Wo':''}</small></div></div>`).join('')}</div></div>`).join('')}</div>
+      <div class="chgrid">${CH_GRP.map(([g,ks])=>`<div class="chg"><div class="chg-h">${g}</div><div class="chg-o" style="grid-template-columns:repeat(2,1fr)">${ks.map(k=>CHANNELS.find(c=>c.id===k)).map(c=>`<div class="opt ${OPT.ch[c.id]?'chk':''}" onclick="togCh('${c.id}')"><span class="cb">${OPT.ch[c.id]?'✓':''}</span><div><b>${c.name}</b><small>${c.id==='nvs'||c.id==='nso'?'with @Wo':'no @Wo'}</small></div></div>`).join('')}</div></div>`).join('')}</div>
       <div class="hint">The channel decides the store groups, POS name prefix (e.g. Mainland NSO: <span class="mono">NSO ML IL</span>, HK NVS: <span class="mono">HK</span>) and approver; maintained in Settings → Discount channels</div></div>
     <div class="field"><label>Push to</label>
       <div class="opt chk"><span class="cb">✓</span><div><b>Store POS (NPOS)</b><small>Pushed automatically once approved and the effective time arrives</small></div></div>
@@ -1004,8 +1004,8 @@ function vTypes(){
 function vChannels(){
   role('cfg');
   return head('Config / Discount Channels','Discount channels','Mainland, HK and TW are each split into <b>NSO</b> and <b>NVS</b> two discount channels (MC has one), each with its own stores, POS name prefix, approver and @Wo sync',`<a class="btn pri" data-toast="Opened ‘New discount channel’">+ New channel</a>`)+
-  `<div class="card" style="padding:0 0 4px"><table><tr><th style="padding-left:18px">Discount channels</th><th>Market</th><th>Stores</th><th>Store POS</th><th>Sync to Mini-program</th><th>POS Name Prefix</th><th>Default Approver</th><th>Status</th><th></th></tr>
-  ${CHANNELS.map(c=>`<tr><td style="padding-left:18px"><div class="nm">${c.name}</div>${c.id==='nso'||c.id==='nvs'?'<div class="sm">Split from former ‘MLC Mainland China’</div>':c.id==='mc'?'':`<div class="sm">split from the former “${c.name.split(' ')[0]}”</div>`}</td><td>${c.mk}</td><td>${c.stores}</td><td>${c.pos}</td><td>${c.wo}</td><td class="mono">${c.prefix}</td><td>${c.apv}</td><td><span class="tag g">Enabled</span></td><td><a class="btn ghost mini" data-toast="Opened channel ‘${c.name}’: maintain stores, prefix, approver">Edit</a></td></tr>`).join('')}</table></div>
+  `<div class="card" style="padding:0 0 4px"><table><tr><th style="padding-left:18px">Discount channels</th><th>Market</th><th>Store POS</th><th>Sync to Mini-program</th><th>POS Name Prefix</th><th>Default Approver</th><th>Status</th><th></th></tr>
+  ${CHANNELS.map(c=>`<tr><td style="padding-left:18px"><div class="nm">${c.name}</div>${c.id==='nso'||c.id==='nvs'?'<div class="sm">Split from former ‘MLC Mainland China’</div>':c.id==='mc'?'':`<div class="sm">split from the former “${c.name.split(' ')[0]}”</div>`}</td><td>${c.mk}</td><td>${c.pos}</td><td>${c.wo}</td><td class="mono">${c.prefix}</td><td>${c.apv}</td><td><span class="tag g">Enabled</span></td><td><a class="btn ghost mini" data-toast="Opened channel ‘${c.name}’: maintain stores, prefix, approver">Edit</a></td></tr>`).join('')}</table></div>
   <div class="note info">New promotion Step 1 selects discount channels (multi-select); Step 4 only offers store groups under those channels; POS promotion names are auto-generated from the channel prefix.</div>`;
 }
 function vChange(){
@@ -1137,13 +1137,13 @@ function vSimple(title){ role('cfg'); return head('Settings',title,'Not expanded
 
 const OPT={wo:true,topn:false,woSep:false,ch:{nso:true,nvs:true,hknso:false,hknvs:false,mc:false,twnso:false,twnvs:false}};
 const CHANNELS=[
-  {id:'nso',name:'Mainland NSO',mk:'MLC Mainland China',stores:51,pos:'NPOS',wo:'@Wo mini-program stores',prefix:'NSO ML IL',apv:'NSO Pricing Lead'},
-  {id:'nvs',name:'Mainland NVS',mk:'MLC Mainland China',stores:207,pos:'NPOS',wo:'@Wo mini-program stores',prefix:'ML',apv:'NVS Pricing Lead'},
-  {id:'hknso',name:'HK NSO',mk:'Hong Kong',stores:6,pos:'NPOS',wo:'—',prefix:'HK NSO',apv:'HK Pricing'},
-  {id:'hknvs',name:'HK NVS',mk:'Hong Kong',stores:32,pos:'NPOS',wo:'—',prefix:'HK',apv:'HK Pricing'},
-  {id:'mc',name:'MC',mk:'Macau',stores:4,pos:'NPOS',wo:'—',prefix:'MC',apv:'HK Pricing'},
-  {id:'twnso',name:'TW NSO',mk:'Taiwan',stores:5,pos:'NPOS',wo:'—',prefix:'TW NSO',apv:'TW Pricing'},
-  {id:'twnvs',name:'TW NVS',mk:'Taiwan',stores:22,pos:'NPOS',wo:'—',prefix:'TW',apv:'TW Pricing'},
+  {id:'nso',name:'Mainland NSO',mk:'MLC Mainland China',pos:'NPOS',wo:'@Wo mini-program stores',prefix:'NSO ML IL',apv:'NSO Pricing Lead'},
+  {id:'nvs',name:'Mainland NVS',mk:'MLC Mainland China',pos:'NPOS',wo:'@Wo mini-program stores',prefix:'ML',apv:'NVS Pricing Lead'},
+  {id:'hknso',name:'HK NSO',mk:'Hong Kong',pos:'NPOS',wo:'—',prefix:'HK NSO',apv:'HK Pricing'},
+  {id:'hknvs',name:'HK NVS',mk:'Hong Kong',pos:'NPOS',wo:'—',prefix:'HK',apv:'HK Pricing'},
+  {id:'mc',name:'MC',mk:'Macau',pos:'NPOS',wo:'—',prefix:'MC',apv:'HK Pricing'},
+  {id:'twnso',name:'TW NSO',mk:'Taiwan',pos:'NPOS',wo:'—',prefix:'TW NSO',apv:'TW Pricing'},
+  {id:'twnvs',name:'TW NVS',mk:'Taiwan',pos:'NPOS',wo:'—',prefix:'TW',apv:'TW Pricing'},
 ];
 const chName = id => CHANNELS.find(c=>c.id===id).name;
 const CH_GRP=[['Mainland',['nso','nvs']],['HK',['hknso','hknvs']],['MC',['mc']],['TW',['twnso','twnvs']]];

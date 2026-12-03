@@ -785,7 +785,7 @@ function vStep1(type){
     <div class="grid2"><div class="field"><label>活动周期<em>*</em></label><div class="row"><input class="inp" value="2027-07-03 00:00"><span>至</span><input class="inp" value="2027-07-06 23:59"></div><div class="hint">不同门店组可在第 4 步设置不同时段，须落在活动周期内</div></div>
     <div class="field"><label>市场</label><input class="inp" value="${[...new Set(chOn().map(c=>c.mk))].join(' / ')}" readonly><div class="hint">由下方折扣渠道自动带出</div></div></div>
     <div class="field"><label>折扣渠道<em>*</em> <span style="font-weight:400;color:var(--muted)">大陆、HK、TW 都分为 NSO / NVS 两个渠道，可多选</span></label>
-      <div class="chgrid">${CH_GRP.map(([g,ks])=>`<div class="chg"><div class="chg-h">${g}</div><div class="chg-o" style="grid-template-columns:repeat(2,1fr)">${ks.map(k=>CHANNELS.find(c=>c.id===k)).map(c=>`<div class="opt ${OPT.ch[c.id]?'chk':''}" onclick="togCh('${c.id}')"><span class="cb">${OPT.ch[c.id]?'✓':''}</span><div><b>${c.name}</b><small>${c.stores} 家${c.id==='nvs'||c.id==='nso'?' · 含 @Wo':''}</small></div></div>`).join('')}</div></div>`).join('')}</div>
+      <div class="chgrid">${CH_GRP.map(([g,ks])=>`<div class="chg"><div class="chg-h">${g}</div><div class="chg-o" style="grid-template-columns:repeat(2,1fr)">${ks.map(k=>CHANNELS.find(c=>c.id===k)).map(c=>`<div class="opt ${OPT.ch[c.id]?'chk':''}" onclick="togCh('${c.id}')"><span class="cb">${OPT.ch[c.id]?'✓':''}</span><div><b>${c.name}</b><small>${c.id==='nvs'||c.id==='nso'?'含 @Wo':'无 @Wo'}</small></div></div>`).join('')}</div></div>`).join('')}</div>
       <div class="hint">渠道决定可选门店组、POS 名称前缀（如大陆 NSO：<span class="mono">NSO ML IL</span>，HK NVS：<span class="mono">HK</span>）和审批人；在“配置 → 折扣渠道”维护</div></div>
     <div class="field"><label>下发到</label>
       <div class="opt chk"><span class="cb">✓</span><div><b>门店 POS（NPOS）</b><small>审批通过、到达生效时间后自动下发</small></div></div>
@@ -1003,8 +1003,8 @@ function vTypes(){
 function vChannels(){
   role('cfg');
   return head('配置 / 折扣渠道','折扣渠道','大陆、HK、TW 都拆分为 <b>NSO</b> 和 <b>NVS</b> 两个折扣渠道（MC 一个渠道），分别维护门店、POS 名称前缀、审批人和 @Wo 同步',`<a class="btn pri" data-toast="已打开“新建折扣渠道”">＋ 新建渠道</a>`)+
-  `<div class="card" style="padding:0 0 4px"><table><tr><th style="padding-left:18px">折扣渠道</th><th>市场</th><th>门店数</th><th>门店 POS</th><th>同步小程序</th><th>POS 名称前缀</th><th>默认审批人</th><th>状态</th><th></th></tr>
-  ${CHANNELS.map(c=>`<tr><td style="padding-left:18px"><div class="nm">${c.name}</div>${c.id==='nso'||c.id==='nvs'?'<div class="sm">由原“MLC 中国大陆”拆分</div>':c.id==='mc'?'':`<div class="sm">由原“${c.name.split(' ')[0]}”拆分</div>`}</td><td>${c.mk}</td><td>${c.stores}</td><td>${c.pos}</td><td>${c.wo}</td><td class="mono">${c.prefix}</td><td>${c.apv}</td><td><span class="tag g">启用</span></td><td><a class="btn ghost mini" data-toast="已打开渠道“${c.name}”：可维护门店、前缀、审批人">编辑</a></td></tr>`).join('')}</table></div>
+  `<div class="card" style="padding:0 0 4px"><table><tr><th style="padding-left:18px">折扣渠道</th><th>市场</th><th>门店 POS</th><th>同步小程序</th><th>POS 名称前缀</th><th>默认审批人</th><th>状态</th><th></th></tr>
+  ${CHANNELS.map(c=>`<tr><td style="padding-left:18px"><div class="nm">${c.name}</div>${c.id==='nso'||c.id==='nvs'?'<div class="sm">由原“MLC 中国大陆”拆分</div>':c.id==='mc'?'':`<div class="sm">由原“${c.name.split(' ')[0]}”拆分</div>`}</td><td>${c.mk}</td><td>${c.pos}</td><td>${c.wo}</td><td class="mono">${c.prefix}</td><td>${c.apv}</td><td><span class="tag g">启用</span></td><td><a class="btn ghost mini" data-toast="已打开渠道“${c.name}”：可维护门店、前缀、审批人">编辑</a></td></tr>`).join('')}</table></div>
   <div class="note info">新建活动第 1 步选择折扣渠道（可多选）；第 4 步只能选所选渠道下的门店组；下发 POS 的促销名称按渠道前缀自动生成。</div>`;
 }
 function vChange(){
@@ -1136,13 +1136,13 @@ function vSimple(title){ role('cfg'); return head('配置',title,'演示版本�
 
 const OPT={wo:true,topn:false,woSep:false,ch:{nso:true,nvs:true,hknso:false,hknvs:false,mc:false,twnso:false,twnvs:false}};
 const CHANNELS=[
-  {id:'nso',name:'大陆 NSO',mk:'MLC 中国大陆',stores:51,pos:'NPOS',wo:'@Wo 小程序门店',prefix:'NSO ML IL',apv:'NSO Pricing Lead'},
-  {id:'nvs',name:'大陆 NVS',mk:'MLC 中国大陆',stores:207,pos:'NPOS',wo:'@Wo 小程序门店',prefix:'ML',apv:'NVS Pricing Lead'},
-  {id:'hknso',name:'HK NSO',mk:'香港',stores:6,pos:'NPOS',wo:'—',prefix:'HK NSO',apv:'HK Pricing'},
-  {id:'hknvs',name:'HK NVS',mk:'香港',stores:32,pos:'NPOS',wo:'—',prefix:'HK',apv:'HK Pricing'},
-  {id:'mc',name:'MC',mk:'澳门',stores:4,pos:'NPOS',wo:'—',prefix:'MC',apv:'HK Pricing'},
-  {id:'twnso',name:'TW NSO',mk:'台湾',stores:5,pos:'NPOS',wo:'—',prefix:'TW NSO',apv:'TW Pricing'},
-  {id:'twnvs',name:'TW NVS',mk:'台湾',stores:22,pos:'NPOS',wo:'—',prefix:'TW',apv:'TW Pricing'},
+  {id:'nso',name:'大陆 NSO',mk:'MLC 中国大陆',pos:'NPOS',wo:'@Wo 小程序门店',prefix:'NSO ML IL',apv:'NSO Pricing Lead'},
+  {id:'nvs',name:'大陆 NVS',mk:'MLC 中国大陆',pos:'NPOS',wo:'@Wo 小程序门店',prefix:'ML',apv:'NVS Pricing Lead'},
+  {id:'hknso',name:'HK NSO',mk:'香港',pos:'NPOS',wo:'—',prefix:'HK NSO',apv:'HK Pricing'},
+  {id:'hknvs',name:'HK NVS',mk:'香港',pos:'NPOS',wo:'—',prefix:'HK',apv:'HK Pricing'},
+  {id:'mc',name:'MC',mk:'澳门',pos:'NPOS',wo:'—',prefix:'MC',apv:'HK Pricing'},
+  {id:'twnso',name:'TW NSO',mk:'台湾',pos:'NPOS',wo:'—',prefix:'TW NSO',apv:'TW Pricing'},
+  {id:'twnvs',name:'TW NVS',mk:'台湾',pos:'NPOS',wo:'—',prefix:'TW',apv:'TW Pricing'},
 ];
 const chName = id => CHANNELS.find(c=>c.id===id).name;
 const CH_GRP=[['大陆',['nso','nvs']],['HK',['hknso','hknvs']],['MC',['mc']],['TW',['twnso','twnvs']]];
