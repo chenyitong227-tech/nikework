@@ -136,6 +136,12 @@
   .it-up .sm{font-size:12px;color:var(--muted)}
   .it-up.empty{border-style:dashed;color:var(--accent);cursor:pointer;justify-content:space-between}
   .box{border:1px dashed #cfcfcf;border-radius:10px;padding:14px;background:#fcfcfc}
+  .fp-info{display:flex;flex-direction:column;gap:4px;border:1px dashed #cfcfcf;border-radius:10px;padding:12px;background:#fcfcfc}
+  .fp-info.on{border-style:solid;border-color:var(--ink);background:#fff}
+  .fp-info small{color:var(--muted);font-size:12px}.fp-info .btn{align-self:flex-start;margin-top:6px}
+  .seq li.fixed{background:#fafafa;cursor:default}
+  .fp-fixed .row{gap:10px}
+  .fp-fixed b,.fp-fixed .tag,.fp-fixed .btn{white-space:nowrap;flex-shrink:0}
   .box.drop.over{border-color:var(--accent);background:#f3f7ff}
   .excl{border-left:3px solid var(--amber)}
   .excl .how{grid-template-columns:repeat(3,1fr)}
@@ -149,6 +155,7 @@
   .cond.sm{padding:8px 10px;margin-top:6px}.cond.sm .cond-r{grid-template-columns:70px 1fr}
   .cpn{border:1px solid var(--line);border-radius:10px;padding:12px;background:#fcfcfc;margin-top:8px}
   .cpn .sm-l{font-size:12px;color:var(--muted);margin-bottom:4px}
+  .c-stores .chips{max-height:180px;overflow:auto}
   table.res td,table.res th{font-size:12px;white-space:nowrap}
   table.res td.hit{white-space:normal;min-width:150px}
   textarea.desc{min-height:110px;line-height:1.7}
@@ -371,8 +378,8 @@ const FP_RULES=[['err','款号不存在','商品主数据里查不到该款号 /
 const FP_VERS=[{v:1,file:'WK30_一口价清单.csv',t:'10:12',by:'Sabrina Chen',n:312,add:null,rm:null,st:'当前'}];
 const fpOk = () => FP_VERS[FP_VERS.length-1].n;
 const fpHit = (n,combo) => FP_PRICE[n]==null?null:{f:FP_PRICE[n],name:'ML FP'+FP_PRICE[n],note:'一口价 ¥'+FP_PRICE[n],lock:combo&&FP.lock};
-const fpChecks = () => `<div class="note ok">✓ 一口价清单：可下发 ${num(fpOk())} 款</div><div class="note warn">! ${FP_ERR} 行有问题不会下发（款号不存在、不低于计算基准价、活动冲突、重复等），可在第 3 步下载问题行</div>
-  ${FP.lowOk?`<div class="note ok">✓ 价格异常低的 ${FP_LOW} 行已核对确认</div>`:`<div class="note warn" style="background:var(--red-soft);color:var(--red)">✕ 价格异常低的 ${FP_LOW} 行未确认，不能提交审批 · <a href="#new/3/${location.hash.split('/')[2]||'fp'}" style="color:inherit;text-decoration:underline">去第 3 步确认</a></div>`}`;
+const fpChecks = () => `<div class="note ok">✓ 一口价清单：可下发 ${num(fpOk())} 款</div><div class="note warn">! ${FP_ERR} 行有问题不会下发（款号不存在、不低于计算基准价、活动冲突、重复等），可在第 2 步下载问题行</div>
+  ${FP.lowOk?`<div class="note ok">✓ 价格异常低的 ${FP_LOW} 行已核对确认</div>`:`<div class="note warn" style="background:var(--red-soft);color:var(--red)">✕ 价格异常低的 ${FP_LOW} 行未确认，不能提交审批 · <a href="#new/2/${location.hash.split('/')[2]||'fp'}" style="color:inherit;text-decoration:underline">去第 2 步确认</a></div>`}`;
 function togLock(){ FP.lock=!FP.lock; render(); }
 function fpReup(){ const nv=nextVer(FP_VERS); FP_VERS.forEach(x=>x.st='已覆盖'); FP_VERS.push({...nv,t:'10:'+(30+FP_VERS.length*5),by:'Sabrina Chen',st:'当前'});
   toast(`已用 ${nv.file} 完全覆盖旧一口价清单：新增 ${nv.add} 款，移除 ${nv.rm} 款，价格以新清单为准`); render(); }
@@ -481,24 +488,116 @@ function pgUpResult(f){
     <div class="row" style="justify-content:space-between;margin-top:6px"><span class="hint" style="font-size:12px;color:var(--muted)">显示 ${show.length} / ${num(f.total)} 行；含尺码的 SKU 只让该尺码参加</span>${bad.length?'<a class="btn ghost mini" onclick="pgDlBad()">下载问题行</a>':''}</div>`;
 }
 
-/* ---------- 用券（Coupon，DCN 原有功能） ---------- */
-const CPN={on:false,type:'SINGLE',count:250,uses:3,codes:null,last:60014402700000};
-function setCpn(k,v){ CPN[k]=v; if(k==='type'||k==='count') CPN.codes=null; render(); }
-function genCpn(){ const n=Math.max(1,Math.min(99999,parseInt(CPN.count)||1)); CPN.count=n; CPN.codes={from:CPN.last+1,to:CPN.last+n,n}; CPN.last+=n; toast(`已生成 ${num(n)} 张券码：${CPN.codes.from} – ${CPN.codes.to}`); render(); }
-function dlCpn(){ const c=CPN.codes, rows=[['券码','券类型','每张可用次数','活动','生效开始','生效结束']]; for(let i=c.from;i<=c.to;i++) rows.push([String(i),CPN.type,CPN.type==='SINGLE'?1:CPN.uses,'WK27 周末服装满件折','2027-07-03 00:00','2027-07-06 23:59']); dlCsv(`WK27_券码_${c.n}张.csv`,rows); }
-function cpnBlock(){
-  const o=(on,b,sm,v)=>`<div class="opt ${on?'on':''}" onclick="setCpn('on',${v})"><span class="rd"></span><div><b>${b}</b><small>${sm}</small></div></div>`, c=CPN.codes;
-  return `<div class="field cpn-f"><label>用券（Coupon） <span style="font-weight:400;color:var(--muted)">DCN 原有功能：顾客出示券码才享受本活动，常用于会员奖励</span></label>
-    <div class="how" style="grid-template-columns:1fr 1fr">${o(!CPN.on,'不需要用券','满足条件自动享受（默认）',false)}${o(CPN.on,'需要用券','结账时扫券码，或会员在小程序选择券后才享受',true)}</div>
-    ${CPN.on?`<div class="cpn"><div style="display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px">
-      <div><div class="sm-l">券类型</div><select class="inp" onchange="setCpn('type',this.value)"><option value="SINGLE" ${CPN.type==='SINGLE'?'selected':''}>SINGLE · 每张只能用 1 次</option><option value="MULTI" ${CPN.type==='MULTI'?'selected':''}>MULTI · 每张可用多次</option></select></div>
-      <div><div class="sm-l">生成数量（张）</div><input class="inp" id="cpnCnt" type="number" min="1" value="${CPN.count}" onchange="setCpn('count',this.value)"></div>
-      <div><div class="sm-l">每张可用次数</div><input class="inp" type="number" min="2" value="${CPN.type==='SINGLE'?1:CPN.uses}" ${CPN.type==='SINGLE'?'disabled':''} onchange="setCpn('uses',this.value)"></div></div>
-      ${c?`<div class="upload" style="margin-top:10px"><div class="file">券</div><div style="flex:1"><b>已生成 ${num(c.n)} 张券码</b><div class="mono" style="font-size:12px;color:var(--muted)">${c.from} – ${c.to}（14 位连号）</div></div><a class="btn mini" onclick="dlCpn()">下载券码（CSV）</a><a class="btn mini" onclick="genCpn()">重新生成</a></div>`
-        :`<a class="btn pri" style="margin-top:10px" onclick="genCpn()">生成券码</a>`}
-      <div class="hint">券码 14 位、同一批连号；同一地区新号段从上一段结束处接着生成，不会重复。生成后把券码交给 PassPlay 团队绑定会员奖励（Member Unlock）；门店 POS 在购物车里识别到券码才执行本活动。</div></div>`:''}</div>`; }
-const cpnKV = () => `<dt>用券</dt><dd>${CPN.on?`需要用券 · ${CPN.type}${CPN.type==='MULTI'?` · 每张 ${CPN.uses} 次`:' · 每张 1 次'} · ${CPN.codes?`${num(CPN.codes.n)} 张（<span class="mono">${CPN.codes.from} – ${CPN.codes.to}</span>）`:'<span style="color:var(--red)">还没生成券码</span>'}`:'不需要用券'}</dd>`;
-const cpnCheck = () => !CPN.on?'':CPN.codes?`<div class="note ok">✓ 已生成 ${num(CPN.codes.n)} 张券码，记得交给 PassPlay 绑定会员奖励</div>`:'<div class="note warn">! 需要用券但还没生成券码：请回第 1 步生成后再提交</div>';
+/* ---------- 券管理（Coupon，单独创建，活动里引用） ---------- */
+const TODAY='2027-07-02';
+const CPN={on:false,sel:0,back:''}, CPN_SEQ={last:60014402700000};
+const CPNS=[
+  {name:'PassPlay 会员服装满件券',type:'SINGLE',uses:1,n:250,from:60014402690001,how:'grp',grps:[0,1],chs:[],codes:[],start:'2027-07-01 00:00',end:'2027-07-31 23:59',pos:true,wo:true,used:86,note:'PassPlay 会员奖励（Member Unlock）',by:'Sabrina Chen',t:'6/28 15:20',stop:false,acts:[['WK26 会员服装满件','生效中']]},
+  {name:'NSO 会员生日券',type:'MULTI',uses:3,n:1000,from:60014402690251,how:'grp',grps:[4],chs:[],codes:[],start:'2027-07-01 00:00',end:'2027-09-30 23:59',pos:true,wo:true,used:312,note:'会员生日月发放，每张可用 3 次',by:'Jamie Li',t:'6/25 11:02',stop:false,acts:[]},
+  {name:'上海南京西路 开业专享券',type:'SINGLE',uses:1,n:500,from:60014402691251,how:'store',grps:[],chs:[],codes:['M101'],start:'2027-07-10 00:00',end:'2027-07-20 23:59',pos:true,wo:false,used:0,note:'开业活动现场派发',by:'Sabrina Chen',t:'7/1 09:40',stop:false,acts:[]},
+  {name:'TW NVS 会员回馈券',type:'SINGLE',uses:1,n:300,from:60014402691751,how:'all',grps:[],chs:['twnvs'],codes:[],start:'2027-07-01 00:00',end:'2027-08-31 23:59',pos:true,wo:false,used:41,note:'TW 会员 App 发放',by:'TW Pricing',t:'6/30 16:10',stop:false,acts:[['TW 夏季会员 8 折','已排期']]},
+  {name:'HK 618 回馈券',type:'SINGLE',uses:1,n:300,from:60014402692051,how:'grp',grps:[5,6],chs:[],codes:[],start:'2027-06-10 00:00',end:'2027-06-20 23:59',pos:true,wo:false,used:244,note:'',by:'HK Pricing',t:'6/5 10:00',stop:false,acts:[['HK 618 满额减','已结束']]},
+];
+const CNEW={name:'',type:'SINGLE',uses:3,n:250,how:'grp',grps:[0],chs:['nvs'],codes:['M101','M118'],start:'2027-07-03 00:00',end:'2027-07-06 23:59',pos:true,wo:true,note:'',err:''};
+const ALL_STORES = () => Object.entries(STORE_SAMPLE).flatMap(([ch,rs])=>rs.map(r=>({code:r[0],name:r[1],city:r[2],pos:r[3],ch})));
+const cTo = c => c.from+c.n-1;
+const cSt = c => c.stop?'已停用':c.end.slice(0,10)<TODAY?'已过期':c.start.slice(0,10)>TODAY?'未开始':'可使用';
+const C_TAG={'可使用':'g','未开始':'b','已过期':'','已停用':'r'};
+const cUsable = c => ['可使用','未开始'].includes(cSt(c));
+const cChs = c => c.how==='all'?c.chs:c.how==='grp'?[...new Set(c.grps.map(g=>STORE_GRPS[g][2]))]:[...new Set(ALL_STORES().filter(x=>c.codes.includes(x.code)).map(x=>x.ch))];
+const cStoreN = c => c.how==='grp'?c.grps.reduce((a,g)=>a+STORE_GRPS[g][1],0):c.how==='store'?c.codes.length:null;
+const cStoreTxt = c => c.how==='all'?`${c.chs.map(chName).join('、')} 全部门店`:c.how==='grp'?`门店组：${c.grps.map(g=>STORE_GRPS[g][0]).join('、')} · ${num(cStoreN(c))} 家`
+  :`指定 ${c.codes.length} 家：${ALL_STORES().filter(x=>c.codes.includes(x.code)).slice(0,3).map(x=>x.name).join('、')}${c.codes.length>3?' 等':''}`;
+const cUseTxt = c => c.type==='SINGLE'?'SINGLE · 1 次 / 张':`MULTI · ${c.uses} 次 / 张`;
+const cWhere = c => [c.pos&&'门店 POS 扫券',c.wo&&'@Wo 小程序选券'].filter(Boolean).join('、');
+function dlCpnBatch(i){ const c=CPNS[i], rows=[['券码','券批次','券类型','每张可用次数','可用门店','生效开始','生效结束']]; for(let k=c.from;k<=cTo(c);k++) rows.push([String(k),c.name,c.type,c.type==='SINGLE'?1:c.uses,cStoreTxt(c),c.start,c.end]); dlCsv(`${c.name}_券码_${c.n}张.csv`,rows); }
+function cSet(k,v){ CNEW[k]=v; CNEW.err=''; render(); }
+function cTog(k,v){ const a=CNEW[k]; CNEW[k]=a.includes(v)?a.filter(x=>x!==v):[...a,v]; CNEW.err=''; render(); }
+function cErr(){
+  const c=CNEW, n=parseInt(c.n);
+  if(!c.name.trim()) return '请填写券名称';
+  if(!(n>=1&&n<=99999)) return '生成数量需在 1 – 99,999 张之间';
+  if(c.type==='MULTI'&&!(parseInt(c.uses)>=2)) return 'MULTI 券每张可用次数至少 2 次';
+  if((c.how==='all'&&!c.chs.length)||(c.how==='grp'&&!c.grps.length)||(c.how==='store'&&!c.codes.length)) return '请至少选择一个可用门店范围';
+  if(!(c.end>c.start)) return '结束时间需晚于开始时间';
+  if(!c.pos&&!c.wo) return '请至少选择一种使用方式';
+  return ''; }
+function cSave(){
+  const nm=document.getElementById('cName'); if(nm) CNEW.name=nm.value;
+  const e=cErr(); if(e){ CNEW.err=e; toast(e); render(); return; }
+  const n=parseInt(CNEW.n), c={...CNEW,n,uses:CNEW.type==='SINGLE'?1:parseInt(CNEW.uses),from:CPN_SEQ.last+1,used:0,by:'Sabrina Chen',t:'7/2 10:30',stop:false,acts:[],grps:[...CNEW.grps],chs:[...CNEW.chs],codes:[...CNEW.codes]};
+  delete c.err; CPN_SEQ.last+=n; CPNS.unshift(c); CPN.sel=0;
+  Object.assign(CNEW,{name:'',err:''}); toast(`已生成 ${num(n)} 张券码：${c.from} – ${cTo(c)}`); location.hash='#coupons/0'; }
+function cStop(i){ CPNS[i].stop=!CPNS[i].stop; toast(CPNS[i].stop?'已停用：门店 POS 和 @Wo 不再接受这批券码':'已重新启用'); render(); }
+function cActs(i){ const c=CPNS[i]; return [...c.acts,...(CPN.on&&CPN.sel===i?[['新建中的活动（草稿）','草稿']]:[])]; }
+function cStoreField(){
+  const c=CNEW, o=(v,b,sm)=>`<div class="opt ${c.how===v?'on':''}" onclick="cSet('how','${v}')"><span class="rd"></span><div><b>${b}</b><small>${sm}</small></div></div>`;
+  const pick = c.how==='all'?`<div class="chips">${CHANNELS.map(x=>`<span class="chip ${c.chs.includes(x.id)?'on':''}" onclick="cTog('chs','${x.id}')">${x.name}</span>`).join('')}</div>`
+    : c.how==='grp'?`<div class="chips">${STORE_GRPS.map((g,k)=>`<span class="chip ${c.grps.includes(k)?'on':''}" onclick="cTog('grps',${k})">${g[0]} · ${g[1]} 家</span>`).join('')}</div>`
+    : `<div class="chips">${ALL_STORES().map(x=>`<span class="chip ${c.codes.includes(x.code)?'on':''}" onclick="cTog('codes','${x.code}')"><span class="mono">${x.code}</span> ${x.name}</span>`).join('')}</div><div class="row" style="gap:8px;margin-top:8px"><a class="btn mini" data-toast="已读取门店清单：按门店编码匹配，匹配不到的门店会列出来">上传门店清单</a><span class="hint" style="font-size:12px;color:var(--muted)">门店多时上传门店编码清单（CSV / Excel）</span></div>`;
+  return `<div class="field c-stores"><label>可用门店<em>*</em> <span style="font-weight:400;color:var(--muted)">只有这些门店扫券才享受</span></label>
+    <div class="how" style="grid-template-columns:repeat(3,1fr)">${o('all','按渠道全部门店','选折扣渠道，渠道内门店都能用')}${o('grp','选择门店组','门店组成员变化自动带入')}${o('store','指定门店','勾选或上传门店清单')}</div><div style="margin-top:10px">${pick}</div></div>`; }
+function vCouponNew(){
+  const c=CNEW, prev={...c,n:parseInt(c.n)||0,uses:parseInt(c.uses)||0}, o=(k,v,b,sm)=>`<div class="opt ${c[k]===v?'on':''}" onclick="cSet('${k}','${v}')"><span class="rd"></span><div><b>${b}</b><small>${sm}</small></div></div>`;
+  const ck=(k,b,sm)=>`<div class="opt ${c[k]?'chk':''}" onclick="cSet('${k}',${!c[k]})"><span class="cb">${c[k]?'✓':''}</span><div><b>${b}</b><small>${sm}</small></div></div>`;
+  return head('配置 / 券管理','新建券','单独创建券批次：设置可用门店、数量和有效期；活动在第 1 步引用',`<a class="btn" href="#coupons">取消</a><a class="btn pri" onclick="cSave()">生成券码并保存</a>`)+
+  `<div class="split"><div class="card c-form">
+    <div class="field"><label>券名称<em>*</em></label><input class="inp" id="cName" placeholder="如：PassPlay 会员服装满件券" value="${c.name}" oninput="CNEW.name=this.value"></div>
+    <div class="field"><label>券类型<em>*</em></label><div class="how" style="grid-template-columns:1fr 1fr">${o('type','SINGLE','SINGLE','每张只能用 1 次')}${o('type','MULTI','MULTI','每张可用多次')}</div></div>
+    <div class="grid2"><div class="field"><label>生成数量（张）<em>*</em></label><input class="inp" id="cCnt" type="number" min="1" max="99999" value="${c.n}" onchange="cSet('n',this.value)"><div class="hint">1 – 99,999 张；14 位连号</div></div>
+      <div class="field"><label>每张可用次数</label><input class="inp" id="cUses" type="number" min="2" value="${c.type==='SINGLE'?1:c.uses}" ${c.type==='SINGLE'?'disabled':''} onchange="cSet('uses',this.value)"><div class="hint">SINGLE 固定 1 次</div></div></div>
+    ${cStoreField()}
+    <div class="field"><label>有效期<em>*</em></label><div class="row"><input class="inp" id="cStart" value="${c.start}" onchange="cSet('start',this.value)"><span>至</span><input class="inp" id="cEnd" value="${c.end}" onchange="cSet('end',this.value)"></div><div class="hint">券有效期和活动周期取交集：两者都有效时扫券才享受</div></div>
+    <div class="field"><label>使用方式<em>*</em></label>${ck('pos','门店 POS 扫券','结账时扫顾客出示的券码')}${ck('wo','@Wo 小程序选券','会员在小程序结账页选择券；仅大陆门店')}</div>
+    <div class="field"><label>用途说明（选填）</label><input class="inp" value="${c.note}" placeholder="如：PassPlay 会员奖励（Member Unlock）" oninput="CNEW.note=this.value"></div>
+    ${c.err?`<div class="note warn c-err">! ${c.err}</div>`:''}
+  </div>
+  <div class="card"><h3>预览</h3><dl class="kv"><dt>券类型</dt><dd>${cUseTxt(prev)}</dd><dt>数量</dt><dd>${num(prev.n)} 张</dd><dt>券码号段</dt><dd class="mono">${CPN_SEQ.last+1} – ${CPN_SEQ.last+Math.max(prev.n,1)}</dd><dt>可用门店</dt><dd class="c-prev-st">${(c.how==='all'&&!c.chs.length)||(c.how==='grp'&&!c.grps.length)||(c.how==='store'&&!c.codes.length)?'<span style="color:var(--red)">还没选择</span>':cStoreTxt(c)}</dd><dt>有效期</dt><dd>${c.start} – ${c.end}</dd><dt>使用方式</dt><dd>${cWhere(c)||'—'}</dd></dl>
+    <div class="note">券码 14 位、同一批连号；新号段从上一批结束处接着生成，不会重复。保存后可下载券码，交给 PassPlay 团队绑定会员奖励。</div>
+    <div class="note info">券本身不带折扣：折扣由引用它的活动决定。一批券可以被多个活动引用。</div></div></div>`; }
+function vCoupon(i){
+  const c=CPNS[i], st=cSt(c), acts=cActs(i), stores=c.how==='store'?ALL_STORES().filter(x=>c.codes.includes(x.code)):[];
+  const storeBody = c.how==='grp'?`<table class="calc"><tr><th>门店组</th><th>折扣渠道</th><th>门店数</th><th></th></tr>${c.grps.map(g=>`<tr><td>${STORE_GRPS[g][0]}</td><td><span class="tag">${chName(STORE_GRPS[g][2])}</span></td><td>${STORE_GRPS[g][1]}</td><td><a class="btn ghost mini" href="#sgroups/${g}">查看门店</a></td></tr>`).join('')}</table>`
+    : c.how==='store'?`<table class="calc"><tr><th>门店编码</th><th>门店</th><th>城市</th><th>渠道</th></tr>${stores.map(x=>`<tr><td class="mono">${x.code}</td><td>${x.name}</td><td>${x.city}</td><td><span class="tag">${chName(x.ch)}</span></td></tr>`).join('')}</table>`
+    : `<div class="row" style="gap:6px">${c.chs.map(k=>`<span class="tag k">${chName(k)} 全部门店</span>`).join('')}</div><div class="note">渠道内新开门店自动可用。</div>`;
+  return head('配置 / 券管理',c.name,`${cUseTxt(c)} · ${num(c.n)} 张 · ${c.start.slice(0,10)} – ${c.end.slice(0,10)}`,`${CPN.back?`<a class="btn" href="${CPN.back}" onclick="CPN.back=''">回到新建活动</a>`:''}<a class="btn" href="#coupons">返回列表</a><a class="btn" onclick="cStop(${i})">${c.stop?'重新启用':'停用'}</a><a class="btn pri" onclick="dlCpnBatch(${i})">下载券码（CSV）</a>`)+
+  `<div class="split"><div>
+    <div class="card" style="margin-bottom:16px"><h3>券码</h3><div class="upload"><div class="file">券</div><div style="flex:1"><b>${num(c.n)} 张券码</b><div class="mono c-range" style="font-size:12px;color:var(--muted)">${c.from} – ${cTo(c)}（14 位连号）</div></div><span class="tag ${C_TAG[st]}">${st}</span></div>
+      <dl class="kv" style="margin-top:12px"><dt>券类型</dt><dd>${cUseTxt(c)}</dd><dt>有效期</dt><dd>${c.start} – ${c.end}</dd><dt>使用方式</dt><dd>${cWhere(c)}</dd><dt>用途说明</dt><dd>${c.note||'—'}</dd><dt>创建</dt><dd>${c.by} · ${c.t}</dd></dl></div>
+    <div class="card"><h3>可用门店 <small>${cStoreTxt(c)}</small></h3>${storeBody}</div>
+  </div>
+  <div><div class="card" style="margin-bottom:16px"><h3>核销情况</h3><div class="stat"><span class="v">${num(c.used)}</span><span class="l">已核销次数 · 总可用次数 ${num(c.n*c.uses)}</span></div><div class="bar" style="margin-top:10px;height:6px;background:var(--line);border-radius:3px"><div style="width:${Math.min(100,c.used/(c.n*c.uses)*100).toFixed(1)}%;height:100%;background:var(--accent);border-radius:3px"></div></div></div>
+    <div class="card"><h3>被引用活动</h3>${acts.length?`<ul class="seq">${acts.map(u=>`<li><div><b>${u[0]}</b></div><span class="tag ${ST_TAG[u[1]]||''}" style="margin-left:auto">${u[1]}</span></li>`).join('')}</ul>`:'<div class="note" style="margin-top:0">暂未被活动引用</div>'}
+      <div class="note">新建活动 → 第 1 步 → <b>用券 → 选择券批次</b>。扫券享受折扣的门店 = 活动门店 ∩ 券可用门店。</div></div></div></div>`; }
+function vCoupons(sub){
+  role('cfg');
+  if(sub==='new') return vCouponNew();
+  if(sub!==undefined && CPNS[+sub]) return vCoupon(+sub);
+  return head('配置 / 券管理','券管理 Coupon','单独创建券批次，设置可用门店、数量和有效期；活动在第 1 步“用券”里引用',`<a class="btn pri" href="#coupons/new">＋ 新建券</a>`)+
+  `<div class="card" style="padding:0 0 4px"><table class="c-list"><tr><th style="padding-left:18px">券批次</th><th>类型</th><th>数量</th><th>已核销</th><th>可用门店</th><th>有效期</th><th>状态</th><th>被引用活动</th><th></th></tr>
+  ${CPNS.map((c,i)=>`<tr data-c="${i}"><td style="padding-left:18px"><a href="#coupons/${i}" style="color:inherit;text-decoration:none"><div class="nm">${c.name}</div></a><div class="sm mono">${c.from} – ${cTo(c)}</div></td><td><span class="tag">${c.type}</span>${c.type==='MULTI'?`<div class="sm">${c.uses} 次 / 张</div>`:''}</td><td>${num(c.n)}</td><td>${num(c.used)}</td><td style="max-width:220px">${cStoreTxt(c)}</td><td><div>${c.start.slice(0,10)}</div><div class="sm">至 ${c.end.slice(0,10)}</div></td><td><span class="tag ${C_TAG[cSt(c)]}">${cSt(c)}</span></td>
+    <td>${cActs(i).length?cActs(i).map(u=>`<span class="tag ${ST_TAG[u[1]]||''}" style="margin:2px 4px 2px 0">${u[0]}</span>`).join(''):'<span class="sm">未被引用</span>'}</td><td><a class="btn ghost mini" href="#coupons/${i}">查看</a></td></tr>`).join('')}</table></div>
+  <div class="note">券在这里单独创建和管理，不跟某个活动绑定；同一批券可以被多个活动引用。过期或停用的券不能再被新活动选择。</div>`;
+}
+/* 活动第 1 步：只选择已有券批次 */
+const actPer = ids => ids.length>1?['2027-07-17','2027-07-19']:['2027-07-03','2027-07-06'];
+const cpnSel = () => CPN.on && CPNS[CPN.sel] && cUsable(CPNS[CPN.sel]) ? CPNS[CPN.sel] : null;
+function cpnWarns(ids){ const c=cpnSel(); if(!c) return []; const [a,b]=actPer(ids), w=[], off=cChs(c).filter(k=>!OPT.ch[k]);
+  if(off.length===cChs(c).length) w.push(`券的可用门店都在 ${off.map(chName).join('、')}，本活动没有选这些渠道：顾客扫券不会享受`);
+  else if(off.length) w.push(`券的部分可用门店在 ${off.map(chName).join('、')}，本活动没有选：这些门店扫券不享受`);
+  if(c.start.slice(0,10)>a||c.end.slice(0,10)<b) w.push(`券有效期（${c.start.slice(5,10)} – ${c.end.slice(5,10)}）没有完全覆盖活动周期（${a.slice(5)} – ${b.slice(5)}）：券有效期外扫券不享受`);
+  return w; }
+function cpnBlock(ids){
+  const o=(on,b,sm,v)=>`<div class="opt ${on?'on':''}" onclick="CPN.on=${v};render()"><span class="rd"></span><div><b>${b}</b><small>${sm}</small></div></div>`, c=cpnSel();
+  const opts=CPNS.map((x,i)=>[x,i]).filter(([x])=>cUsable(x));
+  return `<div class="field cpn-f"><label>用券（Coupon） <span style="font-weight:400;color:var(--muted)">顾客出示券码才享受本活动；券在“配置 → 券管理”单独创建</span></label>
+    <div class="how" style="grid-template-columns:1fr 1fr">${o(!CPN.on,'不需要用券','满足条件自动享受（默认）',false)}${o(CPN.on,'需要用券','选择一批已创建的券，扫券或小程序选券后才享受',true)}</div>
+    ${CPN.on?`<div class="cpn"><div class="row" style="gap:8px"><div style="flex:1"><div class="sm-l">选择券批次</div><select class="inp" id="cpnSel" onchange="CPN.sel=+this.value;render()">${cpnSel()?'':'<option value="-1" selected>请选择</option>'}${opts.map(([x,i])=>`<option value="${i}" ${CPN.sel===i?'selected':''}>${x.name} · ${x.type} · ${num(x.n)} 张</option>`).join('')}</select></div><a class="btn mini" style="align-self:flex-end" href="#coupons/new" onclick="CPN.back=location.hash">＋ 新建券</a></div>
+      ${c?`<dl class="kv" style="margin-top:10px"><dt>券类型</dt><dd>${cUseTxt(c)}</dd><dt>数量</dt><dd>${num(c.n)} 张 · <span class="mono">${c.from} – ${cTo(c)}</span></dd><dt>可用门店</dt><dd>${cStoreTxt(c)}</dd><dt>有效期</dt><dd>${c.start} – ${c.end}</dd></dl>${cpnWarns(ids).map(w=>`<div class="note warn">! ${w}</div>`).join('')}`
+        :'<div class="note warn">! 还没选择券批次</div>'}
+      <div class="hint">扫券享受折扣的门店 = 本活动门店 ∩ 券可用门店；券码、数量、可用门店在券管理里修改，不在活动里改。</div></div>`:''}</div>`; }
+const cpnKV = () => { const c=cpnSel(); return `<dt>用券</dt><dd>${CPN.on?c?`需要用券 · 「${c.name}」 · ${cUseTxt(c)} · ${num(c.n)} 张 · ${cStoreTxt(c)}`:'<span style="color:var(--red)">需要用券，但还没选择券批次</span>':'不需要用券'}</dd>`; };
+const cpnCheck = ids => { if(!CPN.on) return ''; const c=cpnSel(); return c?`<div class="note ok">✓ 已关联券批次「${c.name}」（${num(c.n)} 张）</div>${cpnWarns(ids).map(w=>`<div class="note warn">! ${w}</div>`).join('')}`:'<div class="note warn">! 需要用券但还没选择券批次：请回第 1 步选择，或先到券管理新建</div>'; };
 
 /* ---------- 第 5 步：最低到手价结果 ---------- */
 const RES_SKUS=[
@@ -564,7 +663,7 @@ function genDesc(ids){
   const ex=[EXCL.fp&&!(ids.length===1&&ids[0]==='fp')?'一口价商品':'',EXCL.list?'排除清单 36 款':'',EXCL.grp?'FY27 联名限量':''].filter(Boolean);
   return [`${nm}｜${chOn().map(c=>c.name).join(' / ')} · ${per}：${ids.map((id,k)=>`${multi?CIRC[k]:''}${T(id).name}：${ruleTxt(id,multi)}${k>0&&id!=='boost'&&mode(id)==='stack'?'（叠加在前面折后价上）':''}`).join('；')}`,
     ex.length?`不参加：${ex.join('、')}`:'',
-    CPN.on?`需凭券享受（${CPN.type}，${CPN.type==='MULTI'?`每张可用 ${CPN.uses} 次，`:''}共 ${num(CPN.codes?CPN.codes.n:CPN.count)} 张）`:'',
+    cpnSel()?`需凭券「${cpnSel().name}」享受（${cUseTxt(cpnSel())}，共 ${num(cpnSel().n)} 张；券可用门店：${cStoreTxt(cpnSel())}）`:'',
     OPT.wo&&woOn()?'门店 POS 和 @Wo 小程序门店同步生效':'门店 POS 生效'].filter(Boolean).join('。')+'。'; }
 function descCard(ids){
   return `<div class="card" style="margin-bottom:16px"><h3>活动描述 <small>按你的选择自动生成，可修改</small></h3>
@@ -663,7 +762,7 @@ function scopeBlock(t){
 }
 
 /* ---------------- Multi-rule activities ---------------- */
-const IDS = ty => { const a=[...new Set((ty||'').split(','))].filter(id=>TYPES.some(t=>t.id===id)); return a.length?a:['qty']; };
+const IDS = ty => { const a=[...new Set((ty||'').split(','))].filter(id=>TYPES.some(t=>t.id===id)); return a.length?(a.includes('fp')?['fp',...a.filter(x=>x!=='fp')]:a):['qty']; };
 const RANK = Object.fromEntries(LAYERS.map((l,i)=>[l[0],i]));
 const CIRC = '①②③④⑤';
 const MODE = {};
@@ -690,7 +789,6 @@ function runCombo(ids){
 const sumCur = items => items.reduce((a,i)=>a+i.cur,0);
 function orderWarns(ids){
   const w=[], boost=ids.indexOf('boost');
-  if(ids.indexOf('fp')>0) w.push('一口价没有排在最前：前面规则先打折，一口价可能不生效，或一口价商品已被其他规则打折');
   if(ids.some((id,k)=>T(id).layer==='全场活动'&&ids.slice(k+1).some(x=>T(x).layer!=='全场活动'))) w.push('全场活动没有排在最后：后面的商品规则会在整单折后价上计算，或因商品已打折被跳过');
   if(boost>-1 && ids.slice(boost+1).some(id=>T(id).layer==='基础活动')) w.push('加码规则排在基础规则前面：鞋类先打 9 折，后面“不叠加”的基础规则会跳过这些商品');
   return w;
@@ -712,15 +810,16 @@ let dragK=null;
 function dragS(e,k){ dragK=k; e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain',String(k)); }
 function dropR(e,k){
   e.preventDefault(); const ids=IDS(location.hash.split('/')[2]);
+  if(ids[0]==='fp'){ if(dragK===0) return; k=Math.max(k,1); }
   if(dragK===null||dragK===k) return;
-  const [m]=ids.splice(dragK,1); ids.splice(k,0,m); dragK=null; location.hash='#new/3/'+ids.join(',');
+  const [m]=ids.splice(dragK,1); ids.splice(k,0,m); dragK=null; location.hash='#new/4/'+ids.join(',');
 }
 function setMode(id,m){ MODE[id]=m; render(); }
 
 /* ---------------- Layout helpers ---------------- */
 const NAV = [
   ['grp','活动'],['list','▤','活动列表'],['new/1/qty','＋','新建活动'],['approve','✓','审批中心'],['track','⇢','下发追踪'],
-  ['grp','配置'],['types','◇','促销类型库'],['channels','⇄','折扣渠道'],['pgroups','▦','商品组'],['sgroups','⌂','门店组'],['cprice','￥','当前价 Current Price'],
+  ['grp','配置'],['types','◇','促销类型库'],['channels','⇄','折扣渠道'],['pgroups','▦','商品组'],['sgroups','⌂','门店组'],['coupons','▣','券管理 Coupon'],['cprice','￥','当前价 Current Price'],
 ];
 function nav(cur){
   document.getElementById('nav').innerHTML = NAV.map(n=> n[0]==='grp' ? `<div class="grp">${n[1]}</div>` :
@@ -730,16 +829,16 @@ function role(r){
   const m={cfg:['配置人 · Pricing & Promo','SC'],apv:['审批人 · Pricing & Promo Lead','JL'],ops:['Retail Tech 运维 / Store Ops','RT']}[r];
   document.getElementById('roleTxt').textContent=m[0]; document.getElementById('av').textContent=m[1];
 }
-const STEPS=['基本信息','促销类型','规则与商品范围','门店与时段','预览与试算'];
+const STEPS=['基本信息','一口价（可选）','促销类型','规则与商品范围','门店与时段','预览与试算'];
 function stepper(s,type){
   return `<div class="stepper">${STEPS.map((n,i)=>`<a class="st ${i+1<s?'done':''} ${i+1===s?'cur':''}" href="#new/${i+1}/${type}"><span class="n">${i+1<s?'✓':i+1}</span>${n}${i<STEPS.length-1?'<span class="bar"></span>':''}</a>`).join('')}</div>`;
 }
 function foot(s,type,extra=''){
   const prev = s>1?`<a class="btn" href="#new/${s-1}/${type}">上一步</a>`:`<a class="btn ghost" href="#list">取消</a>`;
-  const lowBlock = s===STEPS.length && IDS(type).includes('fp') && !FP.lowOk, cpnBlk = s===STEPS.length && CPN.on && !CPN.codes;
+  const lowBlock = s===STEPS.length && IDS(type).includes('fp') && !FP.lowOk, cpnBlk = s===STEPS.length && CPN.on && !cpnSel();
   const next = s<STEPS.length?`<a class="btn pri" href="#new/${s+1}/${type}">下一步：${STEPS[s]}</a>`
-    : lowBlock?`<a class="btn acc dis" data-toast="一口价清单有 ${FP_LOW} 行价格异常低，请回到第 3 步核对并勾选确认后再提交">提交审批</a>`
-    : cpnBlk?`<a class="btn acc dis" data-toast="本活动需要用券，但还没有生成券码：请回到第 1 步点“生成券码”">提交审批</a>`
+    : lowBlock?`<a class="btn acc dis" data-toast="一口价清单有 ${FP_LOW} 行价格异常低，请回到第 2 步核对并勾选确认后再提交">提交审批</a>`
+    : cpnBlk?`<a class="btn acc dis" data-toast="本活动需要用券，但还没有选择券批次：请回到第 1 步选择">提交审批</a>`
     : `<a class="btn acc" href="#approve" onclick="toast('已提交审批，已通知审批人 J. Li')">提交审批</a>`;
   return `<div class="foot"><span class="sm">草稿已自动保存 · 10:01 ${extra}</span><div class="row"><a class="btn ghost">保存草稿</a>${prev}${next}</div></div>`;
 }
@@ -770,7 +869,7 @@ function vList(){
     <table><tr><th style="padding-left:18px">活动</th><th>促销类型</th><th>门店</th><th>活动周期</th><th>状态</th><th>下发状态</th><th>操作</th></tr>
     ${rows.map((r,i)=>`<tr><td style="padding-left:18px"><div class="nm">${r[0]}</div><div class="sm">ID RP-2027-0${(i+41)} · 创建人 Sabrina Chen</div></td><td>${r[1]}</td><td>${r[3]}</td><td>${r[4]}</td>
       <td><span class="tag ${r[6]}"><span class="dot"></span>${r[5]}</span></td><td>${r[8]?`<span class="tag ${r[8]}">${r[7]}</span>`:r[7]}</td>
-      <td><a class="btn ghost" style="padding:4px 8px" href="#${i===0?'track':i===4?'approve':i===5?'new/3/'+r[2]:'new/5/'+r[2]}">${i===0?'追踪':i===4?'审批':i===5?'编辑':'查看'}</a>${i===0?'<a class="btn ghost" style="padding:4px 8px" href="#change">改清单</a>':''}<a class="btn ghost" style="padding:4px 8px" href="#new/1/${r[2]}" onclick="toast('已复制为草稿，请修改周期和清单')">复制</a></td></tr>`).join('')}
+      <td><a class="btn ghost" style="padding:4px 8px" href="#${i===0?'track':i===4?'approve':i===5?'new/4/'+r[2]:'new/6/'+r[2]}">${i===0?'追踪':i===4?'审批':i===5?'编辑':'查看'}</a>${i===0?'<a class="btn ghost" style="padding:4px 8px" href="#change">改清单</a>':''}<a class="btn ghost" style="padding:4px 8px" href="#new/1/${r[2]}" onclick="toast('已复制为草稿，请修改周期和清单')">复制</a></td></tr>`).join('')}
     </table></div>`;
 }
 
@@ -778,7 +877,7 @@ function vStep1(type){
   role('cfg'); const ids=IDS(type), multi=ids.length>1;
   const nm=multi?'WK29 周末组合促销':'WK27 周末服装满件折';
   const cp=multi?'NVS 门店 7/17–7/19：'+ids.map(id=>T(id).cb.copy||T(id).copy).join('；')+'。':'NVS 门店 7/3–7/6：服装满 2 件 7 折，满 3 件及以上 6 折；LL 门店周五至周日生效；X158 天津店不参加。';
-  return head('活动 / 新建活动','新建门店促销活动','按 5 步完成配置，提交后进入审批')+stepper(1,type)+
+  return head('活动 / 新建活动','新建门店促销活动','按 6 步完成配置（一口价可跳过），提交后进入审批')+stepper(1,type)+
   `<div class="split"><div class="card">
     <div class="field"><label>活动名称<em>*</em></label><input class="inp" value="${nm}"><div class="hint">业务可读的名称，用于列表与审批；下发 POS 的促销名称由系统按规范自动生成</div></div>
     <div class="field"><label>业务文案（选填）</label><textarea class="inp">${cp}</textarea><div class="hint">粘贴业务邮件原文，方便审批人对照</div></div>
@@ -791,23 +890,40 @@ function vStep1(type){
       <div class="opt chk"><span class="cb">✓</span><div><b>门店 POS（NPOS）</b><small>审批通过、到达生效时间后自动下发</small></div></div>
       <div class="opt ${OPT.wo?'chk':''} ${woOn()?'':'dis'}" onclick="${woOn()?"tog('wo')":"toast('HK / MC / TW 没有 @Wo 小程序门店；请先选择大陆 NSO 或大陆 NVS')"}"><span class="cb">${OPT.wo?'✓':''}</span><div><b>@Wo 小程序门店</b><small>${woOn()?`同步${woScope()}的云店；`:'HK / MC / TW 没有 @Wo，选择大陆 NSO / NVS 后可勾选；'}替代财务下载 + BZ 逐店维护；生效时间可在第 4 步单独设置${woOn()&&nonMl()?'（HK / MC / TW 门店不同步）':''}</small></div></div>
     </div>
-    ${cpnBlock()}
+    ${cpnBlock(ids)}
   </div>
   <div class="card"><h3>小提示</h3><ul style="padding-left:18px;font-size:13px;color:var(--sub);line-height:1.9">
-    <li>一个活动可包含多条规则（第 2 步多选类型），例如“单品折扣 + 满件折扣 + 鞋类加码”，第 3 步调整生效顺序。</li><li>可从历史活动 <b>复制</b>，只改日期和商品清单。</li><li>促销期内的 <b>一口价</b>：第 2 步选“一口价”类型，上传款号和价格；长期调价（MD）仍属于价格功能。</li></ul>
+    <li>一个活动可包含多条规则（第 3 步多选类型），例如“单品折扣 + 满件折扣 + 鞋类加码”，第 4 步调整生效顺序。</li><li>可从历史活动 <b>复制</b>，只改日期和商品清单。</li><li>促销期内的 <b>一口价</b>：在第 2 步单独维护，上传款号和价格；没有一口价可直接跳过。长期调价（MD）仍属于价格功能。</li></ul>
     <div class="note info">创建人与审批人不能是同一人（四眼原则）。</div></div></div>`+foot(1,type);
 }
 
+function setFp(on,type){ const rest=IDS(type).filter(x=>x!=='fp'); location.hash='#new/2/'+(on?['fp',...rest]:rest.length?rest:['qty']).join(','); }
+function vStepFP(type){
+  role('cfg'); const ids=IDS(type), on=ids.includes('fp'), t=T('fp');
+  const o=(v,b,sm)=>`<div class="opt ${on===v?'on':''}" onclick="setFp(${v},'${type}')"><span class="rd"></span><div><b>${b}</b><small>${sm}</small></div></div>`;
+  return head('活动 / 新建活动','一口价（可选）','指定款按固定价格出售，单独在这一步维护；本活动没有一口价可以直接跳过')+stepper(2,type)+
+  `<div class="split"><div class="card fp-step">
+    <div class="field"><label>本活动是否设置一口价</label><div class="how" style="grid-template-columns:1fr 1fr">${o(false,'不设置一口价','跳过这一步，直接选择促销类型')}${o(true,'设置一口价','上传“款号 + 一口价”清单，逐行校验')}</div></div>
+    ${on?fpBlock():'<div class="note" style="margin-top:0">本活动不设置一口价。需要时可随时回到这一步打开；已有的一口价商品仍可在第 4 步“先排除商品”里自动排除。</div>'}
+  </div>
+  <div>${on?`<div class="card"><h3>系统将生成 <small>下发 POS / 小票显示</small></h3>${t.names.map(n=>`<div class="preview-name">${n}</div>`).join('')}
+    <dl class="kv" style="margin-top:10px"><dt>叠加层级</dt><dd>第 1 层 · 一口价（最先计算）</dd><dt>参加商品</dt><dd>一口价清单 · ${num(fpOk())} 款</dd><dt>其他规则</dt><dd>${FP.lock?'一口价商品不再参加本活动其他规则':'后面设为“叠加”的规则会在一口价基础上继续计算'}</dd><dt>计算基准</dt><dd>校验按 current price，没有则吊牌价</dd></dl>
+    <div class="note">一口价固定排在本活动所有规则的最前面；第 4 步只显示，不再重复设置。</div></div>`
+   :`<div class="card"><h3>什么时候用一口价</h3><ul style="padding-left:18px;font-size:13px;color:var(--sub);line-height:1.9"><li>促销期内指定款按固定价格出售，例如 Pegasus 41 跑鞋一口价 ¥699</li><li>和满件、满额、加码、全场活动可以一起用，一口价最先计算</li><li>长期调价（MD）仍属于价格功能，不在这里设置</li></ul></div>`}</div></div>`+foot(2,type);
+}
 function vStep2(type){
   role('cfg'); const ids=IDS(type);
-  const toggle=id=>ids.includes(id)?(ids.length>1?ids.filter(x=>x!==id):ids):[...ids,id];
-  const card=t=>{ const k=ids.indexOf(t.id); return `<a class="tcard ${k>-1?'on':''}" href="#new/2/${toggle(t.id).join(',')}"><span class="ph2">${k>-1?`<span class="tag k">第 ${k+1} 条</span> `:''}${phaseTag(t.phase)}</span><div class="ic">${k>-1?'✓':t.ic}</div><h4>${t.name}</h4><div class="en">${t.en}</div><p>${t.one}</p><div class="ex">${t.copy}</div></a>`; };
-  return head('活动 / 新建活动','选择促销类型','按 4 个叠加层级选择：一口价 → 基础活动 → 叠加加码 → 全场活动；可跨层组合多选，第 3 步按层级顺序计算并可调整')+stepper(2,type)+
+  const fpOn=ids.includes('fp'), rest=ids.filter(x=>x!=='fp');
+  const toggle=id=>ids.includes(id)?(rest.length>1||fpOn?ids.filter(x=>x!==id):ids):[...ids,id];
+  const card=t=>{ const k=ids.indexOf(t.id); return `<a class="tcard ${k>-1?'on':''}" href="#new/3/${toggle(t.id).join(',')}"><span class="ph2">${k>-1?`<span class="tag k">第 ${k+1} 条</span> `:''}${phaseTag(t.phase)}</span><div class="ic">${k>-1?'✓':t.ic}</div><h4>${t.name}</h4><div class="en">${t.en}</div><p>${t.one}</p><div class="ex">${t.copy}</div></a>`; };
+  return head('活动 / 新建活动','选择促销类型','按叠加层级选择：基础活动 → 叠加加码 → 全场活动（一口价在第 2 步单独维护）；可跨层组合多选，第 4 步按层级顺序计算并可调整')+stepper(3,type)+
   `<div class="picked"><span class="lbl">已选 ${ids.length} 种：</span>${ids.map((id,k)=>`<span class="tag k">${CIRC[k]} ${T(id).name}<span style="opacity:.6;margin-left:4px">${lvL(T(id).layer)}</span></span>`).join('<span class="ar">→</span>')}<span class="lbl" style="margin-left:auto">再次点击卡片可取消</span></div>
   <div class="tlayers">${LAYERS.map(([l,desc],i)=>{ const ts=TYPES.filter(t=>t.layer===l), n=ts.filter(t=>ids.includes(t.id)).length;
+    if(i===0) return `<div class="tgroup l1"><div class="tg-h"><span class="tg-ic">1</span><b>${LV[0]} · ${l}</b><span class="tag ${fpOn?'o':''}" style="margin-left:auto">${fpOn?'已设置':'未设置'}</span></div><div class="tg-d" style="margin:-6px 0 12px">在第 2 步单独维护，最先计算</div>
+      <div class="fp-info ${fpOn?'on':''}"><b>${fpOn?'✓ 已设置一口价':'未设置一口价（可选）'}</b><small>${fpOn?`${FP_VERS[FP_VERS.length-1].file} · 可下发 ${num(fpOk())} 款`:'指定款按固定价格出售时再设置'}</small><a class="btn mini" href="#new/2/${ids.join(',')}">${fpOn?'修改一口价':'去设置'}</a></div></div>`;
     return `<div class="tgroup l${i+1}${i===3?' all':''}"><div class="tg-h"><span class="tg-ic">${i+1}</span><b>${LV[i]} · ${l}</b><span class="tag ${n?'o':''}" style="margin-left:auto">已选 ${n} / ${ts.length}</span></div><div class="tg-d" style="margin:-6px 0 12px">${desc}</div>
       <div class="types">${ts.map(card).join('')}</div></div>`; }).join('')}</div>
-  <div class="note" style="margin-top:4px">通用选项（所有类型可用）：排除商品 / 计件不计折 · 排除门店 / 门店组分时段 · 周末加码 / 每日时段 · 多条规则的生效顺序</div>`+foot(2,type,`· 已选：${ids.map(id=>T(id).name).join('、')}`);
+  <div class="note" style="margin-top:4px">通用选项（所有类型可用）：排除商品 / 计件不计折 · 排除门店 / 门店组分时段 · 周末加码 / 每日时段 · 多条规则的生效顺序</div>`+foot(3,type,`· 已选：${ids.map(id=>T(id).name).join('、')}`);
 }
 
 function ruleBody(t,multi){
@@ -827,44 +943,47 @@ function ruleBody(t,multi){
 const secs = (t,multi) => `<div class="sec"><span class="si">1</span>优惠规则<small>${t.one}</small></div>${ruleBody(t,multi)}
   <div class="sec"><span class="si">2</span>商品范围<small>${t.grp==='all'?'全场活动：全部商品参加，可设置排除':'本规则对哪些商品生效'}</small></div>${scopeBlock(t)}`;
 function ruleCard(t,k,ids){
-  const n=ids.length;
+  const n=ids.length, off=ids[0]==='fp'?1:0;
   const rel = k===0 ? `<div class="note" style="margin-top:14px">第 1 条规则：按商品原价计算</div>` :
    `<div class="sec"><span class="si">3</span>和前面规则的关系</div><div class="field" style="margin-bottom:0"><label>叠加方式<em>*</em></label>
      <div class="opt ${mode(t.id)==='excl'?'on':''}" onclick="setMode('${t.id}','excl')"><span class="rd"></span><div><b>不叠加</b><small>已被前面规则打折的商品，不再参加本规则</small></div></div>
      <div class="opt ${mode(t.id)==='stack'?'on':''}" onclick="setMode('${t.id}','stack')"><span class="rd"></span><div><b>叠加</b><small>在前面规则的折后价上继续计算</small></div></div></div>`;
   return `<div class="card rule" ondragover="event.preventDefault()" ondrop="dropR(event,${k})">
     <div class="rh" draggable="true" ondragstart="dragS(event,${k})" title="拖动调整生效顺序"><span class="grip">⋮⋮</span><span class="ord">${k+1}</span><b>${t.name}</b><span class="tag">${lvL(t.layer)} · ${t.layer}</span>
-      <div class="row" style="margin-left:auto;gap:2px">${k>0?`<a class="btn ghost mini" href="#new/3/${swap(ids,k,k-1)}">↑ 上移</a>`:''}${k<n-1?`<a class="btn ghost mini" href="#new/3/${swap(ids,k,k+1)}">↓ 下移</a>`:''}<a class="btn ghost mini" title="移除这条规则" href="#new/3/${ids.filter(x=>x!==t.id).join(',')}">✕</a></div></div>
+      <div class="row" style="margin-left:auto;gap:2px">${k>off?`<a class="btn ghost mini" href="#new/4/${swap(ids,k,k-1)}">↑ 上移</a>`:''}${k<n-1?`<a class="btn ghost mini" href="#new/4/${swap(ids,k,k+1)}">↓ 下移</a>`:''}<a class="btn ghost mini" title="移除这条规则" href="#new/4/${(ids.length>1?ids.filter(x=>x!==t.id):ids).join(',')}">✕</a></div></div>
     ${secs(t,true)}${rel}</div>`;
 }
 function vStep3(type){
   role('cfg'); const ids=IDS(type);
+  if(ids.length===1&&ids[0]==='fp') return head('活动 / 新建活动','规则与商品范围','本活动只有一口价，没有其他促销规则')+stepper(4,type)+
+    `<div class="card"><div class="note info" style="margin-top:0">一口价已在第 2 步设置（${FP_VERS[FP_VERS.length-1].file} · 可下发 ${num(fpOk())} 款）。需要再加满件、满额、加码或全场活动时，回到第 3 步选择类型。</div>
+      <div class="row" style="margin-top:10px"><a class="btn" href="#new/2/fp">修改一口价</a><a class="btn" href="#new/3/fp">＋ 添加促销类型</a></div></div>`+foot(4,type);
   if(ids.length===1){
     const t=T(ids[0]);
-    return head('活动 / 新建活动',`规则与商品范围 · ${t.name}`,`按样例预填：「${t.copy}」；先排除商品，再设置优惠规则和它适用的商品`)+stepper(3,type)+
+    return head('活动 / 新建活动',`规则与商品范围 · ${t.name}`,`按样例预填：「${t.copy}」；先排除商品，再设置优惠规则和它适用的商品`)+stepper(4,type)+
     `<div class="split"><div>${exclCard()}<div class="card">${secs(t,false)}
       <div class="sec"><span class="si">3</span>叠加层级 <small>由促销类型自动决定，无需选择</small></div>
       <div class="field"><div class="layer-ro"><span class="tag k">${lvL(t.layer)} · ${t.layer}</span><span>${LAYERS.find(o=>o[0]===t.layer)[1]}</span></div>
         <div class="layer-path">计算顺序：${LAYERS.map(o=>`<span class="${o[0]===t.layer?'on':''}">${o[0]}</span>`).join('<span>→</span>')}</div>
       </div>
-      <a class="btn" style="margin-top:4px" href="#new/2/${type}">＋ 再加一条规则（选择更多类型）</a>
+      <a class="btn" style="margin-top:4px" href="#new/3/${type}">＋ 再加一条规则（选择更多类型）</a>
     </div></div>
     <div><div class="card"><h3>系统将生成 <small>下发 POS / 小票显示</small></h3>
       ${t.names.map(n=>`<div class="preview-name">${n}</div>`).join('')}
       <dl class="kv" style="margin-top:10px"><dt>描述</dt><dd class="mono">${t.desc}</dd><dt>折扣方式</dt><dd>${fixedItem(t.id)?'一口价（按清单逐款定价）':t.id==='spend'?'减金额（按金额分摊）':'百分比'}</dd><dt>叠加层级</dt><dd>${t.layer}</dd><dt>商品范围</dt><dd>${scLabel(t.id)} · ${num(scFinal(t.id))} 款</dd><dt>计算基准</dt><dd>current price，没有则吊牌价 · <a href="#cprice">当前价 ↗</a></dd></dl>
       <div class="note">名称按现有 DCN 命名规范自动生成（≤ 30 字符），财务查账口径不变，无需手写。</div></div>
-    </div></div>`+foot(3,type);
+    </div></div>`+foot(4,type);
   }
   const items=runCombo(ids), fin=sumCur(items), sug=suggest(ids), isSug=sug.join()===ids.join();
   const sugFin=isSug?0:sumCur(runCombo(sug)), warns=orderWarns(ids);
-  return head('活动 / 新建活动','规则与商品范围 · 组合促销',`每条规则分别设置优惠和适用商品；${ids.length} 条规则按 ①→${CIRC[ids.length-1]} 顺序生效，在右侧拖动顺序列表或点 ↑↓ 调整`)+stepper(3,type)+
-  `<div class="split wide"><div>${exclCard()}${ids.map((id,k)=>ruleCard(T(id),k,ids)).join('')}
-    <a class="btn" href="#new/2/${type}">＋ 添加规则（选择更多类型）</a></div>
+  return head('活动 / 新建活动','规则与商品范围 · 组合促销',`每条规则分别设置优惠和适用商品；${ids.length} 条规则按 ①→${CIRC[ids.length-1]} 顺序生效，在右侧拖动顺序列表或点 ↑↓ 调整`)+stepper(4,type)+
+  `<div class="split wide"><div>${exclCard()}${ids[0]==='fp'?`<div class="card fp-fixed" style="margin-bottom:16px"><div class="row"><span class="ord">1</span><b>一口价</b><span class="tag">第 1 层 · 一口价</span><span class="sm" style="color:var(--muted)">${FP_VERS[FP_VERS.length-1].file} · 可下发 ${num(fpOk())} 款 · ${FP.lock?'一口价商品不再参加其他规则':'后面“叠加”的规则继续计算'}</span><a class="btn ghost mini" style="margin-left:auto" href="#new/2/${type}">在第 2 步修改 ↗</a></div></div>`:''}${ids.map((id,k)=>id==='fp'?'':ruleCard(T(id),k,ids)).join('')}
+    <a class="btn" href="#new/3/${type}">＋ 添加规则（选择更多类型）</a></div>
   <div>
     <div class="card hl" style="margin-bottom:16px"><h3>生效顺序 <small>拖动这里的列表或点 ↑↓ 调整</small></h3>
-      <ol class="seq">${ids.map((id,k)=>`<li draggable="true" ondragstart="dragS(event,${k})" ondragover="event.preventDefault()" ondrop="dropR(event,${k})" title="拖动调整生效顺序"><span class="grip">⋮⋮</span><span class="ord">${k+1}</span><div><b>${T(id).name}</b><small>${scLabel(id)} · ${num(scFinal(id))} 款 · ${k===0?'按原价计算':mode(id)==='stack'?'叠加在前面规则之上':'不叠加，已打折商品跳过'}</small></div><div class="row" style="margin-left:auto;gap:0">${k>0?`<a class="btn ghost mini" href="#new/3/${swap(ids,k,k-1)}">↑</a>`:''}${k<ids.length-1?`<a class="btn ghost mini" href="#new/3/${swap(ids,k,k+1)}">↓</a>`:''}</div></li>`).join('')}</ol>
+      <ol class="seq">${ids.map((id,k)=>id==='fp'?`<li class="fixed" title="一口价固定最先计算"><span class="grip" style="opacity:.25">⋮⋮</span><span class="ord">1</span><div><b>一口价</b><small>第 2 步维护 · ${num(fpOk())} 款 · 固定最先计算</small></div></li>`:`<li draggable="true" ondragstart="dragS(event,${k})" ondragover="event.preventDefault()" ondrop="dropR(event,${k})" title="拖动调整生效顺序"><span class="grip">⋮⋮</span><span class="ord">${k+1}</span><div><b>${T(id).name}</b><small>${scLabel(id)} · ${num(scFinal(id))} 款 · ${k===0?'按原价计算':mode(id)==='stack'?'叠加在前面规则之上':'不叠加，已打折商品跳过'}</small></div><div class="row" style="margin-left:auto;gap:0">${k>(ids[0]==='fp'?1:0)?`<a class="btn ghost mini" href="#new/4/${swap(ids,k,k-1)}">↑</a>`:''}${k<ids.length-1?`<a class="btn ghost mini" href="#new/4/${swap(ids,k,k+1)}">↓</a>`:''}</div></li>`).join('')}</ol>
       ${warns.map(w=>`<div class="note warn">! ${w}</div>`).join('')}
-      ${isSug?'<div class="note ok">✓ 当前是建议顺序：一口价 → 基础活动 → 叠加加码 → 全场活动</div>':`<a class="btn" style="margin-top:10px" href="#new/3/${sug.join(',')}">恢复建议顺序</a>`}
+      ${isSug?'<div class="note ok">✓ 当前是建议顺序：一口价 → 基础活动 → 叠加加码 → 全场活动</div>':`<a class="btn" style="margin-top:10px" href="#new/4/${sug.join(',')}">恢复建议顺序</a>`}
     </div>
     <div class="card" style="margin-bottom:16px"><h3>顺序试算 <small>调整顺序后实时变化</small></h3>${comboTable(items,true)}
       ${isSug?'':`<div class="note">建议顺序应付 ${money(sugFin)}；当前顺序应付 <b>${money(fin)}</b>，${fin<sugFin?'多':'少'}优惠 ${money(Math.abs(sugFin-fin))}</div>`}
@@ -872,12 +991,12 @@ function vStep3(type){
     <div class="card"><h3>系统将生成 <small>下发 POS / 小票显示</small></h3>
       ${ids.map((id,k)=>T(id).names.map(nm=>`<div class="preview-name">${CIRC[k]} ${nm}</div>`).join('')).join('')}
       <div class="note">每条规则自动生成 POS 名称，生效顺序随活动一起下发到门店。</div></div>
-  </div></div>`+foot(3,type);
+  </div></div>`+foot(4,type);
 }
 
 function vStep4(type){
   role('cfg');
-  return head('活动 / 新建活动','门店与时段','先选门店组，再排除个别门店；不同门店组可设置不同生效时段')+stepper(4,type)+
+  return head('活动 / 新建活动','门店与时段','先选门店组，再排除个别门店；不同门店组可设置不同生效时段')+stepper(5,type)+
   `<div class="card" style="margin-bottom:16px">
     <div class="field"><label>参加门店组<em>*</em> <span style="font-weight:400;color:var(--muted)">一家门店可以同时属于多个组</span></label>
       ${CHANNELS.map(c=>`<div class="chrow"><span class="cl">${c.name}</span><div class="chips">${STORE_GRPS.filter(g=>g[2]===c.id).map(g=>`<span class="chip ${OPT.ch[c.id]?(g[3]?'on':''):'dis'}" data-n="${g[1]}" data-ch="${c.id}">${g[0]} <b>${g[1]}</b></span>`).join('')}${OPT.ch[c.id]?'':'<span style="font-size:12px;color:var(--muted)">第 1 步未选此渠道</span>'}</div></div>`).join('')}
@@ -903,7 +1022,7 @@ function vStep4(type){
         ${OPT.woSep?`<div class="row" id="woTime"><input class="inp" value="2027-07-02 20:00"><span>至</span><input class="inp" value="2027-07-07 12:00"><select class="inp" style="width:140px"><option>每天</option><option>周五–周日</option></select></div>
         <div class="note info">@Wo 7/2 20:00 提前开始、7/7 12:00 结束；门店 POS 仍按门店组时段。系统分别下发，互不影响。</div>`:''}</td></tr></table>`
     :'<div class="note" style="margin-top:0">第 1 步未勾选 @Wo 小程序门店，本活动只下发门店 POS。</div>'}
-  </div>`+foot(4,type);
+  </div>`+foot(5,type);
 }
 
 function calcTable(t){
@@ -922,7 +1041,7 @@ function vStep5(type){
   role('cfg'); const ids=IDS(type);
   if(ids.length>1) return vStep5Multi(type,ids);
   const t=T(ids[0]); const c=calcTable(t);
-  return head('活动 / 新建活动','预览与试算','确认配置，用样例购物车试算结账结果后提交审批')+stepper(5,type)+
+  return head('活动 / 新建活动','预览与试算','确认配置，用样例购物车试算结账结果后提交审批')+stepper(6,type)+
   `<div class="split"><div>${descCard(ids)}
     <div class="card" style="margin-bottom:16px"><h3>活动摘要</h3><dl class="kv"><dt>活动</dt><dd>WK27 · ${t.name}</dd><dt>业务文案</dt><dd>${t.copy}</dd><dt>促销类型</dt><dd>${t.name} · ${t.layer}</dd><dt>商品范围</dt><dd>${scLabel(t.id)} · 最终 ${num(scFinal(t.id))} 款</dd><dt>计算基准</dt><dd>current price，没有则吊牌价（${num(cpOk())} 款有 current price）</dd><dt>门店</dt><dd>257 家 · 3 个门店组 · 排除 X158</dd><dt>时段</dt><dd>LL 周五–周日；NON-LL 7/3–7/6；NSO 每日 18:00–22:00</dd><dt>折扣渠道</dt><dd>${chOn().map(c=>c.name).join('、')}</dd><dt>下发</dt><dd>门店 POS${OPT.wo?' + @Wo 小程序门店':''} · 审批通过后到点自动生效</dd>${OPT.wo?`<dt>@Wo 时段</dt><dd>${OPT.woSep?'单独设置：'+WO_SEP:'与门店 POS 一致'}</dd>`:''}<dt>排除商品</dt><dd>${exN()?`${num(exN())} 款（${[EXCL.fp?'一口价商品':'',EXCL.list?'排除清单':'',EXCL.grp?'FY27 联名限量':''].filter(Boolean).join('、')}），对所有规则生效`:'不排除'}</dd>${cpnKV()}</dl></div>
     <div class="card hl"><h3>试算 <small>样例购物车 · 可增删商品</small></h3>${c.html}
@@ -931,12 +1050,12 @@ function vStep5(type){
   <div><div class="card" style="margin-bottom:16px"><h3>小票预览</h3>${receipt(t)}</div>
     <div class="card"><h3>检查结果</h3>
       <div class="note ok" style="margin-top:0">✓ 必填项完整</div><div class="note ok">✓ 时段落在活动周期内</div>
-      ${t.id==='fp'?fpChecks():'<div class="note warn">! 与“WK27 鞋/配限时特惠”有 18 款商品重叠，同一商品取力度更大的基础活动</div>'}${cpnCheck()}</div></div></div>${resCard(ids)}`+foot(5,type);
+      ${t.id==='fp'?fpChecks():'<div class="note warn">! 与“WK27 鞋/配限时特惠”有 18 款商品重叠，同一商品取力度更大的基础活动</div>'}${cpnCheck(ids)}</div></div></div>${resCard(ids)}`+foot(6,type);
 }
 
 function vStep5Multi(type,ids){
   const items=runCombo(ids), list=items.reduce((a,i)=>a+i.p,0), fin=sumCur(items), warns=orderWarns(ids);
-  return head('活动 / 新建活动','预览与试算','确认配置，用样例购物车试算结账结果后提交审批')+stepper(5,type)+
+  return head('活动 / 新建活动','预览与试算','确认配置，用样例购物车试算结账结果后提交审批')+stepper(6,type)+
   `<div class="split"><div>${descCard(ids)}
     <div class="card" style="margin-bottom:16px"><h3>活动摘要</h3><dl class="kv"><dt>活动</dt><dd>WK29 周末组合促销</dd><dt>促销类型</dt><dd>组合 · ${ids.length} 条规则（按顺序生效）</dd><dt>计算基准</dt><dd>current price，没有则吊牌价（${num(cpOk())} 款有 current price）</dd>
       <dt>规则顺序与商品</dt><dd>${ids.map((id,k)=>`<div>${CIRC[k]} <b>${T(id).name}</b> · ${scLabel(id)} · ${num(scFinal(id))} 款 · ${k===0?'按原价':mode(id)==='stack'?'叠加':'不叠加'}</div>`).join('')}</dd><dt>门店</dt><dd>257 家 · 3 个门店组 · 排除 X158</dd><dt>时段</dt><dd>7/17–7/19；NSO 每日 18:00–22:00</dd><dt>折扣渠道</dt><dd>${chOn().map(c=>c.name).join('、')}</dd><dt>下发</dt><dd>门店 POS${OPT.wo?' + @Wo 小程序门店':''} · 审批通过后到点自动生效</dd>${OPT.wo?`<dt>@Wo 时段</dt><dd>${OPT.woSep?'单独设置：'+WO_SEP:'与门店 POS 一致'}</dd>`:''}<dt>排除商品</dt><dd>${exN()?`${num(exN())} 款（${[EXCL.fp?'一口价商品':'',EXCL.list?'排除清单':'',EXCL.grp?'FY27 联名限量':''].filter(Boolean).join('、')}），对所有规则生效`:'不排除'}</dd>${cpnKV()}</dl></div>
@@ -946,7 +1065,7 @@ function vStep5Multi(type,ids){
   <div><div class="card" style="margin-bottom:16px"><h3>小票预览</h3>${comboReceipt(items)}</div>
     <div class="card"><h3>检查结果</h3>
       <div class="note ok" style="margin-top:0">✓ 必填项完整</div><div class="note ok">✓ 每条规则都已设置商品范围</div>
-      ${warns.length?warns.map(w=>`<div class="note warn">! ${w}</div>`).join(''):'<div class="note ok">✓ 规则顺序符合建议：基础 → 加码 → 整单</div>'}${ids.includes('fp')?fpChecks():''}${cpnCheck()}</div></div></div>${resCard(ids)}`+foot(5,type);
+      ${warns.length?warns.map(w=>`<div class="note warn">! ${w}</div>`).join(''):'<div class="note ok">✓ 规则顺序符合建议：基础 → 加码 → 整单</div>'}${ids.includes('fp')?fpChecks():''}${cpnCheck(ids)}</div></div></div>${resCard(ids)}`+foot(6,type);
 }
 
 function vApprove(){
@@ -1098,7 +1217,7 @@ function vPGroup(i){
   <div><div class="card" style="margin-bottom:16px"><h3>被引用活动</h3>
     ${g.used.length?`<ul class="seq">${g.used.map(u=>`<li><div><b>${u[0]}</b></div><span class="tag ${ST_TAG[u[1]]}" style="margin-left:auto">${u[1]}</span></li>`).join('')}</ul>
       ${live?`<div class="note warn">! 修改本商品组会影响 ${live} 个已提交的活动；生效中 / 已排期活动需重新审批，审批前按旧商品执行</div>`:''}`:'<div class="note" style="margin-top:0">暂未被活动引用，可放心修改或删除</div>'}</div>
-    <div class="card"><h3>使用方式</h3><div class="note" style="margin-top:0">新建活动 → 第 3 步规则卡片 → <b>商品范围 → 选择商品组</b>；全场“整单满件折扣”的 <b>只计件不计折 → 选择商品组</b> 也可用。</div></div></div></div>`;
+    <div class="card"><h3>使用方式</h3><div class="note" style="margin-top:0">新建活动 → 第 4 步规则卡片 → <b>商品范围 → 选择商品组</b>；全场“整单满件折扣”的 <b>只计件不计折 → 选择商品组</b> 也可用。</div></div></div></div>`;
 }
 function vPGroupNew(){
   const f=PGNEW.file, est=PGNEW.how==='attr'?pgEst(PGNEW.attrs):f?f.ok:0;
@@ -1212,7 +1331,7 @@ let lastView='';
 function render(){
   const h=(location.hash||'#list').slice(1); const [page,s,type]=h.split('/');
   nav(page); const v=document.getElementById('view');
-  if(page==='new'){ const st=+s||1, ty=type||'qty'; v.innerHTML=[vStep1,vStep2,vStep3,vStep4,vStep5][Math.min(st,5)-1](ty); }
+  if(page==='new'){ const st=+s||1, ty=type||'qty'; v.innerHTML=[vStep1,vStepFP,vStep2,vStep3,vStep4,vStep5][Math.min(st,6)-1](ty); }
   else if(page==='approve') v.innerHTML=vApprove();
   else if(page==='track') v.innerHTML=vTrack();
   else if(page==='types') v.innerHTML=vTypes();
@@ -1220,6 +1339,7 @@ function render(){
   else if(page==='change') v.innerHTML=vChange();
   else if(page==='pgroups') v.innerHTML=vPGroups(s);
   else if(page==='sgroups') v.innerHTML=vSGroups(s);
+  else if(page==='coupons') v.innerHTML=vCoupons(s);
   else if(page==='cprice') v.innerHTML=vCPrice();
   else v.innerHTML=vList();
   storeCount();

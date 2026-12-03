@@ -136,6 +136,12 @@
   .it-up .sm{font-size:12px;color:var(--muted)}
   .it-up.empty{border-style:dashed;color:var(--accent);cursor:pointer;justify-content:space-between}
   .box{border:1px dashed #cfcfcf;border-radius:10px;padding:14px;background:#fcfcfc}
+  .fp-info{display:flex;flex-direction:column;gap:4px;border:1px dashed #cfcfcf;border-radius:10px;padding:12px;background:#fcfcfc}
+  .fp-info.on{border-style:solid;border-color:var(--ink);background:#fff}
+  .fp-info small{color:var(--muted);font-size:12px}.fp-info .btn{align-self:flex-start;margin-top:6px}
+  .seq li.fixed{background:#fafafa;cursor:default}
+  .fp-fixed .row{gap:10px}
+  .fp-fixed b,.fp-fixed .tag,.fp-fixed .btn{white-space:nowrap;flex-shrink:0}
   .box.drop.over{border-color:var(--accent);background:#f3f7ff}
   .excl{border-left:3px solid var(--amber)}
   .excl .how{grid-template-columns:repeat(3,1fr)}
@@ -149,6 +155,7 @@
   .cond.sm{padding:8px 10px;margin-top:6px}.cond.sm .cond-r{grid-template-columns:70px 1fr}
   .cpn{border:1px solid var(--line);border-radius:10px;padding:12px;background:#fcfcfc;margin-top:8px}
   .cpn .sm-l{font-size:12px;color:var(--muted);margin-bottom:4px}
+  .c-stores .chips{max-height:180px;overflow:auto}
   table.res td,table.res th{font-size:12px;white-space:nowrap}
   table.res td.hit{white-space:normal;min-width:150px}
   textarea.desc{min-height:110px;line-height:1.7}
@@ -372,8 +379,8 @@ const FP_RULES=[['err','Style code not found','Style code / style-color not foun
 const FP_VERS=[{v:1,file:'WK30_FixedPrice_List.csv',t:'10:12',by:'Sabrina Chen',n:312,add:null,rm:null,st:'Current'}];
 const fpOk = () => FP_VERS[FP_VERS.length-1].n;
 const fpHit = (n,combo) => FP_PRICE[n]==null?null:{f:FP_PRICE[n],name:'ML FP'+FP_PRICE[n],note:'Fixed price ¥'+FP_PRICE[n],lock:combo&&FP.lock};
-const fpChecks = () => `<div class="note ok">✓ Fixed price list: ready to push ${num(fpOk())} styles</div><div class="note warn">! ${FP_ERR} rows have issues and won’t be pushed (style code not found, not below base price, promotion conflict, duplicates, etc.); download issue rows in Step 3</div>
-  ${FP.lowOk?`<div class="note ok">✓ The ${FP_LOW} abnormally low-price row(s) reviewed and confirmed</div>`:`<div class="note warn" style="background:var(--red-soft);color:var(--red)">✕ The ${FP_LOW} abnormally low-price row(s) not confirmed; can’t submit for approval · <a href="#new/3/${location.hash.split('/')[2]||'fp'}" style="color:inherit;text-decoration:underline">Go to Step 3 to confirm</a></div>`}`;
+const fpChecks = () => `<div class="note ok">✓ Fixed price list: ready to push ${num(fpOk())} styles</div><div class="note warn">! ${FP_ERR} rows have issues and will not be pushed (unknown style, not below base price, conflicts, duplicates, etc.); download them in step 2</div>
+  ${FP.lowOk?`<div class="note ok">✓ The ${FP_LOW} abnormally low-price row(s) reviewed and confirmed</div>`:`<div class="note warn" style="background:var(--red-soft);color:var(--red)">✕ The ${FP_LOW} abnormally low-price row(s) not confirmed; can’t submit for approval · <a href="#new/2/${location.hash.split('/')[2]||'fp'}" style="color:inherit;text-decoration:underline">Confirm in step 2</a></div>`}`;
 function togLock(){ FP.lock=!FP.lock; render(); }
 function fpReup(){ const nv=nextVer(FP_VERS); FP_VERS.forEach(x=>x.st='Overwritten'); FP_VERS.push({...nv,t:'10:'+(30+FP_VERS.length*5),by:'Sabrina Chen',st:'Current'});
   toast(`Uploaded ${nv.file} to fully replace the old fixed price list: added ${nv.add} styles, removed ${nv.rm} styles; prices follow the new list`); render(); }
@@ -482,24 +489,116 @@ function pgUpResult(f){
     <div class="row" style="justify-content:space-between;margin-top:6px"><span class="hint" style="font-size:12px;color:var(--muted)">Showing ${show.length} / ${num(f.total)} rows; a SKU with size makes only that size eligible</span>${bad.length?'<a class="btn ghost mini" onclick="pgDlBad()">Download issue rows</a>':''}</div>`;
 }
 
-/* ---------- Coupon (existing DCN feature) ---------- */
-const CPN={on:false,type:'SINGLE',count:250,uses:3,codes:null,last:60014402700000};
-function setCpn(k,v){ CPN[k]=v; if(k==='type'||k==='count') CPN.codes=null; render(); }
-function genCpn(){ const n=Math.max(1,Math.min(99999,parseInt(CPN.count)||1)); CPN.count=n; CPN.codes={from:CPN.last+1,to:CPN.last+n,n}; CPN.last+=n; toast(`Generated ${num(n)} coupon codes:${CPN.codes.from} – ${CPN.codes.to}`); render(); }
-function dlCpn(){ const c=CPN.codes, rows=[['Coupon code','Coupon type','Uses per code','Promotion','Start','End']]; for(let i=c.from;i<=c.to;i++) rows.push([String(i),CPN.type,CPN.type==='SINGLE'?1:CPN.uses,'WK27 Weekend Apparel Buy More','2027-07-03 00:00','2027-07-06 23:59']); dlCsv(`WK27_Coupons_${c.n}.csv`,rows); }
-function cpnBlock(){
-  const o=(on,b,sm,v)=>`<div class="opt ${on?'on':''}" onclick="setCpn('on',${v})"><span class="rd"></span><div><b>${b}</b><small>${sm}</small></div></div>`, c=CPN.codes;
-  return `<div class="field cpn-f"><label>Coupon <span style="font-weight:400;color:var(--muted)">DCN existing feature: customers get this promotion only with a coupon code; often used for member rewards</span></label>
-    <div class="how" style="grid-template-columns:1fr 1fr">${o(!CPN.on,'No coupon needed','Applies automatically when conditions are met (default)',false)}${o(CPN.on,'Coupon required','Applies only after the code is scanned at checkout or the member picks the coupon in the mini program',true)}</div>
-    ${CPN.on?`<div class="cpn"><div style="display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px">
-      <div><div class="sm-l">Coupon type</div><select class="inp" onchange="setCpn('type',this.value)"><option value="SINGLE" ${CPN.type==='SINGLE'?'selected':''}>SINGLE · each code usable once</option><option value="MULTI" ${CPN.type==='MULTI'?'selected':''}>MULTI · each code usable multiple times</option></select></div>
-      <div><div class="sm-l">Quantity (codes)</div><input class="inp" id="cpnCnt" type="number" min="1" value="${CPN.count}" onchange="setCpn('count',this.value)"></div>
-      <div><div class="sm-l">Uses per code</div><input class="inp" type="number" min="2" value="${CPN.type==='SINGLE'?1:CPN.uses}" ${CPN.type==='SINGLE'?'disabled':''} onchange="setCpn('uses',this.value)"></div></div>
-      ${c?`<div class="upload" style="margin-top:10px"><div class="file">CPN</div><div style="flex:1"><b>Generated ${num(c.n)} coupon codes</b><div class="mono" style="font-size:12px;color:var(--muted)">${c.from} – ${c.to} (14-digit sequential)</div></div><a class="btn mini" onclick="dlCpn()">Download codes (CSV)</a><a class="btn mini" onclick="genCpn()">Regenerate</a></div>`
-        :`<a class="btn pri" style="margin-top:10px" onclick="genCpn()">Generate codes</a>`}
-      <div class="hint">Codes are 14 digits and sequential within a batch; a new range in the same region continues from where the last one ended, so codes never repeat. After generating, hand the codes to the PassPlay team to bind the member reward (Member Unlock); store POS runs this promotion only when it finds the code in the cart.</div></div>`:''}</div>`; }
-const cpnKV = () => `<dt>Coupon</dt><dd>${CPN.on?`Coupon required · ${CPN.type}${CPN.type==='MULTI'?` · up to ${CPN.uses} uses per code`:' · 1 use per code'} · ${CPN.codes?`${num(CPN.codes.n)} codes (<span class="mono">${CPN.codes.from} – ${CPN.codes.to}</span>)`:'<span style="color:var(--red)">codes not generated yet</span>'}`:'No coupon needed'}</dd>`;
-const cpnCheck = () => !CPN.on?'':CPN.codes?`<div class="note ok">✓ Generated ${num(CPN.codes.n)} coupon codes; remember to hand them to PassPlay to bind the member reward</div>`:'<div class="note warn">! Coupon required but no codes yet: go back to step 1 and generate them before submitting</div>';
+/* ---------- Coupons (created separately, referenced by activities) ---------- */
+const TODAY='2027-07-02';
+const CPN={on:false,sel:0,back:''}, CPN_SEQ={last:60014402700000};
+const CPNS=[
+  {name:'PassPlay Member Apparel Buy-More Coupon',type:'SINGLE',uses:1,n:250,from:60014402690001,how:'grp',grps:[0,1],chs:[],codes:[],start:'2027-07-01 00:00',end:'2027-07-31 23:59',pos:true,wo:true,used:86,note:'PassPlay member reward (Member Unlock)',by:'Sabrina Chen',t:'6/28 15:20',stop:false,acts:[['WK26 Member Apparel Buy More','Live']]},
+  {name:'NSO Member Birthday Coupon',type:'MULTI',uses:3,n:1000,from:60014402690251,how:'grp',grps:[4],chs:[],codes:[],start:'2027-07-01 00:00',end:'2027-09-30 23:59',pos:true,wo:true,used:312,note:'Issued in birthday month, 3 uses per code',by:'Jamie Li',t:'6/25 11:02',stop:false,acts:[]},
+  {name:'Shanghai West Nanjing Rd Opening Coupon',type:'SINGLE',uses:1,n:500,from:60014402691251,how:'store',grps:[],chs:[],codes:['M101'],start:'2027-07-10 00:00',end:'2027-07-20 23:59',pos:true,wo:false,used:0,note:'Handed out at the store opening',by:'Sabrina Chen',t:'7/1 09:40',stop:false,acts:[]},
+  {name:'TW NVS Member Thank-you Coupon',type:'SINGLE',uses:1,n:300,from:60014402691751,how:'all',grps:[],chs:['twnvs'],codes:[],start:'2027-07-01 00:00',end:'2027-08-31 23:59',pos:true,wo:false,used:41,note:'TW Issued in the member app',by:'TW Pricing',t:'6/30 16:10',stop:false,acts:[['TW Summer Member 20% off','Scheduled']]},
+  {name:'HK 618 Thank-you Coupon',type:'SINGLE',uses:1,n:300,from:60014402692051,how:'grp',grps:[5,6],chs:[],codes:[],start:'2027-06-10 00:00',end:'2027-06-20 23:59',pos:true,wo:false,used:244,note:'',by:'HK Pricing',t:'6/5 10:00',stop:false,acts:[['HK 618 Spend & Save','Ended']]},
+];
+const CNEW={name:'',type:'SINGLE',uses:3,n:250,how:'grp',grps:[0],chs:['nvs'],codes:['M101','M118'],start:'2027-07-03 00:00',end:'2027-07-06 23:59',pos:true,wo:true,note:'',err:''};
+const ALL_STORES = () => Object.entries(STORE_SAMPLE).flatMap(([ch,rs])=>rs.map(r=>({code:r[0],name:r[1],city:r[2],pos:r[3],ch})));
+const cTo = c => c.from+c.n-1;
+const cSt = c => c.stop?'Disabled':c.end.slice(0,10)<TODAY?'Expired':c.start.slice(0,10)>TODAY?'not-started':'Active';
+const C_TAG={'Active':'g','not-started':'b','Expired':'','Disabled':'r'};
+const cUsable = c => ['Active','not-started'].includes(cSt(c));
+const cChs = c => c.how==='all'?c.chs:c.how==='grp'?[...new Set(c.grps.map(g=>STORE_GRPS[g][2]))]:[...new Set(ALL_STORES().filter(x=>c.codes.includes(x.code)).map(x=>x.ch))];
+const cStoreN = c => c.how==='grp'?c.grps.reduce((a,g)=>a+STORE_GRPS[g][1],0):c.how==='store'?c.codes.length:null;
+const cStoreTxt = c => c.how==='all'?`${c.chs.map(chName).join(', ')} All stores`:c.how==='grp'?`Store groups: ${c.grps.map(g=>STORE_GRPS[g][0]).join(', ')} · ${num(cStoreN(c))} stores`
+  :`Specific ${c.codes.length} stores: ${ALL_STORES().filter(x=>c.codes.includes(x.code)).slice(0,3).map(x=>x.name).join(', ')}${c.codes.length>3?' etc.':''}`;
+const cUseTxt = c => c.type==='SINGLE'?'SINGLE · 1 use / code':`MULTI · ${c.uses} uses / code`;
+const cWhere = c => [c.pos&&'Scan at store POS',c.wo&&'@Wo mini program picks coupon'].filter(Boolean).join(', ');
+function dlCpnBatch(i){ const c=CPNS[i], rows=[['Coupon code','Coupon batch','Coupon type','Uses per code','Eligible stores','Start','End']]; for(let k=c.from;k<=cTo(c);k++) rows.push([String(k),c.name,c.type,c.type==='SINGLE'?1:c.uses,cStoreTxt(c),c.start,c.end]); dlCsv(`${c.name}_Coupons_${c.n}.csv`,rows); }
+function cSet(k,v){ CNEW[k]=v; CNEW.err=''; render(); }
+function cTog(k,v){ const a=CNEW[k]; CNEW[k]=a.includes(v)?a.filter(x=>x!==v):[...a,v]; CNEW.err=''; render(); }
+function cErr(){
+  const c=CNEW, n=parseInt(c.n);
+  if(!c.name.trim()) return 'Please enter a coupon name';
+  if(!(n>=1&&n<=99999)) return 'Quantity must be between 1 and 99,999 codes';
+  if(c.type==='MULTI'&&!(parseInt(c.uses)>=2)) return 'MULTI coupons need at least 2 uses per code';
+  if((c.how==='all'&&!c.chs.length)||(c.how==='grp'&&!c.grps.length)||(c.how==='store'&&!c.codes.length)) return 'Please choose at least one eligible store scope';
+  if(!(c.end>c.start)) return 'End time must be later than start time';
+  if(!c.pos&&!c.wo) return 'Please choose at least one redemption method';
+  return ''; }
+function cSave(){
+  const nm=document.getElementById('cName'); if(nm) CNEW.name=nm.value;
+  const e=cErr(); if(e){ CNEW.err=e; toast(e); render(); return; }
+  const n=parseInt(CNEW.n), c={...CNEW,n,uses:CNEW.type==='SINGLE'?1:parseInt(CNEW.uses),from:CPN_SEQ.last+1,used:0,by:'Sabrina Chen',t:'7/2 10:30',stop:false,acts:[],grps:[...CNEW.grps],chs:[...CNEW.chs],codes:[...CNEW.codes]};
+  delete c.err; CPN_SEQ.last+=n; CPNS.unshift(c); CPN.sel=0;
+  Object.assign(CNEW,{name:'',err:''}); toast(`Generated ${num(n)} coupon codes:${c.from} – ${cTo(c)}`); location.hash='#coupons/0'; }
+function cStop(i){ CPNS[i].stop=!CPNS[i].stop; toast(CPNS[i].stop?'Disabled: store POS and @Wo no longer accept these codes':'Re-enabled'); render(); }
+function cActs(i){ const c=CPNS[i]; return [...c.acts,...(CPN.on&&CPN.sel===i?[['Activity being created (draft)','Draft']]:[])]; }
+function cStoreField(){
+  const c=CNEW, o=(v,b,sm)=>`<div class="opt ${c.how===v?'on':''}" onclick="cSet('how','${v}')"><span class="rd"></span><div><b>${b}</b><small>${sm}</small></div></div>`;
+  const pick = c.how==='all'?`<div class="chips">${CHANNELS.map(x=>`<span class="chip ${c.chs.includes(x.id)?'on':''}" onclick="cTog('chs','${x.id}')">${x.name}</span>`).join('')}</div>`
+    : c.how==='grp'?`<div class="chips">${STORE_GRPS.map((g,k)=>`<span class="chip ${c.grps.includes(k)?'on':''}" onclick="cTog('grps',${k})">${g[0]} · ${g[1]} stores</span>`).join('')}</div>`
+    : `<div class="chips">${ALL_STORES().map(x=>`<span class="chip ${c.codes.includes(x.code)?'on':''}" onclick="cTog('codes','${x.code}')"><span class="mono">${x.code}</span> ${x.name}</span>`).join('')}</div><div class="row" style="gap:8px;margin-top:8px"><a class="btn mini" data-toast="Store list read: matched by store code; unmatched stores are listed">Upload store list</a><span class="hint" style="font-size:12px;color:var(--muted)">For many stores, upload a store code list (CSV / Excel)</span></div>`;
+  return `<div class="field c-stores"><label>Eligible stores<em>*</em> <span style="font-weight:400;color:var(--muted)">Only these stores give the discount when the coupon is scanned</span></label>
+    <div class="how" style="grid-template-columns:repeat(3,1fr)">${o('all','All stores in channels','Pick discount channels; every store in them can redeem')}${o('grp','Pick store groups','Group membership changes apply automatically')}${o('store','Specific stores','Tick stores or upload a store list')}</div><div style="margin-top:10px">${pick}</div></div>`; }
+function vCouponNew(){
+  const c=CNEW, prev={...c,n:parseInt(c.n)||0,uses:parseInt(c.uses)||0}, o=(k,v,b,sm)=>`<div class="opt ${c[k]===v?'on':''}" onclick="cSet('${k}','${v}')"><span class="rd"></span><div><b>${b}</b><small>${sm}</small></div></div>`;
+  const ck=(k,b,sm)=>`<div class="opt ${c[k]?'chk':''}" onclick="cSet('${k}',${!c[k]})"><span class="cb">${c[k]?'✓':''}</span><div><b>${b}</b><small>${sm}</small></div></div>`;
+  return head('Settings / Coupons','New coupon','Create a coupon batch on its own: eligible stores, quantity and validity; activities reference it in step 1',`<a class="btn" href="#coupons">Cancel</a><a class="btn pri" onclick="cSave()">Generate codes & save</a>`)+
+  `<div class="split"><div class="card c-form">
+    <div class="field"><label>Coupon name<em>*</em></label><input class="inp" id="cName" placeholder="e.g. PassPlay Member Apparel Buy-More Coupon" value="${c.name}" oninput="CNEW.name=this.value"></div>
+    <div class="field"><label>Coupon type<em>*</em></label><div class="how" style="grid-template-columns:1fr 1fr">${o('type','SINGLE','SINGLE','Each code can be used once')}${o('type','MULTI','MULTI','Each code can be used several times')}</div></div>
+    <div class="grid2"><div class="field"><label>Quantity (codes)<em>*</em></label><input class="inp" id="cCnt" type="number" min="1" max="99999" value="${c.n}" onchange="cSet('n',this.value)"><div class="hint">1 – 99,999 codes; 14-digit sequential</div></div>
+      <div class="field"><label>Uses per code</label><input class="inp" id="cUses" type="number" min="2" value="${c.type==='SINGLE'?1:c.uses}" ${c.type==='SINGLE'?'disabled':''} onchange="cSet('uses',this.value)"><div class="hint">SINGLE is always 1 use</div></div></div>
+    ${cStoreField()}
+    <div class="field"><label>Validity<em>*</em></label><div class="row"><input class="inp" id="cStart" value="${c.start}" onchange="cSet('start',this.value)"><span>to</span><input class="inp" id="cEnd" value="${c.end}" onchange="cSet('end',this.value)"></div><div class="hint">Coupon validity and activity period overlap: the discount applies only when both are valid</div></div>
+    <div class="field"><label>How to use<em>*</em></label>${ck('pos','Scan at store POS','Scan the code the customer shows at checkout')}${ck('wo','@Wo mini program picks coupon','Members pick the coupon at mini program checkout; mainland stores only')}</div>
+    <div class="field"><label>Purpose (optional)</label><input class="inp" value="${c.note}" placeholder="e.g. PassPlay member reward (Member Unlock)" oninput="CNEW.note=this.value"></div>
+    ${c.err?`<div class="note warn c-err">! ${c.err}</div>`:''}
+  </div>
+  <div class="card"><h3>Preview</h3><dl class="kv"><dt>Coupon type</dt><dd>${cUseTxt(prev)}</dd><dt>Quantity</dt><dd>${num(prev.n)} codes</dd><dt>Code range</dt><dd class="mono">${CPN_SEQ.last+1} – ${CPN_SEQ.last+Math.max(prev.n,1)}</dd><dt>Eligible stores</dt><dd class="c-prev-st">${(c.how==='all'&&!c.chs.length)||(c.how==='grp'&&!c.grps.length)||(c.how==='store'&&!c.codes.length)?'<span style="color:var(--red)">Not selected yet</span>':cStoreTxt(c)}</dd><dt>Validity</dt><dd>${c.start} – ${c.end}</dd><dt>How to use</dt><dd>${cWhere(c)||'—'}</dd></dl>
+    <div class="note">Codes are 14 digits and sequential within a batch; a new range continues from the previous batch, so nothing repeats. After saving, download the codes and hand them to the PassPlay team to bind member rewards.</div>
+    <div class="note info">A coupon carries no discount itself: the activity that references it decides the discount. One batch can be referenced by several activities.</div></div></div>`; }
+function vCoupon(i){
+  const c=CPNS[i], st=cSt(c), acts=cActs(i), stores=c.how==='store'?ALL_STORES().filter(x=>c.codes.includes(x.code)):[];
+  const storeBody = c.how==='grp'?`<table class="calc"><tr><th>Store groups</th><th>Discount channels</th><th>Stores</th><th></th></tr>${c.grps.map(g=>`<tr><td>${STORE_GRPS[g][0]}</td><td><span class="tag">${chName(STORE_GRPS[g][2])}</span></td><td>${STORE_GRPS[g][1]}</td><td><a class="btn ghost mini" href="#sgroups/${g}">View stores</a></td></tr>`).join('')}</table>`
+    : c.how==='store'?`<table class="calc"><tr><th>Store Code</th><th>Stores</th><th>City</th><th>Channel</th></tr>${stores.map(x=>`<tr><td class="mono">${x.code}</td><td>${x.name}</td><td>${x.city}</td><td><span class="tag">${chName(x.ch)}</span></td></tr>`).join('')}</table>`
+    : `<div class="row" style="gap:6px">${c.chs.map(k=>`<span class="tag k">${chName(k)} All stores</span>`).join('')}</div><div class="note">New stores in these channels can redeem automatically.</div>`;
+  return head('Settings / Coupons',c.name,`${cUseTxt(c)} · ${num(c.n)} codes · ${c.start.slice(0,10)} – ${c.end.slice(0,10)}`,`${CPN.back?`<a class="btn" href="${CPN.back}" onclick="CPN.back=''">Back to new activity</a>`:''}<a class="btn" href="#coupons">Back to list</a><a class="btn" onclick="cStop(${i})">${c.stop?'Re-enable':'Disable'}</a><a class="btn pri" onclick="dlCpnBatch(${i})">Download codes (CSV)</a>`)+
+  `<div class="split"><div>
+    <div class="card" style="margin-bottom:16px"><h3>Coupon code</h3><div class="upload"><div class="file">CPN</div><div style="flex:1"><b>${num(c.n)} coupon codes</b><div class="mono c-range" style="font-size:12px;color:var(--muted)">${c.from} – ${cTo(c)} (14-digit sequential)</div></div><span class="tag ${C_TAG[st]}">${st}</span></div>
+      <dl class="kv" style="margin-top:12px"><dt>Coupon type</dt><dd>${cUseTxt(c)}</dd><dt>Validity</dt><dd>${c.start} – ${c.end}</dd><dt>How to use</dt><dd>${cWhere(c)}</dd><dt>Purpose</dt><dd>${c.note||'—'}</dd><dt>Created</dt><dd>${c.by} · ${c.t}</dd></dl></div>
+    <div class="card"><h3>Eligible stores <small>${cStoreTxt(c)}</small></h3>${storeBody}</div>
+  </div>
+  <div><div class="card" style="margin-bottom:16px"><h3>Redemptions</h3><div class="stat"><span class="v">${num(c.used)}</span><span class="l">Redeemed · total uses allowed ${num(c.n*c.uses)}</span></div><div class="bar" style="margin-top:10px;height:6px;background:var(--line);border-radius:3px"><div style="width:${Math.min(100,c.used/(c.n*c.uses)*100).toFixed(1)}%;height:100%;background:var(--accent);border-radius:3px"></div></div></div>
+    <div class="card"><h3>Used by</h3>${acts.length?`<ul class="seq">${acts.map(u=>`<li><div><b>${u[0]}</b></div><span class="tag ${ST_TAG[u[1]]||''}" style="margin-left:auto">${u[1]}</span></li>`).join('')}</ul>`:'<div class="note" style="margin-top:0">Not referenced by any activity yet</div>'}
+      <div class="note">New activity → step 1 → <b>Coupon → pick coupon batch</b>. Stores that give the discount = activity stores ∩ coupon stores.</div></div></div></div>`; }
+function vCoupons(sub){
+  role('cfg');
+  if(sub==='new') return vCouponNew();
+  if(sub!==undefined && CPNS[+sub]) return vCoupon(+sub);
+  return head('Settings / Coupons','Coupons','Create coupon batches on their own with eligible stores, quantity and validity; activities reference them under Coupon in step 1',`<a class="btn pri" href="#coupons/new">+ New coupon</a>`)+
+  `<div class="card" style="padding:0 0 4px"><table class="c-list"><tr><th style="padding-left:18px">Coupon batch</th><th>Type</th><th>Quantity</th><th>Redeemed</th><th>Eligible stores</th><th>Validity</th><th>Status</th><th>Used by</th><th></th></tr>
+  ${CPNS.map((c,i)=>`<tr data-c="${i}"><td style="padding-left:18px"><a href="#coupons/${i}" style="color:inherit;text-decoration:none"><div class="nm">${c.name}</div></a><div class="sm mono">${c.from} – ${cTo(c)}</div></td><td><span class="tag">${c.type}</span>${c.type==='MULTI'?`<div class="sm">${c.uses} uses / code</div>`:''}</td><td>${num(c.n)}</td><td>${num(c.used)}</td><td style="max-width:220px">${cStoreTxt(c)}</td><td><div>${c.start.slice(0,10)}</div><div class="sm">to ${c.end.slice(0,10)}</div></td><td><span class="tag ${C_TAG[cSt(c)]}">${cSt(c)}</span></td>
+    <td>${cActs(i).length?cActs(i).map(u=>`<span class="tag ${ST_TAG[u[1]]||''}" style="margin:2px 4px 2px 0">${u[0]}</span>`).join(''):'<span class="sm">Not used</span>'}</td><td><a class="btn ghost mini" href="#coupons/${i}">View</a></td></tr>`).join('')}</table></div>
+  <div class="note">Coupons are created and managed here, not tied to one activity; the same batch can be referenced by several activities. Expired or disabled coupons cannot be picked by new activities.</div>`;
+}
+/* Activity step 1: only pick an existing coupon batch */
+const actPer = ids => ids.length>1?['2027-07-17','2027-07-19']:['2027-07-03','2027-07-06'];
+const cpnSel = () => CPN.on && CPNS[CPN.sel] && cUsable(CPNS[CPN.sel]) ? CPNS[CPN.sel] : null;
+function cpnWarns(ids){ const c=cpnSel(); if(!c) return []; const [a,b]=actPer(ids), w=[], off=cChs(c).filter(k=>!OPT.ch[k]);
+  if(off.length===cChs(c).length) w.push(`All eligible stores of this coupon are in ${off.map(chName).join(', ')}, which this activity does not include: scanning the coupon gives no discount`);
+  else if(off.length) w.push(`Some eligible stores of this coupon are in ${off.map(chName).join(', ')}, which this activity does not include: no discount at those stores`);
+  if(c.start.slice(0,10)>a||c.end.slice(0,10)<b) w.push(`Coupon validity (${c.start.slice(5,10)} – ${c.end.slice(5,10)}) does not fully cover the activity period (${a.slice(5)} – ${b.slice(5)}): no discount when scanned outside the coupon validity`);
+  return w; }
+function cpnBlock(ids){
+  const o=(on,b,sm,v)=>`<div class="opt ${on?'on':''}" onclick="CPN.on=${v};render()"><span class="rd"></span><div><b>${b}</b><small>${sm}</small></div></div>`, c=cpnSel();
+  const opts=CPNS.map((x,i)=>[x,i]).filter(([x])=>cUsable(x));
+  return `<div class="field cpn-f"><label>Coupon <span style="font-weight:400;color:var(--muted)">Customers get this activity only with a coupon code; coupons are created in Settings → Coupons</span></label>
+    <div class="how" style="grid-template-columns:1fr 1fr">${o(!CPN.on,'No coupon needed','Applies automatically when conditions are met (default)',false)}${o(CPN.on,'Coupon required','Pick an existing coupon batch; discount applies after scanning or picking it in the mini program',true)}</div>
+    ${CPN.on?`<div class="cpn"><div class="row" style="gap:8px"><div style="flex:1"><div class="sm-l">Pick coupon batch</div><select class="inp" id="cpnSel" onchange="CPN.sel=+this.value;render()">${cpnSel()?'':'<option value="-1" selected>Please select</option>'}${opts.map(([x,i])=>`<option value="${i}" ${CPN.sel===i?'selected':''}>${x.name} · ${x.type} · ${num(x.n)} codes</option>`).join('')}</select></div><a class="btn mini" style="align-self:flex-end" href="#coupons/new" onclick="CPN.back=location.hash">+ New coupon</a></div>
+      ${c?`<dl class="kv" style="margin-top:10px"><dt>Coupon type</dt><dd>${cUseTxt(c)}</dd><dt>Quantity</dt><dd>${num(c.n)} codes · <span class="mono">${c.from} – ${cTo(c)}</span></dd><dt>Eligible stores</dt><dd>${cStoreTxt(c)}</dd><dt>Validity</dt><dd>${c.start} – ${c.end}</dd></dl>${cpnWarns(ids).map(w=>`<div class="note warn">! ${w}</div>`).join('')}`
+        :'<div class="note warn">! No coupon batch selected yet</div>'}
+      <div class="hint">Stores that give the discount = this activity stores ∩ coupon stores; codes, quantity and eligible stores are changed in Coupons, not in the activity.</div></div>`:''}</div>`; }
+const cpnKV = () => { const c=cpnSel(); return `<dt>Coupon</dt><dd>${CPN.on?c?`Coupon required · “${c.name}” · ${cUseTxt(c)} · ${num(c.n)} codes · ${cStoreTxt(c)}`:'<span style="color:var(--red)">Coupon required, but no coupon batch selected</span>':'No coupon needed'}</dd>`; };
+const cpnCheck = ids => { if(!CPN.on) return ''; const c=cpnSel(); return c?`<div class="note ok">✓ Linked coupon batch “${c.name}” (${num(c.n)} codes)</div>${cpnWarns(ids).map(w=>`<div class="note warn">! ${w}</div>`).join('')}`:'<div class="note warn">! Coupon required but no batch selected: pick one in step 1, or create it in Coupons first</div>'; };
 
 /* ---------- Step 5: lowest final price ---------- */
 const RES_SKUS=[
@@ -565,7 +664,7 @@ function genDesc(ids){
   const ex=[EXCL.fp&&!(ids.length===1&&ids[0]==='fp')?'Fixed Price Items':'',EXCL.list?'exclusion list (36 items)':'',EXCL.grp?'FY27 Collab Limited':''].filter(Boolean);
   return [`${nm} | ${chOn().map(c=>c.name).join(' / ')} · ${per}: ${ids.map((id,k)=>`${multi?CIRC[k]:''}${T(id).name}: ${ruleTxt(id,multi)}${k>0&&id!=='boost'&&mode(id)==='stack'?' (stacked on the previous discounted price)':''}`).join('; ')}`,
     ex.length?`Not eligible: ${ex.join(', ')}`:'',
-    CPN.on?`Coupon required (${CPN.type}, ${CPN.type==='MULTI'?`each code usable ${CPN.uses} times, `:''}Total ${num(CPN.codes?CPN.codes.n:CPN.count)} codes)`:'',
+    cpnSel()?`Coupon “${cpnSel().name}” required (${cUseTxt(cpnSel())},  ${num(cpnSel().n)} codes; coupon stores: ${cStoreTxt(cpnSel())})`:'',
     OPT.wo&&woOn()?'Live on store POS and @Wo mini-program stores':'Live on store POS'].filter(Boolean).join('. ')+'. '; }
 function descCard(ids){
   return `<div class="card" style="margin-bottom:16px"><h3>Promotion description <small>Auto-generated from your choices; editable</small></h3>
@@ -664,7 +763,7 @@ function scopeBlock(t){
 }
 
 /* ---------------- Multi-rule activities ---------------- */
-const IDS = ty => { const a=[...new Set((ty||'').split(','))].filter(id=>TYPES.some(t=>t.id===id)); return a.length?a:['qty']; };
+const IDS = ty => { const a=[...new Set((ty||'').split(','))].filter(id=>TYPES.some(t=>t.id===id)); return a.length?(a.includes('fp')?['fp',...a.filter(x=>x!=='fp')]:a):['qty']; };
 const RANK = Object.fromEntries(LAYERS.map((l,i)=>[l[0],i]));
 const CIRC = '①②③④⑤';
 const MODE = {};
@@ -691,7 +790,6 @@ function runCombo(ids){
 const sumCur = items => items.reduce((a,i)=>a+i.cur,0);
 function orderWarns(ids){
   const w=[], boost=ids.indexOf('boost');
-  if(ids.indexOf('fp')>0) w.push('Fixed price is not first: earlier rules discount first, so the fixed price may not apply, or fixed-price styles get discounted by other rules');
   if(ids.some((id,k)=>T(id).layer==='Store-wide promotions'&&ids.slice(k+1).some(x=>T(x).layer!=='Store-wide promotions'))) w.push('Store-wide promotion is not last: later product rules will calculate on the order-discounted price, or skip products that are already discounted');
   if(boost>-1 && ids.slice(boost+1).some(id=>T(id).layer==='Base promotions')) w.push('Booster rule is before base rules: footwear gets 10% off first, so later don’t-stack base rules will skip these items');
   return w;
@@ -713,15 +811,16 @@ let dragK=null;
 function dragS(e,k){ dragK=k; e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain',String(k)); }
 function dropR(e,k){
   e.preventDefault(); const ids=IDS(location.hash.split('/')[2]);
+  if(ids[0]==='fp'){ if(dragK===0) return; k=Math.max(k,1); }
   if(dragK===null||dragK===k) return;
-  const [m]=ids.splice(dragK,1); ids.splice(k,0,m); dragK=null; location.hash='#new/3/'+ids.join(',');
+  const [m]=ids.splice(dragK,1); ids.splice(k,0,m); dragK=null; location.hash='#new/4/'+ids.join(',');
 }
 function setMode(id,m){ MODE[id]=m; render(); }
 
 /* ---------------- Layout helpers ---------------- */
 const NAV = [
   ['grp','Promotion'],['list','▤','Promotion list'],['new/1/qty','+','New promotion'],['approve','✓','Approval center'],['track','⇢','Sync tracking'],
-  ['grp','Settings'],['types','◇','Promotion type library'],['channels','⇄','Discount channels'],['pgroups','▦','Product groups'],['sgroups','⌂','Store groups'],['cprice','¥','Current Price'],
+  ['grp','Settings'],['types','◇','Promotion type library'],['channels','⇄','Discount channels'],['pgroups','▦','Product groups'],['sgroups','⌂','Store groups'],['coupons','▣','Coupons'],['cprice','¥','Current Price'],
 ];
 function nav(cur){
   document.getElementById('nav').innerHTML = NAV.map(n=> n[0]==='grp' ? `<div class="grp">${n[1]}</div>` :
@@ -731,16 +830,16 @@ function role(r){
   const m={cfg:['Planner · Pricing & Promo','SC'],apv:['Approver · Pricing & Promo Lead','JL'],ops:['Retail Tech Ops / Store Ops','RT']}[r];
   document.getElementById('roleTxt').textContent=m[0]; document.getElementById('av').textContent=m[1];
 }
-const STEPS=['Basic info','Promotion type','Rules & product scope','Stores & schedule','Preview & simulation'];
+const STEPS=['Basic info','Fixed price (optional)','Promotion type','Rules & product scope','Stores & schedule','Preview & simulation'];
 function stepper(s,type){
   return `<div class="stepper">${STEPS.map((n,i)=>`<a class="st ${i+1<s?'done':''} ${i+1===s?'cur':''}" href="#new/${i+1}/${type}"><span class="n">${i+1<s?'✓':i+1}</span>${n}${i<STEPS.length-1?'<span class="bar"></span>':''}</a>`).join('')}</div>`;
 }
 function foot(s,type,extra=''){
   const prev = s>1?`<a class="btn" href="#new/${s-1}/${type}">Back</a>`:`<a class="btn ghost" href="#list">Cancel</a>`;
-  const lowBlock = s===STEPS.length && IDS(type).includes('fp') && !FP.lowOk, cpnBlk = s===STEPS.length && CPN.on && !CPN.codes;
+  const lowBlock = s===STEPS.length && IDS(type).includes('fp') && !FP.lowOk, cpnBlk = s===STEPS.length && CPN.on && !cpnSel();
   const next = s<STEPS.length?`<a class="btn pri" href="#new/${s+1}/${type}">Next: ${STEPS[s]}</a>`
-    : lowBlock?`<a class="btn acc dis" data-toast="Fixed Price list has ${FP_LOW} rows with abnormally low prices; go back to Step 3, review and tick to confirm before submitting">Submit for approval</a>`
-    : cpnBlk?`<a class="btn acc dis" data-toast="This promotion needs a coupon but no codes are generated yet: go back to step 1 and click “Generate codes”">Submit for approval</a>`
+    : lowBlock?`<a class="btn acc dis" data-toast="Fixed Price list has ${FP_LOW} rows have unusually low prices; go back to step 2, check and confirm before submitting">Submit for approval</a>`
+    : cpnBlk?`<a class="btn acc dis" data-toast="This activity needs a coupon but no batch is selected: go back to step 1 and pick one">Submit for approval</a>`
     : `<a class="btn acc" href="#approve" onclick="toast('Submitted for approval; approver J. Li notified')">Submit for approval</a>`;
   return `<div class="foot"><span class="sm">Draft auto-saved · 10:01 ${extra}</span><div class="row"><a class="btn ghost">Save draft</a>${prev}${next}</div></div>`;
 }
@@ -771,7 +870,7 @@ function vList(){
     <table><tr><th style="padding-left:18px">Promotion</th><th>Promotion type</th><th>Stores</th><th>Promotion period</th><th>Status</th><th>Sync status</th><th>Actions</th></tr>
     ${rows.map((r,i)=>`<tr><td style="padding-left:18px"><div class="nm">${r[0]}</div><div class="sm">ID RP-2027-0${(i+41)} · Created by Sabrina Chen</div></td><td>${r[1]}</td><td>${r[3]}</td><td>${r[4]}</td>
       <td><span class="tag ${r[6]}"><span class="dot"></span>${r[5]}</span></td><td>${r[8]?`<span class="tag ${r[8]}">${r[7]}</span>`:r[7]}</td>
-      <td><a class="btn ghost" style="padding:4px 8px" href="#${i===0?'track':i===4?'approve':i===5?'new/3/'+r[2]:'new/5/'+r[2]}">${i===0?'Track':i===4?'Approval':i===5?'Edit':'View'}</a>${i===0?'<a class="btn ghost" style="padding:4px 8px" href="#change">Edit list</a>':''}<a class="btn ghost" style="padding:4px 8px" href="#new/1/${r[2]}" onclick="toast('Copied as draft; please update the period and list')">Copy</a></td></tr>`).join('')}
+      <td><a class="btn ghost" style="padding:4px 8px" href="#${i===0?'track':i===4?'approve':i===5?'new/4/'+r[2]:'new/6/'+r[2]}">${i===0?'Track':i===4?'Approval':i===5?'Edit':'View'}</a>${i===0?'<a class="btn ghost" style="padding:4px 8px" href="#change">Edit list</a>':''}<a class="btn ghost" style="padding:4px 8px" href="#new/1/${r[2]}" onclick="toast('Copied as draft; please update the period and list')">Copy</a></td></tr>`).join('')}
     </table></div>`;
 }
 
@@ -779,7 +878,7 @@ function vStep1(type){
   role('cfg'); const ids=IDS(type), multi=ids.length>1;
   const nm=multi?'WK29 Weekend Combo Promotion':'WK27 Weekend Apparel Buy More';
   const cp=multi?'NVS stores 7/17–7/19: '+ids.map(id=>T(id).cb.copy||T(id).copy).join('; ')+'. ':'NVS stores 7/3–7/6: Apparel 2 pcs 30% off, 3+ pcs 40% off; LL stores Fri–Sun only; X158 Tianjin store excluded.';
-  return head('Promotions / New promotion','New store promotion','Configure in 5 steps; goes to approval after submission')+stepper(1,type)+
+  return head('Promotions / New promotion','New store promotion','Configure in 6 steps (fixed price can be skipped), then submit for approval')+stepper(1,type)+
   `<div class="split"><div class="card">
     <div class="field"><label>Promotion name<em>*</em></label><input class="inp" value="${nm}"><div class="hint">Business-readable name for the list and approval; the POS promotion name is auto-generated per naming rules</div></div>
     <div class="field"><label>Business copy (optional)</label><textarea class="inp">${cp}</textarea><div class="hint">Paste the original business email so the approver can cross-check</div></div>
@@ -792,23 +891,40 @@ function vStep1(type){
       <div class="opt chk"><span class="cb">✓</span><div><b>Store POS (NPOS)</b><small>Pushed automatically once approved and the effective time arrives</small></div></div>
       <div class="opt ${OPT.wo?'chk':''} ${woOn()?'':'dis'}" onclick="${woOn()?"tog('wo')":"toast('HK / MC / TW have no @Wo mini-program stores; select Mainland NSO or Mainland NVS first')"}"><span class="cb">${OPT.wo?'✓':''}</span><div><b>@Wo mini-program stores</b><small>${woOn()?`Sync ${woScope()} cloud stores; `:'HK / MC / TW have no @Wo; available after selecting Mainland NSO / NVS; '}replaces Finance download + BZ per-store setup; effective time can be set separately in Step 4${woOn()&&nonMl()?' (HK / MC / TW stores are not synced)':''}</small></div></div>
     </div>
-    ${cpnBlock()}
+    ${cpnBlock(ids)}
   </div>
   <div class="card"><h3>Tips</h3><ul style="padding-left:18px;font-size:13px;color:var(--sub);line-height:1.9">
-    <li>One promotion can contain multiple rules (multi-select types in Step 2), e.g. Item Discount + Buy More Save More + Footwear Booster; adjust the calculation order in Step 3.</li><li>From past promotions you can <b>Copy</b>, changing only dates and product lists.</li><li>In-promotion <b>Fixed Price</b>: in Step 2 choose the Fixed Price type and upload style codes and prices; long-term markdowns (MD) stay in the Pricing module.</li></ul>
+    <li>One activity can hold several rules (multi-select types in step 3), e.g. Item Discount + Buy More + footwear booster; set the order in step 4.</li><li>From past promotions you can <b>Copy</b>, changing only dates and product lists.</li><li>In-promotion <b>Fixed Price</b>: maintained on its own in step 2 by uploading styles and prices; skip it if there is none. Long-term markdowns (MD) stay in the pricing tool.</li></ul>
     <div class="note info">Creator and approver cannot be the same person (four-eyes principle).</div></div></div>`+foot(1,type);
 }
 
+function setFp(on,type){ const rest=IDS(type).filter(x=>x!=='fp'); location.hash='#new/2/'+(on?['fp',...rest]:rest.length?rest:['qty']).join(','); }
+function vStepFP(type){
+  role('cfg'); const ids=IDS(type), on=ids.includes('fp'), t=T('fp');
+  const o=(v,b,sm)=>`<div class="opt ${on===v?'on':''}" onclick="setFp(${v},'${type}')"><span class="rd"></span><div><b>${b}</b><small>${sm}</small></div></div>`;
+  return head('Promotions / New promotion','Fixed price (optional)','Sell selected styles at a fixed price, maintained in this step only; skip it if this activity has no fixed price')+stepper(2,type)+
+  `<div class="split"><div class="card fp-step">
+    <div class="field"><label>Does this activity have a fixed price</label><div class="how" style="grid-template-columns:1fr 1fr">${o(false,'No fixed price','Skip this step and go to promotion types')}${o(true,'Set fixed price','Upload a style + fixed price list, checked row by row')}</div></div>
+    ${on?fpBlock():'<div class="note" style="margin-top:0">No fixed price in this activity. Come back to this step any time to turn it on; existing fixed-price products can still be auto-excluded in step 4 under Exclude products first.</div>'}
+  </div>
+  <div>${on?`<div class="card"><h3>System Will Generate <small>Pushed to POS / shown on receipt</small></h3>${t.names.map(n=>`<div class="preview-name">${n}</div>`).join('')}
+    <dl class="kv" style="margin-top:10px"><dt>Stacking Layer</dt><dd>Layer 1 · Fixed price (calculated first)</dd><dt>Included products</dt><dd>Fixed Price list · ${num(fpOk())} styles</dd><dt>Other rules</dt><dd>${FP.lock?'Fixed-price items don’t join other rules in this promotion':'Later rules set to stack continue on top of the fixed price'}</dd><dt>Base Price</dt><dd>Checked against current price, otherwise MSRP</dd></dl>
+    <div class="note">Fixed price always comes before every other rule; step 4 only shows it, no need to set it again.</div></div>`
+   :`<div class="card"><h3>When to use fixed price</h3><ul style="padding-left:18px;font-size:13px;color:var(--sub);line-height:1.9"><li>Sell selected styles at a fixed price during the promotion, e.g. Pegasus 41 running shoes at ¥699</li><li>Works together with Buy More, Spend & Save, boosters and order-level promotions; fixed price is calculated first</li><li>Long-term markdowns (MD) stay in the pricing tool, not here</li></ul></div>`}</div></div>`+foot(2,type);
+}
 function vStep2(type){
   role('cfg'); const ids=IDS(type);
-  const toggle=id=>ids.includes(id)?(ids.length>1?ids.filter(x=>x!==id):ids):[...ids,id];
-  const card=t=>{ const k=ids.indexOf(t.id); return `<a class="tcard ${k>-1?'on':''}" href="#new/2/${toggle(t.id).join(',')}"><span class="ph2">${k>-1?`<span class="tag k">Rule ${k+1} </span> `:''}${phaseTag(t.phase)}</span><div class="ic">${k>-1?'✓':t.ic}</div><h4>${t.name}</h4><div class="en">${t.en}</div><p>${t.one}</p><div class="ex">${t.copy}</div></a>`; };
-  return head('Promotions / New promotion','Choose Promotion Type','Choose by 4 stacking layers: Fixed Price → Base promotions → Booster → Store-wide promotions; you can combine types across layers, and step 3 calculates in layer order (adjustable)')+stepper(2,type)+
+  const fpOn=ids.includes('fp'), rest=ids.filter(x=>x!=='fp');
+  const toggle=id=>ids.includes(id)?(rest.length>1||fpOn?ids.filter(x=>x!==id):ids):[...ids,id];
+  const card=t=>{ const k=ids.indexOf(t.id); return `<a class="tcard ${k>-1?'on':''}" href="#new/3/${toggle(t.id).join(',')}"><span class="ph2">${k>-1?`<span class="tag k">Rule ${k+1} </span> `:''}${phaseTag(t.phase)}</span><div class="ic">${k>-1?'✓':t.ic}</div><h4>${t.name}</h4><div class="en">${t.en}</div><p>${t.one}</p><div class="ex">${t.copy}</div></a>`; };
+  return head('Promotions / New promotion','Choose Promotion Type','Choose by stacking layer: base → booster → order-level (fixed price is maintained in step 2); multi-select across layers, step 4 calculates in layer order and can be adjusted')+stepper(3,type)+
   `<div class="picked"><span class="lbl">Selected ${ids.length} types:</span>${ids.map((id,k)=>`<span class="tag k">${CIRC[k]} ${T(id).name}<span style="opacity:.6;margin-left:4px">${lvL(T(id).layer)}</span></span>`).join('<span class="ar">→</span>')}<span class="lbl" style="margin-left:auto">Click a card again to deselect</span></div>
   <div class="tlayers">${LAYERS.map(([l,desc],i)=>{ const ts=TYPES.filter(t=>t.layer===l), n=ts.filter(t=>ids.includes(t.id)).length;
+    if(i===0) return `<div class="tgroup l1"><div class="tg-h"><span class="tg-ic">1</span><b>${LV[0]} · ${l}</b><span class="tag ${fpOn?'o':''}" style="margin-left:auto">${fpOn?'Set':'Not set'}</span></div><div class="tg-d" style="margin:-6px 0 12px">Maintained in step 2, calculated first</div>
+      <div class="fp-info ${fpOn?'on':''}"><b>${fpOn?'✓ Fixed price set':'No fixed price (optional)'}</b><small>${fpOn?`${FP_VERS[FP_VERS.length-1].file} · ready to push ${num(fpOk())} styles`:'Set it only when selected styles sell at a fixed price'}</small><a class="btn mini" href="#new/2/${ids.join(',')}">${fpOn?'Edit fixed price':'Set up'}</a></div></div>`;
     return `<div class="tgroup l${i+1}${i===3?' all':''}"><div class="tg-h"><span class="tg-ic">${i+1}</span><b>${LV[i]} · ${l}</b><span class="tag ${n?'o':''}" style="margin-left:auto">Selected ${n} / ${ts.length}</span></div><div class="tg-d" style="margin:-6px 0 12px">${desc}</div>
       <div class="types">${ts.map(card).join('')}</div></div>`; }).join('')}</div>
-  <div class="note" style="margin-top:4px">Common options (all types): exclude products / count-only · exclude stores / time windows per store group · weekend Booster / daily time window · calculation order for multiple rules</div>`+foot(2,type,`· Selected: ${ids.map(id=>T(id).name).join(', ')}`);
+  <div class="note" style="margin-top:4px">Common options (all types): exclude products / count-only · exclude stores / time windows per store group · weekend Booster / daily time window · calculation order for multiple rules</div>`+foot(3,type,`· Selected: ${ids.map(id=>T(id).name).join(', ')}`);
 }
 
 function ruleBody(t,multi){
@@ -828,44 +944,47 @@ function ruleBody(t,multi){
 const secs = (t,multi) => `<div class="sec"><span class="si">1</span>Discount Rule<small>${t.one}</small></div>${ruleBody(t,multi)}
   <div class="sec"><span class="si">2</span>Product Scope<small>${t.grp==='all'?'Store-wide promotion: all products included, exclusions allowed':'Products this rule applies to'}</small></div>${scopeBlock(t)}`;
 function ruleCard(t,k,ids){
-  const n=ids.length;
+  const n=ids.length, off=ids[0]==='fp'?1:0;
   const rel = k===0 ? `<div class="note" style="margin-top:14px">Rule 1: calculated on original price</div>` :
    `<div class="sec"><span class="si">3</span>Relation to Previous Rules</div><div class="field" style="margin-bottom:0"><label>Stacking Mode<em>*</em></label>
      <div class="opt ${mode(t.id)==='excl'?'on':''}" onclick="setMode('${t.id}','excl')"><span class="rd"></span><div><b>Don’t stack</b><small>Products already discounted by previous rules are skipped by this rule</small></div></div>
      <div class="opt ${mode(t.id)==='stack'?'on':''}" onclick="setMode('${t.id}','stack')"><span class="rd"></span><div><b>Stack</b><small>Calculated on the price after previous rules</small></div></div></div>`;
   return `<div class="card rule" ondragover="event.preventDefault()" ondrop="dropR(event,${k})">
     <div class="rh" draggable="true" ondragstart="dragS(event,${k})" title="Drag to change calculation order"><span class="grip">⋮⋮</span><span class="ord">${k+1}</span><b>${t.name}</b><span class="tag">${lvL(t.layer)} · ${t.layer}</span>
-      <div class="row" style="margin-left:auto;gap:2px">${k>0?`<a class="btn ghost mini" href="#new/3/${swap(ids,k,k-1)}">↑ Up</a>`:''}${k<n-1?`<a class="btn ghost mini" href="#new/3/${swap(ids,k,k+1)}">↓ Down</a>`:''}<a class="btn ghost mini" title="Remove this rule" href="#new/3/${ids.filter(x=>x!==t.id).join(',')}">✕</a></div></div>
+      <div class="row" style="margin-left:auto;gap:2px">${k>off?`<a class="btn ghost mini" href="#new/4/${swap(ids,k,k-1)}">↑ Up</a>`:''}${k<n-1?`<a class="btn ghost mini" href="#new/4/${swap(ids,k,k+1)}">↓ Down</a>`:''}<a class="btn ghost mini" title="Remove this rule" href="#new/4/${(ids.length>1?ids.filter(x=>x!==t.id):ids).join(',')}">✕</a></div></div>
     ${secs(t,true)}${rel}</div>`;
 }
 function vStep3(type){
   role('cfg'); const ids=IDS(type);
+  if(ids.length===1&&ids[0]==='fp') return head('Promotions / New promotion','Rules & product scope','This activity has only a fixed price and no other promotion rules')+stepper(4,type)+
+    `<div class="card"><div class="note info" style="margin-top:0">Fixed price is set in step 2 (${FP_VERS[FP_VERS.length-1].file} · ready to push ${num(fpOk())} styles). To add Buy More, Spend & Save, boosters or order-level promotions, go back to step 3 and pick types.</div>
+      <div class="row" style="margin-top:10px"><a class="btn" href="#new/2/fp">Edit fixed price</a><a class="btn" href="#new/3/fp">+ Add promotion type</a></div></div>`+foot(4,type);
   if(ids.length===1){
     const t=T(ids[0]);
-    return head('Promotions / New promotion',`Rules & Product Scope · ${t.name}`,`Prefilled from example: ‘${t.copy}”; exclude products first, then set each rule and its products`)+stepper(3,type)+
+    return head('Promotions / New promotion',`Rules & Product Scope · ${t.name}`,`Prefilled from example: ‘${t.copy}”; exclude products first, then set each rule and its products`)+stepper(4,type)+
     `<div class="split"><div>${exclCard()}<div class="card">${secs(t,false)}
       <div class="sec"><span class="si">3</span>Stacking Layer <small>set automatically by the promotion type, no need to choose</small></div>
       <div class="field"><div class="layer-ro"><span class="tag k">${lvL(t.layer)} · ${t.layer}</span><span>${LAYERS.find(o=>o[0]===t.layer)[1]}</span></div>
         <div class="layer-path">Calculation order: ${LAYERS.map(o=>`<span class="${o[0]===t.layer?'on':''}">${o[0]}</span>`).join('<span>→</span>')}</div>
       </div>
-      <a class="btn" style="margin-top:4px" href="#new/2/${type}">+ Add another rule (choose more types)</a>
+      <a class="btn" style="margin-top:4px" href="#new/3/${type}">+ Add another rule (choose more types)</a>
     </div></div>
     <div><div class="card"><h3>System Will Generate <small>Pushed to POS / shown on receipt</small></h3>
       ${t.names.map(n=>`<div class="preview-name">${n}</div>`).join('')}
       <dl class="kv" style="margin-top:10px"><dt>Description</dt><dd class="mono">${t.desc}</dd><dt>Discount Method</dt><dd>${fixedItem(t.id)?'Fixed Price (per-style price from list)':t.id==='spend'?'Amount off (prorated by amount)':'Percentage'}</dd><dt>Stacking Layer</dt><dd>${t.layer}</dd><dt>Product Scope</dt><dd>${scLabel(t.id)} · ${num(scFinal(t.id))} styles</dd><dt>Base Price</dt><dd>current price, else MSRP · <a href="#cprice">Current Price ↗</a></dd></dl>
       <div class="note">Names are auto-generated per the existing DCN naming convention (≤ 30 chars); finance reconciliation is unchanged, no manual input needed.</div></div>
-    </div></div>`+foot(3,type);
+    </div></div>`+foot(4,type);
   }
   const items=runCombo(ids), fin=sumCur(items), sug=suggest(ids), isSug=sug.join()===ids.join();
   const sugFin=isSug?0:sumCur(runCombo(sug)), warns=orderWarns(ids);
-  return head('Promotions / New promotion','Rules & Product Scope · Combo Promotion',`Set the discount and products for each rule; ${ids.length} rules apply in order ①→${CIRC[ids.length-1]} ; drag the order list on the right or click ↑↓ to adjust`)+stepper(3,type)+
-  `<div class="split wide"><div>${exclCard()}${ids.map((id,k)=>ruleCard(T(id),k,ids)).join('')}
-    <a class="btn" href="#new/2/${type}">+ Add rule (choose more types)</a></div>
+  return head('Promotions / New promotion','Rules & Product Scope · Combo Promotion',`Set the discount and products for each rule; ${ids.length} rules apply in order ①→${CIRC[ids.length-1]} ; drag the order list on the right or click ↑↓ to adjust`)+stepper(4,type)+
+  `<div class="split wide"><div>${exclCard()}${ids[0]==='fp'?`<div class="card fp-fixed" style="margin-bottom:16px"><div class="row"><span class="ord">1</span><b>Fixed Price</b><span class="tag">Layer 1 · Fixed price</span><span class="sm" style="color:var(--muted)">${FP_VERS[FP_VERS.length-1].file} · ready to push ${num(fpOk())} styles · ${FP.lock?'fixed-price products skip other rules':'later stacking rules keep calculating'}</span><a class="btn ghost mini" style="margin-left:auto" href="#new/2/${type}">Edit in step 2 ↗</a></div></div>`:''}${ids.map((id,k)=>id==='fp'?'':ruleCard(T(id),k,ids)).join('')}
+    <a class="btn" href="#new/3/${type}">+ Add rule (choose more types)</a></div>
   <div>
     <div class="card hl" style="margin-bottom:16px"><h3>Calculation Order <small>Drag this list or click ↑↓ to adjust</small></h3>
-      <ol class="seq">${ids.map((id,k)=>`<li draggable="true" ondragstart="dragS(event,${k})" ondragover="event.preventDefault()" ondrop="dropR(event,${k})" title="Drag to change calculation order"><span class="grip">⋮⋮</span><span class="ord">${k+1}</span><div><b>${T(id).name}</b><small>${scLabel(id)} · ${num(scFinal(id))} styles · ${k===0?'Calculated on original price':mode(id)==='stack'?'Stacks on previous rules':'Don’t stack, discounted items skipped'}</small></div><div class="row" style="margin-left:auto;gap:0">${k>0?`<a class="btn ghost mini" href="#new/3/${swap(ids,k,k-1)}">↑</a>`:''}${k<ids.length-1?`<a class="btn ghost mini" href="#new/3/${swap(ids,k,k+1)}">↓</a>`:''}</div></li>`).join('')}</ol>
+      <ol class="seq">${ids.map((id,k)=>id==='fp'?`<li class="fixed" title="Fixed price is always calculated first"><span class="grip" style="opacity:.25">⋮⋮</span><span class="ord">1</span><div><b>Fixed Price</b><small>Maintained in step 2 · ${num(fpOk())} styles · always calculated first</small></div></li>`:`<li draggable="true" ondragstart="dragS(event,${k})" ondragover="event.preventDefault()" ondrop="dropR(event,${k})" title="Drag to change calculation order"><span class="grip">⋮⋮</span><span class="ord">${k+1}</span><div><b>${T(id).name}</b><small>${scLabel(id)} · ${num(scFinal(id))} styles · ${k===0?'Calculated on original price':mode(id)==='stack'?'Stacks on previous rules':'Don’t stack, discounted items skipped'}</small></div><div class="row" style="margin-left:auto;gap:0">${k>(ids[0]==='fp'?1:0)?`<a class="btn ghost mini" href="#new/4/${swap(ids,k,k-1)}">↑</a>`:''}${k<ids.length-1?`<a class="btn ghost mini" href="#new/4/${swap(ids,k,k+1)}">↓</a>`:''}</div></li>`).join('')}</ol>
       ${warns.map(w=>`<div class="note warn">! ${w}</div>`).join('')}
-      ${isSug?'<div class="note ok">✓ This is the suggested order: Fixed Price → Base promotions → Booster → Store-wide promotions</div>':`<a class="btn" style="margin-top:10px" href="#new/3/${sug.join(',')}">Restore suggested order</a>`}
+      ${isSug?'<div class="note ok">✓ This is the suggested order: Fixed Price → Base promotions → Booster → Store-wide promotions</div>':`<a class="btn" style="margin-top:10px" href="#new/4/${sug.join(',')}">Restore suggested order</a>`}
     </div>
     <div class="card" style="margin-bottom:16px"><h3>Order Simulation <small>Updates live as you reorder</small></h3>${comboTable(items,true)}
       ${isSug?'':`<div class="note">Suggested order, to pay ${money(sugFin)}; current order, to pay <b>${money(fin)}</b>, ${fin<sugFin?'more':'less'}Savings ${money(Math.abs(sugFin-fin))}</div>`}
@@ -873,12 +992,12 @@ function vStep3(type){
     <div class="card"><h3>System Will Generate <small>Pushed to POS / shown on receipt</small></h3>
       ${ids.map((id,k)=>T(id).names.map(nm=>`<div class="preview-name">${CIRC[k]} ${nm}</div>`).join('')).join('')}
       <div class="note">Each rule gets an auto-generated POS name; the calculation order is pushed to stores with the promotion.</div></div>
-  </div></div>`+foot(3,type);
+  </div></div>`+foot(4,type);
 }
 
 function vStep4(type){
   role('cfg');
-  return head('Promotions / New promotion','Stores & schedule','Select store groups first, then exclude individual stores; different store groups can have different time windows')+stepper(4,type)+
+  return head('Promotions / New promotion','Stores & schedule','Select store groups first, then exclude individual stores; different store groups can have different time windows')+stepper(5,type)+
   `<div class="card" style="margin-bottom:16px">
     <div class="field"><label>Participating Store Groups<em>*</em> <span style="font-weight:400;color:var(--muted)">A store can belong to multiple groups</span></label>
       ${CHANNELS.map(c=>`<div class="chrow"><span class="cl">${c.name}</span><div class="chips">${STORE_GRPS.filter(g=>g[2]===c.id).map(g=>`<span class="chip ${OPT.ch[c.id]?(g[3]?'on':''):'dis'}" data-n="${g[1]}" data-ch="${c.id}">${g[0]} <b>${g[1]}</b></span>`).join('')}${OPT.ch[c.id]?'':'<span style="font-size:12px;color:var(--muted)">Channel not selected in Step 1</span>'}</div></div>`).join('')}
@@ -904,7 +1023,7 @@ function vStep4(type){
         ${OPT.woSep?`<div class="row" id="woTime"><input class="inp" value="2027-07-02 20:00"><span>to</span><input class="inp" value="2027-07-07 12:00"><select class="inp" style="width:140px"><option>Every day</option><option>Fri–Sun</option></select></div>
         <div class="note info">@Wo 7/2 20:00 early start, ends 7/7 12:00; store POS still follows store group windows. Pushed separately without affecting each other.</div>`:''}</td></tr></table>`
     :'<div class="note" style="margin-top:0">@Wo mini-program store not selected in Step 1; this promotion is pushed to store POS only.</div>'}
-  </div>`+foot(4,type);
+  </div>`+foot(5,type);
 }
 
 function calcTable(t){
@@ -923,7 +1042,7 @@ function vStep5(type){
   role('cfg'); const ids=IDS(type);
   if(ids.length>1) return vStep5Multi(type,ids);
   const t=T(ids[0]); const c=calcTable(t);
-  return head('Promotions / New promotion','Preview & simulation','Confirm the setup, simulate checkout with an example cart, then submit for approval')+stepper(5,type)+
+  return head('Promotions / New promotion','Preview & simulation','Confirm the setup, simulate checkout with an example cart, then submit for approval')+stepper(6,type)+
   `<div class="split"><div>${descCard(ids)}
     <div class="card" style="margin-bottom:16px"><h3>Promotion Summary</h3><dl class="kv"><dt>Promotion</dt><dd>WK27 · ${t.name}</dd><dt>Business Copy</dt><dd>${t.copy}</dd><dt>Promotion type</dt><dd>${t.name} · ${t.layer}</dd><dt>Product Scope</dt><dd>${scLabel(t.id)} · Final: ${num(scFinal(t.id))} styles</dd><dt>Base Price</dt><dd>current price, else MSRP (${num(cpOk())} styles have current price)</dd><dt>Stores</dt><dd>257 stores · 3 store groups · excl. X158</dd><dt>Time Window</dt><dd>LL Fri–Sun; NON-LL 7/3–7/6; NSO daily 18:00–22:00</dd><dt>Discount channels</dt><dd>${chOn().map(c=>c.name).join(', ')}</dd><dt>Push</dt><dd>Store POS${OPT.wo?' + @Wo mini-program stores':''} · goes live automatically on schedule after approval</dd>${OPT.wo?`<dt>@Wo Time Window</dt><dd>${OPT.woSep?'Set separately: '+WO_SEP:'Same as store POS'}</dd>`:''}<dt>Excluded products</dt><dd>${exN()?`${num(exN())} items (${[EXCL.fp?'Fixed Price Items':'',EXCL.list?'Exclusion list':'',EXCL.grp?'FY27 Collab Limited':''].filter(Boolean).join(', ')}), applied to all rules`:'None'}</dd>${cpnKV()}</dl></div>
     <div class="card hl"><h3>Simulation <small>Example cart · add or remove items</small></h3>${c.html}
@@ -932,12 +1051,12 @@ function vStep5(type){
   <div><div class="card" style="margin-bottom:16px"><h3>Receipt Preview</h3>${receipt(t)}</div>
     <div class="card"><h3>Validation Results</h3>
       <div class="note ok" style="margin-top:0">✓ All required fields complete</div><div class="note ok">✓ Time windows within promotion period</div>
-      ${t.id==='fp'?fpChecks():'<div class="note warn">! 18 styles overlap with WK27 Footwear/Accessories Flash Deal; each product gets the deeper Base-layer promotion</div>'}${cpnCheck()}</div></div></div>${resCard(ids)}`+foot(5,type);
+      ${t.id==='fp'?fpChecks():'<div class="note warn">! 18 styles overlap with WK27 Footwear/Accessories Flash Deal; each product gets the deeper Base-layer promotion</div>'}${cpnCheck(ids)}</div></div></div>${resCard(ids)}`+foot(6,type);
 }
 
 function vStep5Multi(type,ids){
   const items=runCombo(ids), list=items.reduce((a,i)=>a+i.p,0), fin=sumCur(items), warns=orderWarns(ids);
-  return head('Promotions / New promotion','Preview & simulation','Confirm the setup, simulate checkout with an example cart, then submit for approval')+stepper(5,type)+
+  return head('Promotions / New promotion','Preview & simulation','Confirm the setup, simulate checkout with an example cart, then submit for approval')+stepper(6,type)+
   `<div class="split"><div>${descCard(ids)}
     <div class="card" style="margin-bottom:16px"><h3>Promotion Summary</h3><dl class="kv"><dt>Promotion</dt><dd>WK29 Weekend Combo Promotion</dd><dt>Promotion type</dt><dd>Combo · ${ids.length} rules (applied in order)</dd><dt>Base Price</dt><dd>current price, else MSRP (${num(cpOk())} styles have current price)</dd>
       <dt>Rule Order & Products</dt><dd>${ids.map((id,k)=>`<div>${CIRC[k]} <b>${T(id).name}</b> · ${scLabel(id)} · ${num(scFinal(id))} styles · ${k===0?'Original price':mode(id)==='stack'?'Stack':'Don’t stack'}</div>`).join('')}</dd><dt>Stores</dt><dd>257 stores · 3 store groups · excl. X158</dd><dt>Time Window</dt><dd>7/17–7/19; NSO daily 18:00–22:00</dd><dt>Discount channels</dt><dd>${chOn().map(c=>c.name).join(', ')}</dd><dt>Push</dt><dd>Store POS${OPT.wo?' + @Wo mini-program stores':''} · goes live automatically on schedule after approval</dd>${OPT.wo?`<dt>@Wo Time Window</dt><dd>${OPT.woSep?'Set separately: '+WO_SEP:'Same as store POS'}</dd>`:''}<dt>Excluded products</dt><dd>${exN()?`${num(exN())} items (${[EXCL.fp?'Fixed Price Items':'',EXCL.list?'Exclusion list':'',EXCL.grp?'FY27 Collab Limited':''].filter(Boolean).join(', ')}), applied to all rules`:'None'}</dd>${cpnKV()}</dl></div>
@@ -947,7 +1066,7 @@ function vStep5Multi(type,ids){
   <div><div class="card" style="margin-bottom:16px"><h3>Receipt Preview</h3>${comboReceipt(items)}</div>
     <div class="card"><h3>Validation Results</h3>
       <div class="note ok" style="margin-top:0">✓ All required fields complete</div><div class="note ok">✓ Every rule has a product scope</div>
-      ${warns.length?warns.map(w=>`<div class="note warn">! ${w}</div>`).join(''):'<div class="note ok">✓ Rule order matches suggestion: Base → Booster → Order</div>'}${ids.includes('fp')?fpChecks():''}${cpnCheck()}</div></div></div>${resCard(ids)}`+foot(5,type);
+      ${warns.length?warns.map(w=>`<div class="note warn">! ${w}</div>`).join(''):'<div class="note ok">✓ Rule order matches suggestion: Base → Booster → Order</div>'}${ids.includes('fp')?fpChecks():''}${cpnCheck(ids)}</div></div></div>${resCard(ids)}`+foot(6,type);
 }
 
 function vApprove(){
@@ -1099,7 +1218,7 @@ function vPGroup(i){
   <div><div class="card" style="margin-bottom:16px"><h3>Used by</h3>
     ${g.used.length?`<ul class="seq">${g.used.map(u=>`<li><div><b>${u[0]}</b></div><span class="tag ${ST_TAG[u[1]]}" style="margin-left:auto">${u[1]}</span></li>`).join('')}</ul>
       ${live?`<div class="note warn">! Editing this product group affects ${live} submitted promotions; Live / Scheduled promotions need re-approval and run on the old products until approved</div>`:''}`:'<div class="note" style="margin-top:0">Not used by any promotion yet; safe to edit or delete</div>'}</div>
-    <div class="card"><h3>How to use</h3><div class="note" style="margin-top:0">New promotion → Step 3 rule card → <b>Product scope → Select product group</b>; in Store-wide Order Buy More, <b>Count-only → Select product group</b> also works.</div></div></div></div>`;
+    <div class="card"><h3>How to use</h3><div class="note" style="margin-top:0">New activity → step 4 rule card → <b>Product scope → Select product group</b>; in Store-wide Order Buy More, <b>Count-only → Select product group</b> also works.</div></div></div></div>`;
 }
 function vPGroupNew(){
   const f=PGNEW.file, est=PGNEW.how==='attr'?pgEst(PGNEW.attrs):f?f.ok:0;
@@ -1213,7 +1332,7 @@ let lastView='';
 function render(){
   const h=(location.hash||'#list').slice(1); const [page,s,type]=h.split('/');
   nav(page); const v=document.getElementById('view');
-  if(page==='new'){ const st=+s||1, ty=type||'qty'; v.innerHTML=[vStep1,vStep2,vStep3,vStep4,vStep5][Math.min(st,5)-1](ty); }
+  if(page==='new'){ const st=+s||1, ty=type||'qty'; v.innerHTML=[vStep1,vStepFP,vStep2,vStep3,vStep4,vStep5][Math.min(st,6)-1](ty); }
   else if(page==='approve') v.innerHTML=vApprove();
   else if(page==='track') v.innerHTML=vTrack();
   else if(page==='types') v.innerHTML=vTypes();
@@ -1221,6 +1340,7 @@ function render(){
   else if(page==='change') v.innerHTML=vChange();
   else if(page==='pgroups') v.innerHTML=vPGroups(s);
   else if(page==='sgroups') v.innerHTML=vSGroups(s);
+  else if(page==='coupons') v.innerHTML=vCoupons(s);
   else if(page==='cprice') v.innerHTML=vCPrice();
   else v.innerHTML=vList();
   storeCount();
