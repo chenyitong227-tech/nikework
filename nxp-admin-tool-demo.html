@@ -285,6 +285,54 @@ textarea.inp{height:auto;min-height:88px;padding:10px 12px;resize:vertical;line-
 .kpi{border:1px solid var(--line);border-radius:6px;padding:18px}
 .kpi b{font-size:26px;display:block}
 .kpi span{font-size:12px;color:var(--sub)}
+.dtabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:16px 0 18px}
+.dtabs button{border:0;background:none;padding:10px 18px;font-weight:700;font-size:14px;color:var(--sub);border-bottom:2px solid transparent;margin-bottom:-1px}
+.dtabs button.on{color:var(--ink);border-color:var(--ink)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:16px;padding:5px 14px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.chip i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.chip.on{background:#111;color:#fff;border-color:#111}
+.chip:disabled{opacity:.4;cursor:not-allowed}
+.dgrid{display:grid;gap:16px;align-items:start}
+.dgrid.c2{grid-template-columns:1fr 1.25fr}.dgrid.c3{grid-template-columns:1fr 1.2fr 1.2fr}.dgrid.c2e{grid-template-columns:1fr 1fr}
+@media (max-width:1200px){.dgrid.c3{grid-template-columns:1fr 1fr}.dgrid.c3>.panel:first-child{grid-column:1/-1}}
+@media (max-width:980px){.dgrid.c2,.dgrid.c3,.dgrid.c2e{grid-template-columns:1fr}}
+.panel{border:1px solid var(--line);border-radius:8px;background:#fff;overflow:hidden}
+.panel>.pt{background:#111;color:#fff;text-align:center;font-weight:700;padding:8px 0;font-size:14px}
+.panel>.pb{padding:12px 18px}
+.metric{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:center;padding:12px 0;border-bottom:1px dashed var(--line)}
+.metric:last-child{border-bottom:0}
+.metric.solo{grid-template-columns:1fr}
+.metric .v{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:700;font-size:28px;line-height:1.05}
+.metric .l{font-size:13px;color:#333;margin-top:2px}
+.d{font-size:12px;font-style:italic;font-family:Georgia,serif}
+.d.up{color:#2e9d4b}.d.dn{color:#d43f3a}.d.flat{color:var(--sub)}
+.d .fix{font-style:normal;font-family:inherit;cursor:help;color:#a35b00;margin-left:3px}
+.hbars .r{display:grid;grid-template-columns:92px 1fr 58px;gap:8px;align-items:center;font-size:12px;margin:5px 0}
+.hbars .r>span:first-child{text-align:right;color:#444;white-space:nowrap}
+.hbars .trk{height:12px}
+.hbars .bar{height:12px;border-radius:2px;min-width:2px}
+.hbars .val{color:var(--sub);font-variant-numeric:tabular-nums}
+.vbars{display:flex;gap:6px;align-items:flex-end}
+.vbars .g{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.vbars .bs{display:flex;gap:3px;align-items:flex-end;height:58px}
+.vbars .b{width:15px;border-radius:2px 2px 0 0;min-height:2px}
+.vbars .b.ly{background:transparent!important;border:1.5px dashed;border-bottom:0}
+.vbars .g small{font-size:10px;color:#666;white-space:nowrap}
+.legend{display:flex;gap:16px;justify-content:center;font-size:11px;color:var(--sub);padding:6px 0 2px}
+.legend i{display:inline-block;width:12px;height:10px;margin-right:5px;vertical-align:-1px;border-radius:2px}
+.legend i.ly{border:1.5px dashed #999;background:transparent}
+.donut{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.donut span{width:46px;height:46px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.cov2{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 0;border-bottom:1px dashed var(--line)}
+.amb{padding:14px 0 4px;text-align:center;font-size:13px}
+.amb b{font-family:Georgia,serif;font-style:italic;font-size:22px;color:#e0569b}
+.heads{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:12px}
+.heads h3{margin:0;text-align:center;font-size:20px;line-height:1.3}
+.bul{margin:0 0 14px;padding-left:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px 24px;font-size:14px}
+.top5 table{font-size:13px}.top5 td,.top5 th{text-align:center}
+.dnote{font-size:12px;color:var(--mute);margin-top:14px;line-height:1.6}
+.defs td{vertical-align:top;font-size:13px}.defs td:first-child{white-space:nowrap;font-weight:600}
 .phwrap{position:relative}
 .phwrap .ov{position:absolute;inset:-8px;background:rgba(255,255,255,.72);backdrop-filter:blur(1.5px);display:flex;align-items:center;justify-content:center;border:2px dashed #bbb;border-radius:10px}
 .phwrap .ov div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:22px 28px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.08);max-width:440px}
@@ -438,7 +486,7 @@ const GUIDE=[
  {r:'#/participant/33201',m:/^#\/participant/,t:'虚拟电话',p:'P0.9',d:'报名列表点 📞 → 获取虚拟号 → 通话记录'},
  {r:'#/edit/33201',m:/^#\/edit/,t:'发布后再编辑',p:'P1',d:'已发布活动只开放图片和描述，保存后有操作日志'},
  {r:'#/sessions/new',m:/^#\/sessions/,t:'多场次按场次配置',p:'P1',d:'每场独立名额 / 候补 / 场次名称；活动名称 22 → 33 字'},
- {r:'#/report',m:/^#\/report/,t:'Dashboard',p:'占位',d:'待业务提供呈现样式'},
+ {r:'#/report',m:/^#\/report/,t:'Dashboard',p:'TBD',d:'按 FY26 Recap deck：总览 / 按运动 / 按 Account，对比去年同期'},
  {r:'#/login',m:/^#\/login/,t:'运动员登录 · Okta',p:'占位',d:'连不上 Okta 时换运动员账号登录和核销'}
 ];
 function renderGuide(){
@@ -716,15 +764,123 @@ function refreshSessPreview(){
  const t=$('#totalCap');if(t)t.textContent=d.sessions.reduce((s,x)=>s+(+x.cap||0),0);
 }
 
-/* ================= 5/6. PLACEHOLDERS ================= */
+/* ===DASH-BEGIN=== */
+/* ================= 5. DASHBOARD（FY26 CXP SC Recap） ================= */
+const DASH={"period":{"fy26":"2025/6/1 – 2026/4/30","fy25":"2024/6/1 – 2025/4/30"},"sports":["Running","Hoops-Nike","Hoops-Jordan"],"accounts":["Account A","Account B","Account C","NSO","NVS"],"acctColor":{"Account A":"#4aa8e8","Account B":"#6a55b0","Account C":"#7a9fd0","NSO":"#8a5aa8","NVS":"#4a6e9a"},"acctShort":{"Account A":"A","Account B":"B","Account C":"C"},"nd":["NSO","NVS"],"masked":true,"overall":{"fy26":{"exp":1387,"stores":75,"cities":28,"signup":26327,"signupPct":86.5,"showup":22348,"showupPct":84.9},"fy25":{"exp":1420,"stores":63,"cities":28,"signup":25125,"signupPct":90.4,"showup":22770,"showupPct":90.6}},"sport":{"Running":{"fy26":{"exp":739,"stores":55,"cities":28,"signup":10362,"signupPct":76.3,"showup":7949,"showupPct":76.7,"uSign":3863,"uShow":3084,"tSign":2.66,"tShow":2.7},"fy25":{"exp":742,"stores":48,"cities":28,"signup":11464,"signupPct":84.3,"showup":9851,"showupPct":85.8,"uSign":4046,"uShow":3548,"tSign":2.8,"tShow":2.71},"memberExcl":90,"amb":"130 Ambassadors（121 NSP, 9 ND）"},"Hoops-Nike":{"fy26":{"exp":401,"stores":22,"cities":13,"signup":9421,"signupPct":94.9,"showup":8533,"showupPct":90.6,"uSign":1561,"uShow":1216,"tSign":5.99,"tShow":5.11},"fy25":{"exp":360,"stores":20,"cities":12,"signup":6716,"signupPct":95.7,"showup":6314,"showupPct":94.1,"uSign":1365,"uShow":1009,"tSign":4.9,"tShow":3.96},"memberExcl":94,"amb":"140 Ambassadors · Nike + Jordan（132 NSP, 8 ND）"},"Hoops-Jordan":{"fy26":{"exp":247,"stores":16,"cities":10,"signup":6545,"signupPct":94.7,"showup":5866,"showupPct":89.6,"uSign":889,"uShow":764,"tSign":7.32,"tShow":5.98},"fy25":{"exp":319,"stores":13,"cities":10,"signup":6944,"signupPct":96.8,"showup":6595,"showupPct":95.0,"uSign":1081,"uShow":889,"tSign":7.55,"tShow":4.93},"memberExcl":97,"amb":"140 Ambassadors · Nike + Jordan（132 NSP, 8 ND）"}},"acct":{"Account A":{"fy26":{"exp":582,"stores":28,"cities":13,"signupPct":89.2,"showupPct":85.3,"signup":10873,"showup":9276},"fy25":{"exp":592,"stores":24,"cities":13,"signupPct":91.9,"showupPct":93.2,"signup":11271,"showup":10507},"note":null},"Account B":{"fy26":{"exp":367,"stores":22,"cities":15,"signupPct":85.2,"showupPct":87.7,"signup":7049,"showup":6181},"fy25":{"exp":365,"stores":18,"cities":15,"signupPct":93.9,"showupPct":92.0,"signup":7228,"showup":6651},"note":"deck 原值与同比口径不一致处，Demo 按口径重算（示意）"},"Account C":{"fy26":{"exp":253,"stores":17,"cities":11,"signupPct":81.7,"showupPct":77.6,"signup":4598,"showup":3565},"fy25":{"exp":288,"stores":14,"cities":10,"signupPct":86.5,"showupPct":86.6,"signup":4487,"showup":3886},"note":"deck 原值与同比口径不一致处，Demo 按口径重算（示意）"},"NSO":{"fy26":{"exp":149,"stores":6,"cities":3,"signupPct":90.7,"showupPct":87.8,"signup":3576,"showup":3139},"fy25":{"exp":139,"stores":5,"cities":3,"signupPct":86.1,"showupPct":81.5,"signup":1917,"showup":1562},"note":null},"NVS":{"fy26":{"exp":36,"stores":2,"cities":2,"signupPct":60.9,"showupPct":80.8,"signup":231,"showup":186},"fy25":{"exp":37,"stores":2,"cities":2,"signupPct":52.3,"showupPct":72.6,"signup":221,"showup":161},"note":null}},"cross":{"Running":{"Account A":{"fy26":{"exp":284,"signup":3779,"cap":4826,"showup":2890,"uSign":1459,"uShow":1166},"fy25":{"exp":273,"signup":4465,"cap":5244,"showup":3920,"uSign":1624,"uShow":1457}},"Account B":{"fy26":{"exp":220,"signup":3427,"cap":4453,"showup":2753,"uSign":1150,"uShow":966},"fy25":{"exp":221,"signup":3941,"cap":4439,"showup":3467,"uSign":1246,"uShow":1120}},"Account C":{"fy26":{"exp":143,"signup":2137,"cap":2908,"showup":1513,"uSign":917,"uShow":678},"fy25":{"exp":169,"signup":2357,"cap":2891,"showup":1948,"uSign":952,"uShow":804}},"NSO":{"fy26":{"exp":56,"signup":788,"cap":1017,"showup":607,"uSign":243,"uShow":196},"fy25":{"exp":42,"signup":479,"cap":613,"showup":362,"uSign":139,"uShow":108}},"NVS":{"fy26":{"exp":36,"signup":231,"cap":382,"showup":186,"uSign":94,"uShow":79},"fy25":{"exp":37,"signup":222,"cap":413,"showup":153,"uSign":85,"uShow":60}}},"Hoops-Nike":{"Account A":{"fy26":{"exp":180,"signup":4020,"cap":4163,"showup":3637,"uSign":698,"uShow":545},"fy25":{"exp":161,"signup":3163,"cap":3287,"showup":3042,"uSign":668,"uShow":503}},"Account B":{"fy26":{"exp":96,"signup":2302,"cap":2426,"showup":2183,"uSign":347,"uShow":284},"fy25":{"exp":83,"signup":1729,"cap":1757,"showup":1699,"uSign":317,"uShow":244}},"Account C":{"fy26":{"exp":71,"signup":1592,"cap":1756,"showup":1333,"uSign":307,"uShow":222},"fy25":{"exp":70,"signup":1168,"cap":1269,"showup":1058,"uSign":274,"uShow":194}},"NSO":{"fy26":{"exp":53,"signup":1507,"cap":1579,"showup":1376,"uSign":209,"uShow":165},"fy25":{"exp":46,"signup":623,"cap":705,"showup":516,"uSign":105,"uShow":68}}},"Hoops-Jordan":{"Account A":{"fy26":{"exp":117,"signup":3074,"cap":3199,"showup":2750,"uSign":440,"uShow":378},"fy25":{"exp":158,"signup":3644,"cap":3736,"showup":3522,"uSign":593,"uShow":495}},"Account B":{"fy26":{"exp":51,"signup":1320,"cap":1398,"showup":1241,"uSign":164,"uShow":149},"fy25":{"exp":61,"signup":1474,"cap":1498,"showup":1473,"uSign":208,"uShow":180}},"Account C":{"fy26":{"exp":39,"signup":869,"cap":964,"showup":719,"uSign":138,"uShow":110},"fy25":{"exp":50,"signup":962,"cap":1030,"showup":880,"uSign":174,"uShow":137}},"NSO":{"fy26":{"exp":40,"signup":1281,"cap":1348,"showup":1156,"uSign":147,"uShow":127},"fy25":{"exp":51,"signup":815,"cap":910,"showup":683,"uSign":106,"uShow":77}}}},"fmt":{"Running":{"EKIN Trialing":{"fy26":{"exp":13,"stores":5,"cities":3,"signup":170,"signupPct":89.3,"showup":115,"showupPct":67.6},"byAcct":{"Account A":{"exp":6,"signup":72,"cap":84,"showup":47},"Account B":{"exp":4,"signup":63,"cap":67,"showup":40},"Account C":{"exp":3,"signup":35,"cap":39,"showup":29}},"insight":"Running EKIN 试穿：示意数据，展示该形式的 KPI、按 Account 拆分和 Top 5 门店。"}},"Hoops-Nike":{"Online Engagement":{"fy26":{"exp":369,"stores":20,"cities":13,"signup":9004},"fy25":{"exp":312,"stores":18,"cities":12,"signup":6144},"byAcct":{"Account A":{"exp":184,"signup":4698},"Account B":{"exp":90,"signup":2146},"Account C":{"exp":55,"signup":1464},"NSO":{"exp":40,"signup":696}},"top5":[[100287,"示例门店 A（北京）",49,48],[100324,"示例门店 B（上海）",31,30],[100361,"示例门店 C（深圳）",26,24],[100398,"示例门店 D（成都）",23,22],[100435,"示例门店 E（广州）",21,20]],"insight":"Hoops Nike 线上互动：示意数据，展示该形式的 KPI、按 Account 拆分和 Top 5 门店。"},"Offline Viewing Party":{"fy26":{"exp":15,"stores":13,"cities":11,"signup":200,"signupPct":73.0,"showup":130,"showupPct":65.1},"fy25":{"exp":15,"stores":11,"cities":10,"signup":216,"signupPct":85.8,"showup":171,"showupPct":79.2},"byAcct":{"Account A":{"exp":9,"signup":104,"cap":153,"showup":66},"Account B":{"exp":4,"signup":67,"cap":84,"showup":45},"Account C":{"exp":1,"signup":17,"cap":24,"showup":8},"NSO":{"exp":1,"signup":12,"cap":13,"showup":11}},"top5":[[100331,"示例门店 A（北京）",15,6],[100368,"示例门店 B（上海）",12,12],[100405,"示例门店 C（深圳）",12,5],[100442,"示例门店 D（成都）",12,10],[100479,"示例门店 E（广州）",11,11]],"insight":"Hoops Nike 线下观赛：示意数据，展示该形式的 KPI、按 Account 拆分和 Top 5 门店。"},"EKIN Trialing":{"fy26":{"exp":4,"stores":4,"cities":3,"signup":59,"signupPct":81.4,"showup":42,"showupPct":71.3},"byAcct":{"Account A":{"exp":2,"signup":23,"cap":30,"showup":15},"Account B":{"exp":1,"signup":18,"cap":23,"showup":12},"NSO":{"exp":1,"signup":17,"cap":19,"showup":14}},"insight":"Hoops Nike EKIN 试穿：示意数据，展示该形式的 KPI、按 Account 拆分和 Top 5 门店。"}},"Hoops-Jordan":{"Online Engagement":{"fy26":{"exp":230,"stores":15,"cities":10,"signup":6350},"fy25":{"exp":279,"stores":13,"cities":10,"signup":6523},"byAcct":{"Account A":{"exp":115,"signup":2900},"Account B":{"exp":58,"signup":1450},"Account C":{"exp":35,"signup":812},"NSO":{"exp":22,"signup":1188}},"top5":[[100287,"示例门店 A（北京）",67,65],[100324,"示例门店 B（上海）",28,28],[100361,"示例门店 C（深圳）",20,19],[100398,"示例门店 D（成都）",15,17],[100435,"示例门店 E（广州）",18,17]],"insight":"Hoops Jordan 线上互动：示意数据，展示该形式的 KPI、按 Account 拆分和 Top 5 门店。"},"Offline Viewing Party":{"fy26":{"exp":12,"stores":11,"cities":7,"signup":128,"signupPct":57.7,"showup":91,"showupPct":70.8},"fy25":{"exp":15,"stores":10,"cities":9,"signup":179,"signupPct":78.2,"showup":147,"showupPct":82.4},"byAcct":{"Account A":{"exp":6,"signup":64,"cap":120,"showup":44},"Account B":{"exp":3,"signup":41,"cap":60,"showup":28},"Account C":{"exp":3,"signup":24,"cap":42,"showup":19}},"top5":[[100331,"示例门店 A（北京）",12,12],[100368,"示例门店 B（上海）",11,11],[100405,"示例门店 C（深圳）",11,10],[100442,"示例门店 D（成都）",10,0],[100479,"示例门店 E（广州）",9,6]],"insight":"Hoops Jordan 线下观赛：示意数据，展示该形式的 KPI、按 Account 拆分和 Top 5 门店。"},"EKIN Trialing":{"fy26":{"exp":1,"stores":2,"cities":2,"signup":14,"signupPct":48.3,"showup":14,"showupPct":94.8},"byAcct":{"Account A":{"exp":1,"signup":14,"cap":30,"showup":14}},"insight":"Hoops Jordan EKIN 试穿：示意数据，展示该形式的 KPI、按 Account 拆分和 Top 5 门店。"}}},"insights":{"overview":["覆盖继续扩大，Running 承办的活动最多","Signup% 和 Showup% 同比变化，Hoops Nike 表现最好"],"Running":["Running 活动覆盖扩大，大部分为会员专享","各 Account 的 Signup% 和 Showup% 对比","报名 / 签到会员数和人均次数"],"Hoops-Nike":["Hoops Nike 覆盖扩大，大部分为会员专享","ND 门店 Signup% 和 Showup% 表现","各 Account 会员活跃度"],"Hoops-Jordan":["Jordan 场次和城市、门店覆盖","ND 门店 Signup% 和 Showup% 表现","报名 / 签到会员数和人均次数"],"account":["Account A 承办活动和覆盖门店最多","ND 门店 Signup% 和 Showup% 表现","非 ND Account 的 Signup% 和 Showup% 对比"]}};
+const SC={'Running':'#c9a800','Hoops-Nike':'#8471b8','Hoops-Jordan':'#12a3b4'};
+const AC=DASH.acctColor,AS=DASH.acctShort,ND_ACC=DASH.nd;
+const SN={'Running':'Running','Hoops-Nike':'Hoops Nike','Hoops-Jordan':'Hoops Jordan'};
+const RATE={signupPct:1,showupPct:1},PER={tSign:1,tShow:1};
+const LBL={exp:'Experiences',stores:'Stores',cities:'Cities',signup:'Signup',signupPct:'Signup%',showup:'Showup',showupPct:'Showup%',uSign:'Unique Signup Member',tSign:'Times Signup Per Member',uShow:'Unique Showup Member',tShow:'Times Showup Per Member'};
+const CNL={exp:'活动数',stores:'门店数',cities:'城市数',signup:'报名次数',signupPct:'报名率',showup:'签到次数',showupPct:'签到率',uSign:'报名会员数',tSign:'人均报名次数',uShow:'签到会员数',tShow:'人均签到次数'};
+const FMT_CN={'Online Engagement':'线上互动','Offline Viewing Party':'线下观赛','EKIN Trialing':'EKIN 试穿'};
+const dash=()=>ui.dash||(ui.dash={tab:'overview',sport:'Running',acct:DASH.accounts[0],fmt:null,cmp:true});
+
+const nf=(v,k)=>v==null||isNaN(v)?'–':RATE[k]?(+v).toFixed(1).replace(/\.0$/,'')+'%':PER[k]?(+v).toFixed(1):Math.round(v).toLocaleString('en-US');
+function cv(c,k){if(!c)return null;
+ if(k==='signupPct')return c.cap?c.signup/c.cap*100:null;
+ if(k==='showupPct')return c.signup?c.showup/c.signup*100:null;
+ if(k==='tSign')return c.uSign?c.signup/c.uSign:null;
+ if(k==='tShow')return c.uShow?c.showup/c.uShow:null;
+ return c[k]}
+function dlt(cur,ly,k,note){
+ if(!dash().cmp||ly==null||cur==null)return '';
+ let p,t;
+ if(RATE[k]){p=+(cur-ly).toFixed(1);t=(p>0?'+':'')+p+'pts'}
+ else{p=ly?+((cur/ly-1)*100).toFixed(1):0;t=(p>0?'+':'')+p+'%'}
+ const c=p>0?'up':p<0?'dn':'flat';
+ return `<div class="d ${c}">${p===0?'Flat':t} vs FY25${note?`<span class="fix" title="${esc(note)}">ⓘ</span>`:''}</div>`}
+function hb(items,k){const mx=Math.max(...items.map(i=>i.v||0),RATE[k]?100:0)||1;
+ return `<div class="hbars">${items.map(i=>`<div class="r"><span>${i.n}</span><div class="trk"><div class="bar" style="width:${(i.v||0)/mx*100}%;background:${i.c}"></div></div><span class="val">${nf(i.v,k)}</span></div>`).join('')}</div>`}
+function vb(items,k){const cmp=dash().cmp;const mx=Math.max(...items.flatMap(i=>[i.v||0,cmp?i.ly||0:0]))||1;
+ return `<div class="vbars">${items.map(i=>`<div class="g" title="${i.n} · FY26 ${nf(i.v,k)}${cmp&&i.ly!=null?' · FY25 '+nf(i.ly,k):''}"><div class="bs"><div class="b" style="height:${(i.v||0)/mx*100}%;background:${i.c}"></div>${cmp?`<div class="b ly" style="height:${(i.ly||0)/mx*100}%;border-color:${i.c}"></div>`:''}</div><small>${i.n}</small></div>`).join('')}</div>`}
+function metric(k,cur,ly,viz,note){
+ return `<div class="metric${viz?'':' solo'}"><div><div class="v">${nf(cur,k)}</div><div class="l">${LBL[k]} <span style="color:var(--mute)">· ${CNL[k]}</span></div>${dlt(cur,ly,k,note)}</div>${viz||''}</div>`}
+const legend=()=>dash().cmp?`<div class="legend"><span><i style="background:#888"></i>FY26</span><span><i class="ly"></i>FY25 同期</span></div>`:'';
+const panel=(t,b)=>`<div class="panel"><div class="pt">${t}</div><div class="pb">${b}</div></div>`;
+const chipsOf=(list,on,act,colors,lab=x=>x,dis=()=>false)=>`<div class="chips">${list.map(x=>`<button class="chip ${x===on?'on':''}" data-act="${act}" data-v="${esc(x)}" ${dis(x)?'disabled':''}>${colors?`<i style="background:${colors[x]}"></i>`:''}${lab(x)}</button>`).join('')}</div>`;
+
+function dOverview(){
+ const o=DASH.overall;const sp=k=>DASH.sports.map(s=>({n:SN[s],c:SC[s],v:DASH.sport[s].fy26[k]}));
+ const m=k=>metric(k,o.fy26[k],o.fy25[k],hb(sp(k),k));
+ return `<div class="heads">${DASH.insights.overview.map(t=>`<h3>${t}</h3>`).join('')}</div>
+ <div class="dgrid c2e">${panel('Coverage',['exp','stores','cities'].map(m).join(''))}${panel('Engagement KPIs',['signup','signupPct','showup','showupPct'].map(m).join(''))}</div>`}
+
+function dSport(){
+ const D=dash(),s=D.sport,d=DASH.sport[s],x=DASH.cross[s],as=Object.keys(x);
+ const ab=k=>as.map(a=>({n:AS[a]||a,c:AC[a],v:cv(x[a].fy26,k),ly:cv(x[a].fy25,k)}));
+ const m=(k,viz)=>metric(k,d.fy26[k],d.fy25[k],viz);
+ const fm=DASH.fmt[s]||{},fl=Object.keys(fm);if(!fl.includes(D.fmt))D.fmt=fl[0];
+ const f=fm[D.fmt];const amb=d.amb.match(/^(\d+)(.*)$/);
+ const cov=m('exp')+`<div class="cov2"><div class="row" style="gap:12px"><div class="donut" style="background:conic-gradient(${SC[s]} ${d.memberExcl}%,#eee 0)"><span>${d.memberExcl}%</span></div><div style="font-size:13px">Member<br>Exclusive<br><span style="color:var(--mute)">会员专享</span></div></div><div>${m('cities')}</div></div>`+m('stores')+`<div class="amb"><b>${amb[1]}</b>${esc(amb[2])}</div>`;
+ const eng=['signup','signupPct','showup','showupPct'].map(k=>m(k,vb(ab(k),k))).join('')+legend();
+ const act=['uSign','tSign','uShow','tShow'].map(k=>m(k,vb(ab(k),k))).join('')+legend();
+ let fmtHtml='';
+ if(f){
+  const fk=['exp','stores','cities','signup','signupPct','showup','showupPct'].filter(k=>f.fy26[k]!=null);
+  const fa=Object.keys(f.byAcct);
+  const bars=[['exp',a=>f.byAcct[a].exp],['signup',a=>f.byAcct[a].signup]];
+  if(fa.every(a=>f.byAcct[a].cap))bars.push(['signupPct',a=>cv(f.byAcct[a],'signupPct')],['showupPct',a=>cv(f.byAcct[a],'showupPct')]);
+  const left=`<div style="display:grid;grid-template-columns:1fr 1fr;column-gap:20px">${fk.map(k=>metric(k,f.fy26[k],f.fy25?f.fy25[k]:null)).join('')}</div>`+
+   bars.map(([k,g])=>`<div style="margin-top:12px"><div style="font-size:12px;font-weight:700;margin-bottom:2px">${LBL[k]} · 按 Account</div>${hb(fa.map(a=>({n:a,c:AC[a],v:g(a)})),k)}</div>`).join('')+
+   (f.fy25?'':`<div class="dnote">deck 中该形式无 FY25 对比数据</div>`);
+  const right=f.top5?`<div class="top5"><div style="font-size:13px;font-weight:700;margin-bottom:8px">Top 5 门店 · 按场均报名</div><table class="tbl"><thead><tr><th>#</th><th>Store ID</th><th style="text-align:left">门店名称</th><th>场均报名</th><th>场均签到</th></tr></thead><tbody>${f.top5.map((r,i)=>`<tr><td>${i+1}</td><td>${r[0]}</td><td style="text-align:left">${esc(r[1])}</td><td><b>${r[2]}</b></td><td>${r[3]}</td></tr>`).join('')}</tbody></table></div>`:`<div class="dnote" style="text-align:center;padding:40px 0">deck 中该形式未提供 Top 5 门店</div>`;
+  fmtHtml=`<h3 style="margin:26px 0 10px;font-size:16px">按活动形式 · ${SN[s]}</h3>${chipsOf(fl,D.fmt,'dFmt',null,x=>`${x} · ${FMT_CN[x]}`)}
+  <div class="banner info" style="margin-bottom:12px"><div>${esc(f.insight)}</div></div>
+  <div class="dgrid c2e">${panel('Engagement KPIs · '+D.fmt,left)}${panel('Top 5 Stores',right)}</div>`}
+ return chipsOf(DASH.sports,s,'dSport',SC,x=>SN[x])+`<ul class="bul">${DASH.insights[s].map(t=>`<li>${t}</li>`).join('')}</ul>
+ <div class="dgrid c3">${panel('Coverage',cov)}${panel('Engagement KPIs',eng)}${panel('Member Activeness',act)}</div>${fmtHtml}`}
+
+function dAcct(){
+ const D=dash(),A_=DASH.accounts,a=D.acct,d=DASH.acct[a];
+ const sb=k=>`<div class="metric"><div><div class="l" style="font-size:14px"><b>${LBL[k]}</b></div><div class="l" style="color:var(--mute)">${CNL[k]}</div></div>${hb(A_.map(x=>({n:x+(ND_ACC.includes(x)?' · ND':''),c:AC[x],v:DASH.acct[x].fy26[k]})),k)}</div>`;
+ const ss=DASH.sports.filter(s=>DASH.cross[s][a]);
+ const sv=k=>ss.map(s=>({n:SN[s],c:SC[s],v:cv(DASH.cross[s][a].fy26,k),ly:cv(DASH.cross[s][a].fy25,k)}));
+ const m=(k,viz,note)=>metric(k,d.fy26[k],d.fy25[k],viz,note);
+ return `<ul class="bul">${DASH.insights.account.map(t=>`<li>${t}</li>`).join('')}</ul>
+ <div class="dgrid c2">${panel('Coverage · 按 Account',sb('stores')+sb('exp'))}${panel('Engagement KPIs · 按 Account',['signup','signupPct','showup','showupPct'].map(sb).join(''))}</div>
+ <h3 style="margin:26px 0 10px;font-size:16px">Account 明细</h3>${chipsOf(A_,a,'dAcct',AC,x=>x+(ND_ACC.includes(x)?' · ND':''))}
+ <div class="dgrid c2e">${panel('Coverage · '+a,m('exp',vb(sv('exp'),'exp'))+m('cities')+m('stores')+legend())}${panel('Engagement KPIs · '+a,m('signup',vb(sv('signup'),'signup'))+m('signupPct',vb(sv('signupPct'),'signupPct'))+m('showup',vb(sv('showup'),'showup'),d.note)+m('showupPct',vb(sv('showupPct'),'showupPct'))+legend())}</div>`}
+
+const DASH_DEFS=[
+ ['Experiences · 活动数','时间范围内开始的已发布活动（不含草稿、已取消）','发布的活动数量'],
+ ['Stores / Cities','有活动的门店数 / 城市数，去重','新增'],
+ ['Signup · 报名次数','报名成功的记录数','报名次数'],
+ ['Signup% · 报名率','报名次数 ÷ 报名容量（名额合计）','报名次数/报名容量'],
+ ['Showup · 签到次数','签到成功的记录数','签到次数'],
+ ['Showup% · 签到率','签到次数 ÷ 报名次数（deck 口径，已用数据验证）','签到次数/需出席次数 · 分母不同，待对齐'],
+ ['Unique Signup / Showup Member','报名 / 签到的去重会员数（按会员 ID）','报名人数（仅报名）'],
+ ['Times Signup / Showup Per Member','报名（签到）次数 ÷ 去重会员数；deck 中 Times Showup 与该公式对不上，口径待确认','新增'],
+ ['Member Exclusive','会员专享活动数 ÷ 活动数','新增'],
+ ['Ambassadors','承办活动的运动员 / 店员人数，按 NSP / ND 拆分；数据来源待确认','新增'],
+ ['vs FY25','和去年同期比：数量类指标看 %，比率类指标看 pts','新增'],
+ ['维度',`运动（Running / Hoops Nike / Hoops Jordan）· 活动形式（Online Engagement / Offline Viewing Party / EKIN Trialing）· Account（${DASH.accounts.join(' / ')}）· 门店类型（ND / NSP）`,'部分新增']
+];
+const DA={
+ dTab(e,b){dash().tab=b.dataset.v;dRe()},
+ dSport(e,b){dash().sport=b.dataset.v;dash().fmt=null;dRe()},
+ dFmt(e,b){dash().fmt=b.dataset.v;dRe()},
+ dAcct(e,b){dash().acct=b.dataset.v;dRe()},
+ dCmp(){dash().cmp=!dash().cmp;dRe()},
+ dExport(){toast('已导出当前视图 Excel（示意）')},
+ dDefs(){modal(`<div class="mh">指标口径<button data-act="close">×</button></div><div class="mb"><table class="tbl defs"><thead><tr><th>指标</th><th>口径</th><th>现有「报告」</th></tr></thead><tbody>${DASH_DEFS.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table></div>`,'wide')}
+};
+function dRe(){const y=window.scrollY;$('#view').innerHTML=vReport();window.scrollTo(0,y)}
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.dsel==='range'&&t.selectedIndex>0){toast('Demo 只有 FY26 YTD 数据；正式版支持按月 / 自定义时间段');t.selectedIndex=0}});
+
 function vReport(){
- const k=[['36','发布的活动数量'],['1,284','报名次数'],['96','候补次数'],['78%','报名次数/报名容量'],['902','签到次数'],['70%','签到次数/需出席次数'],['41','活动开始前一小时内报名人次数'],['1,106','报名人数']];
- return `<div class="ph"><h1>报告</h1></div>
- <div class="banner ph"><span style="font-size:18px">🧩</span><div><b>Placeholder · Dashboard</b>：业务会提供希望呈现的 Dashboard 样式，收到后补充指标、维度、筛选和数据来源。下方为现有「报告」页面（QA 环境），仅作参照。</div></div>
- <div class="phwrap"><div class="row" style="margin-bottom:16px"><select class="inp" style="width:140px"><option>本月</option></select><select class="inp" style="width:160px"><option>活动城市：全部</option></select><select class="inp" style="width:160px"><option>门店类型：全部</option></select><select class="inp" style="width:160px"><option>活动分类：全部</option></select><button class="btn sm">重置</button><button class="btn sm pri">查询</button></div>
- <div class="kpis">${k.map(x=>`<div class="kpi"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div>
- <div class="ov"><div><div style="font-size:30px">📊</div><b style="font-size:16px">Dashboard 样式待业务提供</b><div style="font-size:13px;color:var(--sub);margin-top:6px">来源：CXP Request Candidates #9 Remarks「dashboard」<br>PRD 第 8.1 节 · 占位</div></div></div></div>`;
-}
+ Object.assign(A,DA);const D=dash();
+ const body=D.tab==='sport'?dSport():D.tab==='acct'?dAcct():dOverview();
+ return `<div class="ph"><h1>Dashboard<span class="new inl">NEW</span></h1><div class="row"><button class="btn sm" data-act="dDefs">指标口径</button><button class="btn sm pri" data-act="dExport">导出 Excel</button></div></div>
+ <div class="banner new"><div>${DASH.masked?'<b>示意数据（已脱敏）</b>：页面结构和指标按 FY26 CXP SC Recap deck，数值、Account 名称和门店都已替换，不代表真实业务表现。真实数据版见 PRD 附件。':'<b>按 FY26 CXP SC Recap deck 还原</b>：总览、运动、Account 的 KPI 都用 deck 原值；运动 × Account 的拆分 deck 没给，按合计拟合，只做示意。'}正式版从活动、报名、签到明细实时计算。</div></div>
+ <div class="row" style="margin-bottom:4px"><select class="inp" style="width:290px" data-dsel="range"><option>FY26 YTD · ${DASH.period.fy26}</option><option>本月</option><option>上月</option><option>自定义时间段…</option></select>
+ <span class="row" style="gap:8px;font-size:14px"><button class="switch ${D.cmp?'on':''}" data-act="dCmp" aria-label="对比去年同期"></button>对比去年同期 <span style="color:var(--mute)">FY25 · ${DASH.period.fy25}</span></span></div>
+ <div class="dtabs">${[['overview','总览'],['sport','按运动'],['acct','按 Account']].map(([k,t])=>`<button class="${D.tab===k?'on':''}" data-act="dTab" data-v="${k}">${t}</button>`).join('')}</div>
+ ${body}
+ <div class="dnote">ND = ${ND_ACC.join('、')}（Nike Direct 门店）；其余 Account 为 NSP。${DASH.masked?'':`柱状图中 ${Object.entries(AS).map(([k,v])=>`${v} = ${k}`).join('，')}。`}Showup% = 签到次数 ÷ 报名次数。ⓘ 处的 deck 原值和同比口径对不上，Demo 已按口径重算，详见 PRD 第 8 节 Open Questions。</div>`}
+/* ===DASH-END=== */
+
+/* ================= 6. PLACEHOLDER ================= */
 function vLogin(){
  const el=document.createElement('div');el.className='login';
  el.innerHTML=`<div class="top">⚙︎<br>Sign in with your account to access nike.tech.nxp-portal</div>
