@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Promotion Flexibility — Greater China (MLC, HK, TW) Item-Level Discount Stacking</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#e8e8ec;--paper:#fff;--ink:#111;--muted:#4a4a55;--line:#dddde4;
+  --red:#dc2626;--red-soft:#fef2f2;--red-border:#fecaca;
+  --green:#059669;--green-soft:#ecfdf5;--green-border:#a7f3d0;
+  --blue:#2563eb;--blue-soft:#eff6ff;--blue-border:#bfdbfe;
+  --orange:#ea580c;--orange-soft:#fff7ed;--orange-border:#fed7aa;
+  --teal:#0f766e;--teal-soft:#f0fdfa;--teal-border:#99f6e4;
+  --purple:#7c3aed;--purple-soft:#f5f3ff;--purple-border:#ddd6fe;
+  --section-pad:40px 48px;
+}
+html{background:var(--bg);font-size:17px}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",Helvetica,Arial,sans-serif;
+  color:var(--ink);line-height:1.55;padding:32px 24px 48px;
+  display:flex;justify-content:center;
+}
+.doc{
+  width:min(1100px,100%);background:var(--paper);
+  border-radius:16px;box-shadow:0 4px 32px rgba(0,0,0,.08);overflow:hidden;
+}
+
+/* HERO */
+.hero{
+  padding:46px 48px 38px;border-bottom:3px solid var(--ink);
+  background:linear-gradient(180deg,#fafafa 0%,#fff 100%);
+}
+.hero .eyebrow{
+  font-size:.82rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--orange);margin-bottom:10px;
+}
+.hero h1{
+  font-size:2rem;font-weight:800;letter-spacing:-.3px;line-height:1.25;max-width:960px;
+}
+.hero .sub{
+  font-size:1.1rem;color:var(--muted);margin-top:16px;max-width:920px;line-height:1.6;
+}
+.hero .meta{
+  margin-top:20px;font-size:.92rem;color:var(--muted);
+  display:flex;flex-wrap:wrap;gap:10px 18px;
+}
+.hero .meta span{
+  padding:6px 12px;background:#f4f4f6;border-radius:6px;font-weight:600;color:var(--ink);
+}
+
+/* SECTIONS */
+section{padding:var(--section-pad);border-bottom:1px solid var(--line)}
+section:last-of-type{border-bottom:none}
+.section-label{
+  font-size:.82rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:10px;
+}
+section > h2{font-size:1.6rem;font-weight:800;margin-bottom:18px;line-height:1.2}
+section > p.lead{font-size:1.05rem;margin-bottom:20px;max-width:920px;line-height:1.6}
+
+/* Section themes */
+.section-current{background:var(--red-soft)}
+.section-data   {background:var(--orange-soft)}
+.section-req    {background:var(--green-soft)}
+.section-eo     {background:var(--blue-soft)}
+.section-summary{background:var(--teal-soft)}
+.section-next   {background:var(--purple-soft)}
+
+/* Compare row */
+.compare-row{
+  display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:20px 0 4px;
+}
+.compare-box{
+  padding:22px 24px;border-radius:12px;background:#fff;border:2px solid var(--line);
+}
+.compare-box.bad {border-color:var(--red-border);background:#fff}
+.compare-box.good{border-color:var(--green-border);background:var(--green-soft)}
+.compare-box .tag{
+  font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;
+  margin-bottom:8px;
+}
+.compare-box.bad  .tag{color:var(--red)}
+.compare-box.good .tag{color:var(--green)}
+.compare-box h3{font-size:1.2rem;font-weight:800;margin-bottom:10px;line-height:1.3}
+.compare-box ul{padding-left:1.2em;font-size:1rem}
+.compare-box li{margin-bottom:8px;line-height:1.5}
+
+/* Rule table */
+.rule-table{
+  width:100%;border-collapse:collapse;font-size:1rem;margin:18px 0 4px;
+  background:#fff;border-radius:10px;overflow:hidden;
+}
+.rule-table th,.rule-table td{
+  border:2px solid var(--line);padding:12px 16px;text-align:left;vertical-align:top;
+}
+.rule-table th{background:#e8e8ee;font-weight:800;font-size:.94rem}
+.rule-table td{line-height:1.45}
+.rule-table .in {color:var(--green);font-weight:700}
+.rule-table .out{color:var(--red);font-weight:700}
+.badge{
+  display:inline-block;padding:3px 10px;border-radius:999px;
+  font-size:.78rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;
+}
+.badge.auto   {background:var(--green-soft);color:var(--green);border:1px solid var(--green-border)}
+.badge.manual {background:var(--red-soft);  color:var(--red);  border:1px solid var(--red-border)}
+.badge.blocked{background:#222;color:#fff}
+
+/* Data table */
+.data-table{
+  width:100%;border-collapse:collapse;font-size:.95rem;margin:18px 0;
+  background:#fff;border-radius:10px;overflow:hidden;
+}
+.data-table th,.data-table td{
+  border:2px solid var(--line);padding:10px 12px;text-align:left;vertical-align:middle;
+}
+.data-table th{background:#e8e8ee;font-weight:800;font-size:.88rem;text-transform:uppercase;letter-spacing:.04em}
+.data-table td.num,.data-table th.num{text-align:right;font-variant-numeric:tabular-nums}
+.data-table .hl   {background:#fff7cc;padding:2px 6px;border-radius:4px}
+.data-table .hls  {background:#ffe587;padding:2px 6px;border-radius:4px;font-weight:700}
+.data-table .baseline{
+  display:inline-block;padding:2px 10px;border-radius:999px;
+  background:#f4f4f6;font-size:.78rem;font-weight:700;color:var(--muted);
+}
+.data-note{font-size:.92rem;color:var(--muted);line-height:1.55;margin-top:6px;max-width:920px}
+
+/* KPI grid */
+.kpi-grid{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:20px 0 6px;
+}
+.kpi-card{
+  padding:22px 18px;border-radius:12px;background:#fff;border:2px solid var(--blue-border);
+  text-align:center;
+}
+.kpi-card .lbl{
+  font-size:.82rem;font-weight:800;text-transform:uppercase;color:var(--muted);letter-spacing:.04em
+}
+.kpi-card .num{
+  font-size:2.4rem;font-weight:800;line-height:1;margin:8px 0 4px;color:var(--blue);
+}
+.kpi-card .unit{font-size:.95rem;font-weight:700;color:var(--ink)}
+.kpi-card .hint{font-size:.92rem;color:var(--muted);margin-top:8px;line-height:1.4}
+
+/* Requirement card */
+.req-card{
+  background:#fff;border-radius:12px;border:2px solid var(--green-border);
+  padding:24px 26px;margin-top:6px;
+}
+.req-card h3{font-size:1.2rem;font-weight:800;margin-bottom:12px;line-height:1.3}
+.req-card ul{padding-left:1.3em;font-size:1.05rem}
+.req-card li{margin-bottom:10px;line-height:1.55}
+
+/* Benefits / cost grids */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:6px}
+.col-card{
+  padding:22px 24px;border-radius:12px;background:#fff;border:2px solid var(--line);
+}
+.col-card.benefit{border-color:var(--green-border)}
+.col-card.risk   {border-color:var(--red-border)}
+.col-card .tag{
+  font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;
+  margin-bottom:8px;
+}
+.col-card.benefit .tag{color:var(--green)}
+.col-card.risk    .tag{color:var(--red)}
+.col-card h3{font-size:1.15rem;font-weight:800;margin-bottom:10px;line-height:1.3}
+.col-card ul{padding-left:1.2em;font-size:1rem}
+.col-card li{margin-bottom:8px;line-height:1.5}
+
+/* Summary */
+.summary-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:6px 0 20px;
+}
+.summary-cell{
+  padding:24px 20px;border-radius:12px;background:#fff;border:2px solid var(--teal-border);
+  text-align:center;
+}
+.summary-cell .num{font-size:2rem;font-weight:800;color:var(--teal);line-height:1}
+.summary-cell .lbl{font-size:1rem;margin-top:10px;color:var(--ink);line-height:1.4}
+.bottom-line{
+  margin-top:6px;padding:22px 26px;border-radius:12px;
+  background:#fff;border:2px dashed var(--teal-border);
+  font-size:1.08rem;line-height:1.65;color:var(--ink);max-width:980px;
+}
+.bottom-line .lbl{
+  display:inline-block;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--teal);font-weight:800;margin-bottom:8px;
+}
+
+/* Next step card */
+.next-card{
+  background:#fff;border-radius:12px;border:2px solid var(--purple-border);
+  padding:26px 28px;margin-top:6px;
+}
+.next-line{font-size:1.1rem;line-height:1.55;color:var(--ink)}
+.next-line strong{color:var(--purple)}
+.next-line + .next-line{margin-top:12px;font-size:1rem;color:var(--muted)}
+
+/* Requirement list */
+.req-source{font-size:.92rem;color:var(--muted);margin-top:14px;max-width:960px;line-height:1.55}
+.req-group{margin-top:28px}
+.req-group h3{font-size:1.2rem;font-weight:800;line-height:1.3}
+.req-group .group-sub{font-size:.95rem;color:var(--muted);margin-top:4px}
+.req-table td.id{font-weight:800;color:var(--green);white-space:nowrap;width:6%}
+.req-table th.asis{background:#fde8e8}
+.req-table th.need{background:#d9f5e8}
+.req-table .zh{display:block;font-size:.84rem;color:var(--muted);font-weight:500;margin-top:6px;line-height:1.45}
+.req-table .eg{display:block;font-size:.9rem;color:var(--muted);margin-top:6px;line-height:1.45}
+.req-table th.example{background:#fdf3c4}
+.req-table td.ex{background:#fffdf3;font-size:.9rem;line-height:1.45}
+.req-table .ex-setup{display:block;color:var(--muted);margin-bottom:8px}
+.req-table .ex-line{display:block;margin-bottom:6px}
+.req-table .ex-note{display:block;color:var(--muted);font-style:italic;margin-top:2px}
+.ex-tag{
+  display:inline-block;margin-right:6px;padding:1px 8px;border-radius:999px;
+  font-size:.74rem;font-weight:800;letter-spacing:.03em;text-transform:uppercase;vertical-align:1px;
+}
+.ex-tag.bad {background:var(--red-soft);color:var(--red);border:1px solid var(--red-border)}
+.ex-tag.good{background:var(--green-soft);color:var(--green);border:1px solid var(--green-border)}
+.ex-tag.neutral{background:#f4f4f6;color:var(--ink);border:1px solid var(--line)}
+
+/* Calculation example */
+.section-calc{background:#fefce8}
+.calc-sub{font-size:1.2rem;font-weight:800;margin:30px 0 4px;line-height:1.3}
+.calc-sub:first-of-type{margin-top:6px}
+.setup-card{border-color:#fde68a}
+.setup-card ul{list-style:none;padding-left:0}
+.setup-card li{padding-left:0}
+.pill{
+  display:inline-block;min-width:26px;padding:1px 8px;margin-right:6px;border-radius:999px;
+  background:#111;color:#fff;font-size:.8rem;font-weight:800;text-align:center;
+}
+.calc-table td.muted{color:var(--muted);font-size:.88rem}
+.calc-table tr.total td{background:#f4f4f6;font-weight:800}
+.calc-table td.final{font-weight:800}
+.outcome-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:18px 0 6px}
+.outcome{padding:20px 18px;border-radius:12px;background:#fff;border:2px solid var(--line)}
+.outcome.bad {border-color:var(--red-border)}
+.outcome.mid {border-color:var(--orange-border)}
+.outcome.good{border-color:var(--green-border);background:var(--green-soft)}
+.outcome .lbl{font-size:.8rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.outcome .num{font-size:2rem;font-weight:800;line-height:1;margin:10px 0 8px}
+.outcome.bad  .num{color:var(--red)}
+.outcome.mid  .num{color:var(--orange)}
+.outcome.good .num{color:var(--green)}
+.outcome p{font-size:.95rem;line-height:1.45}
+
+@media (max-width:860px){
+  .compare-row,.two-col,.kpi-grid,.summary-grid,.outcome-grid{grid-template-columns:1fr}
+}
+@page{size:A4;margin:12mm}
+@media print{
+  html{font-size:13.5px;background:#fff}
+  body{padding:0}
+  .doc{box-shadow:none;border-radius:0;width:100%}
+  section{break-inside:avoid-page}
+}
+</style>
+</head>
+<body>
+<article class="doc">
+
+  <!-- HERO -->
+  <header class="hero">
+    <p class="eyebrow">GC Retail · Pricing &amp; Promo · One Pager</p>
+    <h1>Promotion Flexibility — Greater China (MLC, HK, TW) Item-Level Discount Stacking</h1>
+    <p class="sub">
+      Greater China needs the promotion engine to automatically stack <strong>two layers of discount at item level</strong> — the same model already validated in TW (currently L1 system + L2 manual).
+      The goal: <strong>eliminate manual reprice across every GC store — MLC, HK, MC, TW</strong> — and turn promotion flexibility from a workaround in one market into a system capability available to all.
+      Today this is a <strong>system capability gap</strong>, not a strategy gap, and it is capping our liquidation speed, AUR and margin.
+      Section 3 lists the <strong>10 business requirements</strong> collected from ND Store Ops and Planning, and Section 4 walks through a worked calculation.
+    </p>
+    <div class="meta">
+      <span>Owner · GC Retail / Pricing &amp; Promo</span>
+      <span>Stakeholders · MLC 200+ Doors · TW 10 Doors · NVS · Tech</span>
+      <span>Data Window · WK52 (5/18–5/24)</span>
+      <span>Status · Proposal</span>
+    </div>
+  </header>
+
+  <!-- 1. CURRENT STATE -->
+  <section class="section-current">
+    <p class="section-label">Section 1</p>
+    <h2>Current state — TW relies on manual workaround, MLC is blocked at the system layer</h2>
+    <p class="lead">TW has proven the two-layer "base promo + category booster" model at item level, but the second layer is still <strong>manual</strong>. MLC cannot replicate it at 200+ door scale because the promotion engine does not support <strong>item-level multi-rule stacking</strong>.</p>
+
+    <div class="compare-row">
+      <div class="compare-box bad">
+        <p class="tag">GC / MLC today</p>
+        <h3>System cannot stack discounts at item level</h3>
+        <ul>
+          <li>Pricing engine can only push <strong>a single layer</strong> of base discount (e.g., flat 45% off).</li>
+          <li>Replicating TW's stacking across <strong>200+ doors</strong> requires manual reprice in every store — <strong>not executable</strong> at scale.</li>
+          <li>To chase liquidation, MLC falls back on <strong>deeper single-layer discounts</strong>, sacrificing AUR &amp; margin.</li>
+          <li>Even then, sell-through speed still trails TW (see Section 2).</li>
+        </ul>
+      </div>
+      <div class="compare-box good">
+        <p class="tag">TW today</p>
+        <h3>Two-layer stacking is live — but L2 is manual</h3>
+        <ul>
+          <li><strong>L1 base:</strong> FTW / APP / Bags — 1 pc 20% off · 2 pcs 30% off · 3+ pcs 35% off (system auto).</li>
+          <li><strong>L2 booster:</strong> Footwear extra 10% off · selected seasonal APP extra 25% off (manual).</li>
+          <li>Validated business model — but <strong>not scalable</strong> beyond TW's 10-door footprint.</li>
+        </ul>
+      </div>
+    </div>
+
+    <table class="rule-table">
+      <thead>
+        <tr>
+          <th style="width:18%">Layer</th>
+          <th>Rule</th>
+          <th style="width:18%">Scope</th>
+          <th style="width:18%">Execution</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>L1 Base Promo</strong></td>
+          <td>FTW / APP / Bags — 1 pc @ 20% off · 2 pcs @ 30% off · 3+ pcs @ 35% off</td>
+          <td>Full assortment</td>
+          <td><span class="badge auto">System (Auto)</span></td>
+        </tr>
+        <tr>
+          <td><strong>L2 Category Booster</strong></td>
+          <td>Footwear — additional <strong>10% off</strong> on top of L1</td>
+          <td>FTW</td>
+          <td><span class="badge manual">Manual</span></td>
+        </tr>
+        <tr>
+          <td><strong>L2 Category Booster</strong></td>
+          <td>Selected winter jackets / vests / long-sleeve tops / full-length pants / leggings — additional <strong>25% off</strong></td>
+          <td>APP (Seasonal)</td>
+          <td><span class="badge manual">Manual</span></td>
+        </tr>
+        <tr>
+          <td><strong>MLC Equivalent</strong></td>
+          <td>Cannot stack a second layer on top of the base promo at item level</td>
+          <td>200+ doors</td>
+          <td><span class="badge blocked">Not Executable</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 2. DATA EVIDENCE -->
+  <section class="section-data">
+    <p class="section-label">Section 2</p>
+    <h2>Evidence — same SKU pool, same week, TW outperforms MLC</h2>
+    <p class="lead">Scope: APP &amp; FTW SKUs in the WK52 extra-discount eligibility pool that were <strong>actively sold in both MLC (200+ doors) and TW (10 doors)</strong>. Note: NVS C/O products typically already carry a special MRP-based discount (current price), so Final MKD% runs higher than MKD% Plan.</p>
+
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Category</th>
+          <th>Market / Pool</th>
+          <th>Deepest Tier</th>
+          <th class="num">MKD% Plan</th>
+          <th class="num">Final MKD%</th>
+          <th class="num">AUR $</th>
+          <th class="num">Sls Qty</th>
+          <th class="num">Sls Amt $</th>
+          <th>Gap vs MLC</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>FTW</td>
+          <td>MLC @ 45% off</td>
+          <td>—</td>
+          <td class="num">45.0%</td>
+          <td class="num">61.3%</td>
+          <td class="num">40.8</td>
+          <td class="num">55,171</td>
+          <td class="num">2,250,011</td>
+          <td><span class="baseline">Baseline</span></td>
+        </tr>
+        <tr>
+          <td>FTW</td>
+          <td>TW + extra 10% off</td>
+          <td>3+ pcs @ 35% off</td>
+          <td class="num">41.5%</td>
+          <td class="num"><span class="hls">58.4%</span></td>
+          <td class="num"><span class="hls">48.2</span></td>
+          <td class="num">3,509</td>
+          <td class="num">406,603</td>
+          <td><strong>Final MKD% −3.0 pts · AUR +$7.4</strong></td>
+        </tr>
+        <tr>
+          <td>APP-Pant</td>
+          <td>MLC @ 40% off</td>
+          <td>2+ pcs @ 40% off</td>
+          <td class="num">40.0%</td>
+          <td class="num">46.3%</td>
+          <td class="num">33</td>
+          <td class="num">1,749</td>
+          <td class="num">57,242</td>
+          <td><span class="baseline">Baseline</span></td>
+        </tr>
+        <tr>
+          <td>APP-Pant</td>
+          <td>TW + extra 10% off</td>
+          <td>3+ pcs @ 35% off</td>
+          <td class="num">51.3%</td>
+          <td class="num"><span class="hls">56.7%</span></td>
+          <td class="num">31</td>
+          <td class="num">93</td>
+          <td class="num">2,885</td>
+          <td><strong>Final MKD% +10.4 pts · WOS ~8 wk faster</strong></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p class="data-note">
+      <strong>Interpretation — the same lever works in both directions.</strong>
+      On <strong>healthy</strong> categories (FTW), TW uses <em>less</em> total discount yet lifts AUR: <strong>−3.0 pts Final MKD%</strong> and <strong>+$7.4 AUR</strong> — <em>margin protection</em>.
+      On <strong>pressured</strong> categories (out-of-season APP-Pant, ~70% of liquidated APP), TW deliberately uses <em>more</em> discount to clear: <strong>+10.4 pts Final MKD%</strong> with <strong>~8 wk faster WOS</strong> — <em>accelerated liquidation</em>.
+      Both are products of the same capability — item-level stacking lets the business <strong>dial discount up or down by product · territory · inventory status</strong>. This is exactly what MLC's 200+ doors are leaving on the table today.
+    </p>
+  </section>
+
+  <!-- 3. REQUIREMENTS -->
+  <section class="section-req">
+    <p class="section-label">Section 3</p>
+    <h2>Requirement — systemized item-level multi-layer stacking</h2>
+    <p class="lead">We need the promotion engine to natively stack <strong>≥ 2 discount rules at item level</strong>, eliminating manual reprice across <strong>all Greater China stores — MLC, HK, MC and TW</strong>, so the flexibility TW has proven becomes a system capability available to every door, not a manual workaround in any one market.</p>
+
+    <div class="req-card">
+      <h3>Promotion Engine — Item-Level Multi-Layer Stacking (Greater China)</h3>
+      <ul>
+        <li>Enable <strong>system-automatic</strong> stacking of ≥ 2 discount rules on the same order / same SKU.</li>
+        <li>Rules configurable by <strong>category · gender · style · seasonal attribute · liquidation pool · territory</strong>.</li>
+        <li><strong>Requirement scope must cover MLC, HK, MC and TW</strong> — eliminate manual reprice across every GC store (including TW's current manual L2 booster) so all four markets share the same auto-stacking capability.</li>
+      </ul>
+    </div>
+
+    <p class="req-source"><strong>Full business requirement list (10 items).</strong> Collected by ND Store Ops with Planning (workshop Jan 28, 2026, updated Nov 24, 2026). Requirements are written to be platform-agnostic: whichever promotion system GC runs on must support them.</p>
+
+    <div class="req-group">
+      <h3>A. Promotion mechanics — how discounts are calculated (4)</h3>
+      <p class="group-sub">Today: Line Up promotions cannot stack with store-wide buy-N (满件) promotions, so only one layer of discount reaches the customer.</p>
+      <table class="rule-table req-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th style="width:21%">Requirement</th>
+            <th class="need" style="width:31%">What the business needs</th>
+            <th class="example">Example (illustrative prices)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="id">M1</td>
+            <td><strong>Configurable calculation order</strong><span class="zh">自定义活动计算顺序</span></td>
+            <td>The business sets, per event, the order in which promotions are applied — e.g. <strong>transaction-level first, then item-level</strong>.</td>
+            <td class="ex">
+              <span class="ex-setup">Jacket ¥1,000 · Line Up 30% off (item-level) · store-wide ¥100 off when basket ≥ ¥800 (transaction-level)</span>
+              <span class="ex-line"><span class="ex-tag neutral">Item first</span>¥1,000 × 0.7 = ¥700 → below ¥800, no ¥100 off → <strong>pays ¥700</strong></span>
+              <span class="ex-line"><span class="ex-tag neutral">Transaction first</span>¥1,000 ≥ ¥800 → ¥900 → × 0.7 → <strong>pays ¥630</strong></span>
+              <span class="ex-note">Same basket, ¥70 apart: the business must be able to choose the order. Full walkthrough in Section 4, Example B.</span>
+            </td>
+          </tr>
+          <tr>
+            <td class="id">M2</td>
+            <td><strong>Count toward the threshold, but no discount</strong><span class="zh">计件不计折</span></td>
+            <td>Items excluded from a promotion still <strong>count toward its quantity threshold</strong>, but receive no discount themselves.</td>
+            <td class="ex">
+              <span class="ex-setup">Store-wide "buy 3, extra 30% off"; fixed-price SKUs excluded · basket: tee ¥300 + shorts ¥200 + fixed-price shoe ¥399</span>
+              <span class="ex-line"><span class="ex-tag bad">Today</span>Shoe not counted → 2 pcs, threshold not met → <strong>pays ¥899</strong></span>
+              <span class="ex-line"><span class="ex-tag good">Needed</span>Shoe counts → 3 pcs met → tee ¥210 + shorts ¥140 + shoe ¥399 → <strong>pays ¥749</strong></span>
+              <span class="ex-note">The shoe helps the basket qualify but stays at ¥399.</span>
+            </td>
+          </tr>
+          <tr>
+            <td class="id">M3</td>
+            <td><strong>Extra discount by attribute on top of item-level promo</strong><span class="zh">Item Level 活动基础上 by category / gender 再额外折扣</span></td>
+            <td>On top of an item-level promotion, add a further discount targeted by <strong>category, gender or other product attributes</strong>.</td>
+            <td class="ex">
+              <span class="ex-setup">All APP 30% off · Women's Day (Mar 8): buy 2+ women's items, extra 20% off · basket: women's jacket ¥1,000 + women's leggings ¥500 + men's tee ¥300</span>
+              <span class="ex-line"><span class="ex-tag bad">Today</span>APP 30% off only → ¥700 + ¥350 + ¥210 → <strong>pays ¥1,260</strong></span>
+              <span class="ex-line"><span class="ex-tag good">Needed</span>Women's items × 0.7 × 0.8 → ¥560 + ¥280; men's tee stays ¥210 → <strong>pays ¥1,050</strong></span>
+              <span class="ex-note">The extra 20% only reaches the items that match the attribute (gender = women's).</span>
+            </td>
+          </tr>
+          <tr>
+            <td class="id">M4</td>
+            <td><strong>Line Up stacks with store-wide buy-N promotions</strong><span class="zh">Line Up 可以和全场满件活动叠加</span></td>
+            <td>Line Up SKUs can <strong>also join store-wide buy-N (满件) promotions</strong> — the same SKU carries both — instead of being blocked from them as today.</td>
+            <td class="ex">
+              <span class="ex-setup">Line Up jacket ¥1,000 + Line Up pants ¥500, both at 30% off · store-wide "buy 2, extra 10% off"</span>
+              <span class="ex-line"><span class="ex-tag bad">Today</span>Line Up SKUs cannot join the buy-N offer → ¥700 + ¥350 → <strong>pays ¥1,050</strong></span>
+              <span class="ex-line"><span class="ex-tag good">Needed</span>2 pcs, threshold met → × 0.7 × 0.9 → ¥630 + ¥315 → <strong>pays ¥945</strong></span>
+              <span class="ex-note">Each SKU carries two promotions at once; no manual reprice at the till.</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="req-group">
+      <h3>B. System configuration — how promotions are set up and maintained (6)</h3>
+      <p class="group-sub">These remove the manual back-end work that today makes complex campaigns slow and error-prone.</p>
+      <table class="rule-table req-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th style="width:24%">Requirement</th>
+            <th class="asis" style="width:33%">Today</th>
+            <th class="need">What the business needs</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="id">S1</td>
+            <td><strong>SKU exclusion list</strong><span class="zh">选择 / 上传不参加活动的 SKU</span></td>
+            <td>When a fixed-price (一口价) promotion overlaps a store-wide event, Tech must <strong>manually flag each fixed-price SKU</strong> in the back end to keep it out of the store-wide event.</td>
+            <td>Select SKUs to exclude directly from the event, <strong>or upload an exclusion SKU list</strong>.</td>
+          </tr>
+          <tr>
+            <td class="id">S2</td>
+            <td><strong>Bulk SKU upload, no cap</strong><span class="zh">活动清单直接上传，无数量限制</span></td>
+            <td>SKUs can only be copy-pasted, <strong>max 3,000 per entry</strong>.</td>
+            <td>Upload the promotion SKU list as a file, with <strong>no SKU limit</strong>.</td>
+          </tr>
+          <tr>
+            <td class="id">S3</td>
+            <td><strong>Store exclusion</strong><span class="zh">选择不参加活动的商店</span></td>
+            <td>Can only pick which stores <strong>join</strong>; cannot pick which stores are <strong>left out</strong>.</td>
+            <td>Pick the stores to exclude; <strong>all remaining stores participate</strong>.</td>
+          </tr>
+          <tr>
+            <td class="id">S4</td>
+            <td><strong>Landlord promotions stack with threshold discounts</strong><span class="zh">Landlord 活动可叠加满折</span></td>
+            <td>Setting a threshold % off (满折) together with a landlord promotion <strong>throws a system error</strong> (bundle promotions work normally).</td>
+            <td>Threshold % off <strong>can stack</strong> with landlord promotions.</td>
+          </tr>
+          <tr>
+            <td class="id">S5</td>
+            <td><strong>Full-overwrite SKU list updates</strong><span class="zh">同一活动 SKU List 完全覆盖</span></td>
+            <td>Changing the SKU list or prices mid-event means checking existing records <strong>one by one</strong> and manually deleting SKUs that should not change.</td>
+            <td>Re-upload the SKU list within the same event and it <strong>fully replaces</strong> the previous one.</td>
+          </tr>
+          <tr>
+            <td class="id">S6</td>
+            <td><strong>Promotion-first store assignment</strong><span class="zh">先设置活动，再选择参与店铺</span></td>
+            <td>Promotions can only be selected <strong>store by store</strong>.</td>
+            <td>Create the promotion once, <strong>then assign the list of participating stores</strong>.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 4. CALCULATION EXAMPLE -->
+  <section class="section-calc">
+    <p class="section-label">Section 4</p>
+    <h2>Worked calculation example</h2>
+    <p class="lead">Illustrative prices at an MLC store. Example A shows requirements M2, M3, M4 and S1 working together in one basket; Example B shows why M1 (calculation order) has to be configurable.</p>
+
+    <h3 class="calc-sub">Example A — Women's Day basket</h3>
+    <div class="two-col">
+      <div class="col-card setup-card">
+        <p class="tag" style="color:var(--orange)">Promotions in effect</p>
+        <ul>
+          <li><span class="pill">1</span><strong>Line Up (item-level):</strong> all APP 30% off</li>
+          <li><span class="pill">2</span><strong>Women's Day (item-level, by gender — M3):</strong> buy 2+ women's items, extra 20% off on those items</li>
+          <li><span class="pill">3</span><strong>Store-wide (transaction-level, stacks with Line Up — M4):</strong> buy 3+ pieces, extra 30% off. Fixed-price SKUs are on the exclusion list (S1).</li>
+        </ul>
+      </div>
+      <div class="col-card setup-card">
+        <p class="tag" style="color:var(--orange)">Customer basket (3 pieces)</p>
+        <ul>
+          <li><strong>Women's jacket</strong> (APP) — list ¥1,000</li>
+          <li><strong>Women's leggings</strong> (APP) — list ¥500</li>
+          <li><strong>Men's shoe</strong> (FTW, fixed price 一口价) — ¥399</li>
+        </ul>
+      </div>
+    </div>
+
+    <table class="data-table calc-table">
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th class="num">List price</th>
+          <th class="num">① APP 30% off</th>
+          <th class="num">② Women's extra 20% off</th>
+          <th class="num">③ 3+ pcs extra 30% off</th>
+          <th class="num">Customer pays</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Women's jacket</td>
+          <td class="num">¥1,000</td>
+          <td class="num">¥700</td>
+          <td class="num">¥560</td>
+          <td class="num">¥392</td>
+          <td class="num final">¥392</td>
+        </tr>
+        <tr>
+          <td>Women's leggings</td>
+          <td class="num">¥500</td>
+          <td class="num">¥350</td>
+          <td class="num">¥280</td>
+          <td class="num">¥196</td>
+          <td class="num final">¥196</td>
+        </tr>
+        <tr>
+          <td>Men's shoe (fixed price)</td>
+          <td class="num">¥399</td>
+          <td class="num muted">Not APP</td>
+          <td class="num muted">Not women's</td>
+          <td class="num muted">Excluded, but <strong>counts as 1 pc</strong> (M2)</td>
+          <td class="num final">¥399</td>
+        </tr>
+        <tr class="total">
+          <td>Basket total</td>
+          <td class="num">¥1,899</td>
+          <td class="num">¥1,449</td>
+          <td class="num">¥1,239</td>
+          <td class="num">¥987</td>
+          <td class="num"><span class="hls">¥987</span></td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="data-note">
+      <strong>Threshold check for ③:</strong> 3 pieces in the basket (jacket + leggings + the excluded shoe) → "buy 3+" is met. The shoe makes the basket qualify but stays at ¥399.
+      <strong>Effective discount on each women's APP item:</strong> 0.7 × 0.8 × 0.7 = 0.392 of list price, i.e. 60.8% off. Because all three rules here are percentages, the order they run in does not change the result.
+    </p>
+
+    <div class="outcome-grid">
+      <div class="outcome bad">
+        <p class="lbl">Today — single layer only</p>
+        <p class="num">¥1,449</p>
+        <p>Only ① applies. ② cannot be configured and ③ cannot stack with Line Up. Running the campaign as designed means <strong>manual reprice at the till</strong>.</p>
+      </div>
+      <div class="outcome mid">
+        <p class="lbl">Stacking, without M2</p>
+        <p class="num">¥1,239</p>
+        <p>① + ② stack, but the excluded shoe does not count, so the basket has only 2 eligible pieces and <strong>③ never triggers</strong>.</p>
+      </div>
+      <div class="outcome good">
+        <p class="lbl">All requirements met</p>
+        <p class="num">¥987</p>
+        <p>① + ② + ③ stack automatically and the excluded SKU counts toward the threshold. <strong>The campaign runs exactly as planned, with no manual work.</strong></p>
+      </div>
+    </div>
+
+    <h3 class="calc-sub">Example B — why calculation order matters (M1)</h3>
+    <p class="data-note" style="margin-top:0">One women's jacket at list ¥1,000. Line Up gives 30% off (item-level); a store-wide offer gives ¥100 off when the basket reaches ¥800 (transaction-level). Each step applies to the price left by the previous step.</p>
+    <table class="data-table calc-table">
+      <thead>
+        <tr>
+          <th>Calculation order</th>
+          <th>Step 1</th>
+          <th>Step 2</th>
+          <th class="num">Customer pays</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Item-level first</strong></td>
+          <td>30% off → ¥700</td>
+          <td>¥700 is below ¥800 → <strong>threshold not met</strong>, no ¥100 off</td>
+          <td class="num final">¥700</td>
+        </tr>
+        <tr>
+          <td><strong>Transaction-level first</strong></td>
+          <td>¥1,000 reaches ¥800 → ¥100 off → ¥900</td>
+          <td>30% off → ¥630</td>
+          <td class="num final">¥630</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="data-note">
+      <strong>Takeaway:</strong> once a promotion uses a fixed amount off or a spend threshold, the order decides both <em>whether</em> the threshold is met and the final price (here a ¥70 difference). The business needs to choose this per event, and the system spec must state which price each threshold is checked against.
+    </p>
+  </section>
+
+  <!-- 5. EO -->
+  <section class="section-eo">
+    <p class="section-label">Section 5</p>
+    <h2>EO — Estimated Outcome</h2>
+    <p class="lead">The business value is clear and measurable, not conceptual. The numbers below only cover two already-validated scenarios; once the capability is unlocked at system level, upside extends to more seasonal categories, event-driven campaigns and territory-specific strategies — annualized potential materially higher than $5M.</p>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <p class="lbl">FTW · Weekly REV Uplift</p>
+        <p class="num">~$0.4M</p>
+        <p class="unit">/ week</p>
+        <p class="hint">AUR Gap $7.4 × ~55K units (rough sizing)</p>
+      </div>
+      <div class="kpi-card">
+        <p class="lbl">FTW · Annualized REV Uplift</p>
+        <p class="num">~$5M</p>
+        <p class="unit">/ year</p>
+        <p class="hint">2 stacking events/month × 3-day weekend each</p>
+      </div>
+      <div class="kpi-card">
+        <p class="lbl">APP-Pant · Final MKD% Gap</p>
+        <p class="num">+10.4</p>
+        <p class="unit">pts (TW vs MLC)</p>
+        <p class="hint">Proves accelerated sell-through</p>
+      </div>
+      <div class="kpi-card">
+        <p class="lbl">APP-Pant · WOS Reduction</p>
+        <p class="num">−8</p>
+        <p class="unit">weeks</p>
+        <p class="hint">MLC 15 wk → closing in on TW's 7 wk</p>
+      </div>
+    </div>
+
+    <div class="col-card benefit">
+      <p class="tag">Quantified benefits</p>
+      <h3>Value released once stacking is systemized</h3>
+      <ul>
+        <li><strong>REV uplift:</strong> lift AUR without sacrificing units (FTW already showing +$7.4 AUR in TW).</li>
+        <li><strong>Faster liquidation:</strong> APP-Pant WOS 15 wk → TW's 7 wk band → frees shelf space, reduces season-end markdown risk.</li>
+        <li><strong>Margin protection:</strong> replace "deeper flat discount" with "layered precision discount" — fewer unnecessary giveaways.</li>
+        <li><strong>Workforce productivity:</strong> eliminate manual reprice hours and error rates across 200+ doors; compliance and CX improve together.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 6. TAKEAWAYS -->
+  <section class="section-summary">
+    <p class="section-label">Section 6</p>
+    <h2>Takeaways</h2>
+
+    <div class="summary-grid">
+      <div class="summary-cell">
+        <div class="num">1</div>
+        <div class="lbl"><strong>System gap, not strategy gap</strong> — promotion engine cannot stack at item level</div>
+      </div>
+      <div class="summary-cell">
+        <div class="num">2</div>
+        <div class="lbl"><strong>TW already proves the value</strong> — +$7.4 AUR · +10.4 pts MKD% · 8 wk faster WOS</div>
+      </div>
+      <div class="summary-cell">
+        <div class="num">3</div>
+        <div class="lbl"><strong>Conservative EO ≈ $5M / yr</strong> on FTW alone — broader upside on APP &amp; seasonal</div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- 7. NEXT STEP -->
+  <section class="section-next">
+    <p class="section-label">Section 7</p>
+    <h2>Next step</h2>
+    <div class="next-card">
+      <p class="next-line"><strong>Global team to assess feasibility and propose a solution</strong> for item-level multi-layer discount stacking across MLC · HK · MC · TW, covering the 10 requirements in Section 3.</p>
+      <p class="next-line">Platform context: today only GC sets up promotions in DCN, which is being sunset globally. The assessment should include whether JE, used by other GEOs, can meet these requirements.</p>
+    </div>
+  </section>
+
+</article>
+</body>
+</html>
