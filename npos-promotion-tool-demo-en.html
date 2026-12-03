@@ -117,6 +117,11 @@
   .tier{display:grid;grid-template-columns:70px 1fr 1fr 34px;gap:10px;align-items:center;margin-bottom:8px}
   .tier .lv{font-size:12px;color:var(--muted);font-weight:600}
   .tier .x{color:var(--muted);text-align:center;cursor:pointer}
+  .chgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+  .chg-o .opt b{white-space:nowrap}
+  .chg-h{font-size:12px;color:var(--muted);font-weight:600;margin-bottom:4px}
+  .chg-o{display:grid;gap:8px}
+  .chg-o .opt{margin-bottom:0}
   .itier{display:grid;grid-template-columns:56px 1.7fr 1fr 28px;gap:10px;align-items:start;margin-bottom:12px}
   .itier.hd{margin-bottom:4px;font-size:12px;color:var(--muted)}
   .itier .lv{font-size:12px;color:var(--muted);font-weight:600;padding-top:6px}
@@ -131,6 +136,22 @@
   .it-up .sm{font-size:12px;color:var(--muted)}
   .it-up.empty{border-style:dashed;color:var(--accent);cursor:pointer;justify-content:space-between}
   .box{border:1px dashed #cfcfcf;border-radius:10px;padding:14px;background:#fcfcfc}
+  .box.drop.over{border-color:var(--accent);background:#f3f7ff}
+  .excl{border-left:3px solid var(--amber)}
+  .excl .how{grid-template-columns:repeat(3,1fr)}
+  .ex-sum{font-size:13px;color:var(--sub);background:#fafafa;border-radius:8px;padding:8px 10px;display:flex;align-items:center;gap:8px}
+  .cond{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fcfcfc}
+  .cond-r{display:grid;grid-template-columns:96px 1fr;gap:8px;align-items:start;padding:5px 0;border-bottom:1px dashed #eee}
+  .cond-r:last-of-type{border-bottom:0}
+  .cond-l{font-size:12px;color:var(--muted);padding-top:5px}
+  .cond .chips{gap:5px}.cond .chip{padding:3px 9px;font-size:12px}
+  .cond .hint{margin-top:8px}
+  .cond.sm{padding:8px 10px;margin-top:6px}.cond.sm .cond-r{grid-template-columns:70px 1fr}
+  .cpn{border:1px solid var(--line);border-radius:10px;padding:12px;background:#fcfcfc;margin-top:8px}
+  .cpn .sm-l{font-size:12px;color:var(--muted);margin-bottom:4px}
+  table.res td,table.res th{font-size:12px;white-space:nowrap}
+  table.res td.hit{white-space:normal;min-width:150px}
+  textarea.desc{min-height:110px;line-height:1.7}
   .upload{display:flex;gap:14px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:14px;background:#fff}
   .upload .file{width:40px;height:48px;border-radius:6px;background:var(--green-soft);color:var(--green);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px}
   .kv{display:grid;grid-template-columns:110px 1fr;gap:8px 12px;font-size:13px}
@@ -328,7 +349,7 @@ const SC = {
   spend:{how:'group', grp:'FY27 Running Shoes RUN', file:'WK28_RunningShoe_SpendSave_List.csv', rows:652, skip:12, attr:['Footwear FTW','Running RUN'], n:640, fp:12},
   txn:  {how:'all', n:18420, fp:1086},
   txnq: {how:'all', n:18420, fp:1086, cntOnly:true},
-  boost:{how:'attr', grp:'All Footwear FTW', file:'WK28_Footwear_Booster_List.csv', rows:4820, skip:0, attr:['Footwear FTW'], n:4820, fp:63},
+  boost:{how:'cond', grp:'All Footwear FTW', file:'WK28_Footwear_Booster_List.csv', rows:4820, skip:0, attr:['Footwear FTW'], n:4820, fp:63},
 };
 /* ---------- Fixed Price ---------- */
 const FP={lock:true, lowOk:false, filter:'all'};
@@ -421,21 +442,154 @@ function vCPrice(){
       <div class="note warn">current price changes: final prices of these promotions change with it (discount level unchanged); live promotions use the new price once the new current price takes effect.</div></div>
   </div></div>`;
 }
+/* ---------- Files: real read / download ---------- */
+function dlCsv(name,rows){ const esc=v=>{ v=String(v??''); return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(esc).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },800); window.__lastDl={name,rows}; toast(`Downloaded ${name} (${num(rows.length-1)} )`); }
+const fileIn = h => `<input type="file" accept=".csv,.txt,.tsv,.xlsx,.xls" hidden onchange="${h}">`;
+function dlTpl(){ dlCsv('SKU_list_template.csv',[['SKU','Note'],['FD2722-002','Style-color: all sizes eligible'],['FD2722-002-42','SKU: only size 42 eligible'],['CW2288-111','']]); }
+const loadJs = src => new Promise((ok,no)=>{ const e=document.createElement('script'); e.src=src; e.onload=ok; e.onerror=no; document.head.appendChild(e); });
+const SKU_RE=[[/^[A-Z]{1,3}\d{3,5}-\d{3}[-_ ][A-Z0-9.\/]{1,5}$/,'SKU (with size)'],[/^[A-Z]{1,3}\d{3,5}-\d{3}$/,'Style-color'],[/^[A-Z]{1,3}\d{3,5}$/,'Style Code'],[/^\d{12,14}$/,'Barcode UPC / EAN']];
+async function readSkuFile(f){
+  const ext=(f.name.split('.').pop()||'').toLowerCase(); let rows;
+  if(ext==='xlsx'||ext==='xls'){
+    if(!window.XLSX){ toast('Loading the Excel parser…'); try{ await loadJs('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'); }catch(e){ throw new Error('Excel parser failed to load (needs internet); save as CSV and upload again'); } }
+    const wb=XLSX.read(await f.arrayBuffer(),{type:'array'}); rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''});
+  } else if(['csv','txt','tsv'].includes(ext)){
+    const txt=(await f.text()).replace(/^\ufeff/,''), l0=txt.split(/\r?\n/)[0], sep=l0.includes('\t')?'\t':(!l0.includes(',')&&l0.includes(';'))?';':',';
+    rows=txt.split(/\r?\n/).map(l=>l.split(sep).map(x=>x.trim().replace(/^"(.*)"$/,'$1')));
+  } else throw new Error('Only CSV / TXT / Excel (.xlsx) files are supported');
+  return parseSku(rows,f.name);
+}
+function parseSku(rows,name){
+  rows=rows.filter(r=>r&&r.some(c=>String(c??'').trim()!==''));
+  if(!rows.length) throw new Error(`${name} is an empty file`);
+  const hd=rows[0].map(c=>String(c??'').trim()); let col=hd.findIndex(c=>/sku|style|material|product ?code|\u6b3e\u53f7|\u6b3e\u8272|\u8d27\u53f7|\u5546\u54c1\u7f16\u7801/i.test(c)), start=1;
+  if(col<0){ col=0; start=SKU_RE.some(([re])=>re.test(hd[0].toUpperCase()))?0:1; }
+  const seen={}, out=[], kinds={}; let ok=0;
+  rows.slice(start).forEach((r,i)=>{ const line=i+start+1, v=String(r[col]??'').trim().toUpperCase().replace(/\s+/g,' '); let st, kind='';
+    if(!v) st='Style code empty';
+    else if(seen[v]) st=`Duplicate (same as row ${seen[v]} )`;
+    else { const m=SKU_RE.find(([re])=>re.test(v)); if(m){ st='ok'; kind=m[1]; kinds[kind]=(kinds[kind]||0)+1; ok++; seen[v]=line; } else st='Invalid format'; }
+    out.push({line,v,st,kind}); });
+  return {name,col:start?(hd[col]||`column ${col+1}`):'Column 1 (no header)',total:out.length,ok,kinds,rows:out};
+}
+function pgUpResult(f){
+  const bad=f.rows.filter(r=>r.st!=='ok'), show=[...bad.slice(0,4),...f.rows.filter(r=>r.st==='ok').slice(0,8-Math.min(4,bad.length))];
+  return `<div class="upload"><div class="file">${(f.name.split('.').pop()||'').toUpperCase()}</div><div style="flex:1"><b>${f.name}</b><div style="color:var(--muted);font-size:12px">Just uploaded · ${num(f.total)} rows · column read:${f.col} · ${Object.entries(f.kinds).map(([k,v])=>`${k} ${num(v)}`).join(' / ')||'no valid rows'}</div></div>
+    <div style="text-align:right"><span class="tag g">Eligible: ${num(f.ok)} styles</span>${bad.length?`<div style="margin-top:4px"><span class="tag a">${bad.length} rows with problems, not added to the group</span></div>`:''}</div><label class="btn mini" onclick="event.stopPropagation()">Re-upload${fileIn('pgRead(this)')}</label></div>
+    <table class="calc pg-prev" style="margin-top:10px"><tr><th>rows</th><th>Value in file</th><th>Recognized as</th><th>Result</th></tr>${show.map(r=>`<tr><td>${r.line}</td><td class="mono">${r.v||'(empty)'}</td><td>${r.kind||'—'}</td><td>${r.st==='ok'?'<span class="tag g">Passed</span>':`<span class="tag r">${r.st}</span>`}</td></tr>`).join('')}</table>
+    <div class="row" style="justify-content:space-between;margin-top:6px"><span class="hint" style="font-size:12px;color:var(--muted)">Showing ${show.length} / ${num(f.total)} rows; a SKU with size makes only that size eligible</span>${bad.length?'<a class="btn ghost mini" onclick="pgDlBad()">Download issue rows</a>':''}</div>`;
+}
+
+/* ---------- Coupon (existing DCN feature) ---------- */
+const CPN={on:false,type:'SINGLE',count:250,uses:3,codes:null,last:60014402700000};
+function setCpn(k,v){ CPN[k]=v; if(k==='type'||k==='count') CPN.codes=null; render(); }
+function genCpn(){ const n=Math.max(1,Math.min(99999,parseInt(CPN.count)||1)); CPN.count=n; CPN.codes={from:CPN.last+1,to:CPN.last+n,n}; CPN.last+=n; toast(`Generated ${num(n)} coupon codes:${CPN.codes.from} – ${CPN.codes.to}`); render(); }
+function dlCpn(){ const c=CPN.codes, rows=[['Coupon code','Coupon type','Uses per code','Promotion','Start','End']]; for(let i=c.from;i<=c.to;i++) rows.push([String(i),CPN.type,CPN.type==='SINGLE'?1:CPN.uses,'WK27 Weekend Apparel Buy More','2027-07-03 00:00','2027-07-06 23:59']); dlCsv(`WK27_Coupons_${c.n}.csv`,rows); }
+function cpnBlock(){
+  const o=(on,b,sm,v)=>`<div class="opt ${on?'on':''}" onclick="setCpn('on',${v})"><span class="rd"></span><div><b>${b}</b><small>${sm}</small></div></div>`, c=CPN.codes;
+  return `<div class="field cpn-f"><label>Coupon <span style="font-weight:400;color:var(--muted)">DCN existing feature: customers get this promotion only with a coupon code; often used for member rewards</span></label>
+    <div class="how" style="grid-template-columns:1fr 1fr">${o(!CPN.on,'No coupon needed','Applies automatically when conditions are met (default)',false)}${o(CPN.on,'Coupon required','Applies only after the code is scanned at checkout or the member picks the coupon in the mini program',true)}</div>
+    ${CPN.on?`<div class="cpn"><div style="display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px">
+      <div><div class="sm-l">Coupon type</div><select class="inp" onchange="setCpn('type',this.value)"><option value="SINGLE" ${CPN.type==='SINGLE'?'selected':''}>SINGLE · each code usable once</option><option value="MULTI" ${CPN.type==='MULTI'?'selected':''}>MULTI · each code usable multiple times</option></select></div>
+      <div><div class="sm-l">Quantity (codes)</div><input class="inp" id="cpnCnt" type="number" min="1" value="${CPN.count}" onchange="setCpn('count',this.value)"></div>
+      <div><div class="sm-l">Uses per code</div><input class="inp" type="number" min="2" value="${CPN.type==='SINGLE'?1:CPN.uses}" ${CPN.type==='SINGLE'?'disabled':''} onchange="setCpn('uses',this.value)"></div></div>
+      ${c?`<div class="upload" style="margin-top:10px"><div class="file">CPN</div><div style="flex:1"><b>Generated ${num(c.n)} coupon codes</b><div class="mono" style="font-size:12px;color:var(--muted)">${c.from} – ${c.to} (14-digit sequential)</div></div><a class="btn mini" onclick="dlCpn()">Download codes (CSV)</a><a class="btn mini" onclick="genCpn()">Regenerate</a></div>`
+        :`<a class="btn pri" style="margin-top:10px" onclick="genCpn()">Generate codes</a>`}
+      <div class="hint">Codes are 14 digits and sequential within a batch; a new range in the same region continues from where the last one ended, so codes never repeat. After generating, hand the codes to the PassPlay team to bind the member reward (Member Unlock); store POS runs this promotion only when it finds the code in the cart.</div></div>`:''}</div>`; }
+const cpnKV = () => `<dt>Coupon</dt><dd>${CPN.on?`Coupon required · ${CPN.type}${CPN.type==='MULTI'?` · up to ${CPN.uses} uses per code`:' · 1 use per code'} · ${CPN.codes?`${num(CPN.codes.n)} codes (<span class="mono">${CPN.codes.from} – ${CPN.codes.to}</span>)`:'<span style="color:var(--red)">codes not generated yet</span>'}`:'No coupon needed'}</dd>`;
+const cpnCheck = () => !CPN.on?'':CPN.codes?`<div class="note ok">✓ Generated ${num(CPN.codes.n)} coupon codes; remember to hand them to PassPlay to bind the member reward</div>`:'<div class="note warn">! Coupon required but no codes yet: go back to step 1 and generate them before submitting</div>';
+
+/* ---------- Step 5: lowest final price ---------- */
+const RES_SKUS=[
+  ['FD2722-002','Pegasus 41 Running Shoe','Men','Footwear FTW','Running RUN','Pegasus',['40','42','44','45'],1000,['FTW','RUN','A'],['WK27 Flash Deal A']],
+  ['FD2723-100','Pegasus 41 Women Running Shoe','Women','Footwear FTW','Running RUN','Pegasus',['36','38'],1000,['FTW','RUN','A'],['WK27 Flash Deal A']],
+  ['DV3853-001','Pegasus 40 Running Shoe (last season)','Men','Footwear FTW','Running RUN','Pegasus',['42','44'],900,['FTW','RUN'],[]],
+  ['CW2288-111','Air Force 1','Unisex','Footwear FTW','Sportswear NSW','Air Force 1',['38','42','46'],799,['FTW','B'],['WK27 Flash Deal B']],
+  ['DD1391-100','Dunk Low Fixed Price','Unisex','Footwear FTW','Sportswear NSW','Dunk',['40','42'],899,['FTW','FP'],['PH Fixed Price Items']],
+  ['FB7582-010','Tech Fleece Hoodie','Men','Apparel APP','Sportswear NSW','Tech Fleece',['M','L','XXL'],900,['APP','A'],['WK27 Flash Deal A']],
+  ['FZ5410-063','Club Pants','Women','Apparel APP','Sportswear NSW','Club',['S','M'],500,['APP'],[]],
+  ['FN3880-100','Sportswear T Shirt','Women','Apparel APP','Sportswear NSW','—',['S','XL'],300,['APP'],['Exclusion list']],
+  ['DX5555-010','Jordan Basketball Shorts','Men','Apparel APP','Jordan','Air Jordan 1',['L','XXL'],400,['APP','BB'],['WK27 Flash Deal B']],
+  ['DZ4512-002','Heritage Backpack','Unisex','Equipment EQ','Sportswear NSW','—',['One size'],400,['ACC','B'],['WK27 Flash Deal B','FY27 Collab Limited']]];
+const RES_CP={'DV3853-001':630,'CW2288-111':559}, RES_FP={'DD1391-100':599};
+const BEST={qty:[.6,'Buy 3, 40% off','Buy 3 eligible items in one order'],spend:[.8,'Spend ¥1,500, get ¥300 off','Eligible items reach ¥1,500 in one order (prorated by amount, at most 20% off)'],txn:[.55,'Order ≥ ¥988, 45% off','Order ¥988+'],txnq:[.65,'Order of 3 items, 35% off','Order of 3+ items'],boost:[.9,'Booster extra 10% off','Also gets the base promotion above']};
+const zheR = t => { const p=String(t||'').match(/(\d+(?:\.\d+)?)\s*% *off/i); if(p) return 1-p[1]/100; const m=String(t||'').match(/(\d+(?:\.\d+)?)\s*\u6298/); if(!m) return null; const v=+m[1]; return v>=10?v/100:v/10; };
+const zheTxt = r => `${Math.round((1-r)*1000)/10}% off`;
+function inRule(id,x){
+  const s=sc(id);
+  if(id==='fp') return RES_FP[x.code]!=null;
+  if(id==='item'){ let best=null; ITEM_TIERS.forEach((r,i)=>{ const z=zheR(r.off), hit=r.how==='all'||(r.how==='group'&&x.groups.includes(r.grp))||(r.how==='cond'&&condHit(r.cond||{},x));
+    if(hit&&z&&(!best||z<best.z)) best={z,i}; }); return best&&{r:best.z,n:`Item discount · tier ${best.i+1} ${zheTxt(best.z)}`,c:'Applies directly'}; }
+  const hit=s.how==='cond'?condHit(COND[id]||{},x):s.how==='all'?true:T(id).cb.elig(x.tags);
+  return hit&&{r:BEST[id][0],n:BEST[id][1],c:BEST[id][2]};
+}
+function lowest(ids,x){
+  const base=RES_CP[x.code]??x.p, exFp=EXCL.fp&&x.tags.includes('FP'), exL=EXCL.list&&x.groups.includes('Exclusion list'), exG=EXCL.grp&&x.groups.includes('FY27 Collab Limited');
+  let cur=base, hits=[], conds=[], lock=false;
+  ids.forEach((id,k)=>{ if(lock) return;
+    if(id!=='fp'&&(exFp||exL||exG)) return;
+    if(k>0&&hits.length&&mode(id)!=='stack') return;
+    const h=inRule(id,x); if(!h) return;
+    if(id==='fp'){ cur=RES_FP[x.code]; hits.push(`${ids.length>1?CIRC[k]+' ':''}Fixed price ¥${cur}`); lock=ids.length>1&&FP.lock; return; }
+    cur=cur*h.r; hits.push(`${ids.length>1?CIRC[k]+' ':''}${h.n}`); if(h.c!=='Applies directly') conds.push(h.c); });
+  const why=!hits.length?(exFp?'Fixed-price item, excluded':exL?'In the exclusion list':exG?'FY27 Collab limited, excluded':'Not in promotion scope'):'';
+  return {...x,base,fin:Math.floor(cur*10+1e-6)/10,hits,conds,why};
+}
+const resRows = ids => RES_SKUS.flatMap(([code,n,gender,cat,sport,silo,sizes,p,tags,groups])=>sizes.map(size=>lowest(ids,{code,n,gender,cat,sport,silo,size,p,tags,groups})));
+function dlRes(type){ const ids=IDS(type), rows=resRows(ids);
+  dlCsv(`${ids.length>1?'WK29_Combo':'WK27_'+T(ids[0]).name}_lowest_price.csv`,[['SKU','Product','Gender','Category','Sport','Silo','Size','MSRP','current price','Base Price','Rules hit (in order)','Condition to get it','Lowest final price','vs. MSRP'],
+    ...rows.map(r=>[`${r.code}-${r.size}`,r.n,r.gender,r.cat,r.sport,r.silo,r.size,r.p,RES_CP[r.code]??'',r.base,r.hits.join(' → ')||r.why,r.conds.join('; ')||(r.hits.length?'Applies directly':''),r.fin,r.hits.length?zheTxt(r.fin/r.p):'Full price'])]); }
+function resCard(ids){
+  const rows=resRows(ids), hit=rows.filter(r=>r.hits.length), min=hit.length?hit.reduce((a,r)=>r.fin/r.p<a.fin/a.p?r:a):null, type=ids.join(',');
+  return `<div class="card res-card" style="margin-top:16px"><h3>Discount result check <small>The lowest price each SKU can sell at in this promotion; download for business to check</small></h3>
+    <div class="row" style="gap:16px;margin-bottom:10px"><div class="stat"><span class="v">${rows.length}</span><span class="l">Sample SKUs</span></div><div class="stat"><span class="v">${hit.length}</span><span class="l">Discounted</span></div><div class="stat"><span class="v">${min?zheTxt(min.fin/min.p):'—'}</span><span class="l">Deepest discount (vs. MSRP)${min?' · '+min.n:''}</span></div>
+      <a class="btn pri" style="margin-left:auto" onclick="dlRes('${type}')">Download lowest prices (CSV)</a></div>
+    <div style="overflow:auto"><table class="calc res"><tr><th>SKU</th><th>Product</th><th>Size</th><th style="text-align:right">MSRP</th><th style="text-align:right">Base Price</th><th>Rules hit (in order)</th><th>Condition to get it</th><th style="text-align:right">Lowest final price</th><th>vs. MSRP</th></tr>
+    ${rows.slice(0,10).map(r=>`<tr${r.hits.length?'':' style="color:var(--muted)"'}><td class="mono">${r.code}-${r.size}</td><td>${r.n}</td><td>${r.size}</td><td style="text-align:right">${money(r.p)}</td><td style="text-align:right">${money(r.base)}${RES_CP[r.code]?'<div style="font-size:11px;color:var(--muted)">current price</div>':''}</td><td class="hit">${r.hits.join(' → ')||r.why}</td><td class="hit">${r.conds.join('; ')||(r.hits.length?'Applies directly':'—')}</td><td style="text-align:right"><b>${money(r.fin)}</b></td><td>${r.hits.length?zheTxt(r.fin/r.p):'Full price'}</td></tr>`).join('')}</table></div>
+    <div class="note">Showing the first 10 rows; the download has every SKU (in production: every SKU × size in scope). “Lowest final price” = the price when the customer meets every condition; it follows the step 3 exclusions, stacking and size conditions, so business can check it row by row.</div></div>`;
+}
+
+/* ---------- Promotion description: auto-generated ---------- */
+const DESC={edited:null};
+const scopeTxt = id => { const d=SC[id], h=sc(id).how; return h==='all'?'All products':h==='group'?`product group “${d.grp}”`:h==='upload'?`List ${d.file} `:condLabel(COND[id]||{}); };
+const ruleTxt = (id,multi) => { const t=T(id);
+  if(id==='item') return ITEM_TIERS.map(r=>`${tierLab(r)} ${String(r.off||'discount TBD').replace(/\uff08.*?\uff09/,'')}`).join(', ');
+  if(id==='fp') return `Fixed Price List ${num(fpOk())} items sold at list price${multi&&FP.lock?', and excluded from other rules':''}`;
+  if(id==='boost') return `On top of the base-promotion price, ${scopeTxt(id)} Extra 10% off`;
+  const rules=(multi&&t.cb.rules)||t.rules;
+  return `${scopeTxt(id)}, `+rules.map(r=>`${r.a} ${String(r.b).replace(/\uff08.*?\uff09/,'')}`).join(', '); };
+function genDesc(ids){
+  const multi=ids.length>1, nm=multi?'WK29 Weekend Combo Promotion':`WK27 ${T(ids[0]).name}`, per=multi?'2027-07-17 to 07-19':'2027-07-03 to 07-06';
+  const ex=[EXCL.fp&&!(ids.length===1&&ids[0]==='fp')?'Fixed Price Items':'',EXCL.list?'exclusion list (36 items)':'',EXCL.grp?'FY27 Collab Limited':''].filter(Boolean);
+  return [`${nm} | ${chOn().map(c=>c.name).join(' / ')} · ${per}: ${ids.map((id,k)=>`${multi?CIRC[k]:''}${T(id).name}: ${ruleTxt(id,multi)}${k>0&&id!=='boost'&&mode(id)==='stack'?' (stacked on the previous discounted price)':''}`).join('; ')}`,
+    ex.length?`Not eligible: ${ex.join(', ')}`:'',
+    CPN.on?`Coupon required (${CPN.type}, ${CPN.type==='MULTI'?`each code usable ${CPN.uses} times, `:''}Total ${num(CPN.codes?CPN.codes.n:CPN.count)} codes)`:'',
+    OPT.wo&&woOn()?'Live on store POS and @Wo mini-program stores':'Live on store POS'].filter(Boolean).join('. ')+'. '; }
+function descCard(ids){
+  return `<div class="card" style="margin-bottom:16px"><h3>Promotion description <small>Auto-generated from your choices; editable</small></h3>
+    <textarea class="inp desc" id="descTxt" oninput="DESC.edited=this.value">${DESC.edited??genDesc(ids)}</textarea>
+    <div class="row" style="gap:6px;margin-top:8px"><a class="btn mini" onclick="DESC.edited=null;render();toast('Regenerated from the current setup')">Regenerate</a><a class="btn mini" onclick="const v=document.getElementById('descTxt').value;navigator.clipboard&&navigator.clipboard.writeText(v).catch(()=>{});toast('Description copied')">Copy</a>
+    <span class="hint" style="margin-left:6px;font-size:12px;color:var(--muted)">Used in approval, the list and notifications; click “Regenerate” after changing channels, rules, exclusions or coupons</span></div></div>`; }
+
 /* ---------- Item discount: products chosen per level ---------- */
-const IT_HOW=[['all','All products'],['group','Product groups'],['upload','Upload list']];
+const IT_HOW=[['all','All products'],['group','Product groups'],['cond','By condition'],['upload','Upload list']];
 const ITEM_TIERS=[{how:'group',grp:'WK27 Flash Deal A',off:'45% off'},{how:'group',grp:'WK27 Flash Deal B',off:'30% off'}];
-const tierN = r => r.how==='all'?CP_TOTAL:r.how==='group'?(PGROUPS.find(g=>g.name===r.grp)||{n:0}).n:(r.file?r.n:0);
-const tierLab = r => r.how==='all'?'All products':r.how==='group'?r.grp:r.file?r.file:'no list uploaded';
+const tierN = r => r.how==='all'?CP_TOTAL:r.how==='group'?(PGROUPS.find(g=>g.name===r.grp)||{n:0}).n:r.how==='cond'?condN(r.cond||{}):(r.file?r.n:0);
+const tierLab = r => r.how==='all'?'All products':r.how==='group'?r.grp:r.how==='cond'?condLabel(r.cond||{}):r.file?r.file:'no list uploaded';
 function syncItem(){ const d=SC.item, all=ITEM_TIERS.some(r=>r.how==='all'); d.n=all?CP_TOTAL:ITEM_TIERS.reduce((a,r)=>a+tierN(r),0); d.fp=all?SC.txn.fp:36; d.label=ITEM_TIERS.map(tierLab).join(' / '); }
-function setTier(i,k,v){ const r=ITEM_TIERS[i]; r[k]=v; if(k==='how'&&v==='group'&&!r.grp) r.grp=PGROUPS[0].name; syncItem(); render(); }
-function upTier(i){ const r=ITEM_TIERS[i]; Object.assign(r,{how:'upload',file:`WK27_Level${i+1}_list.csv`,rows:430,skip:6,n:424}); syncItem(); render(); toast(`Level ${i+1}: uploaded ${r.file}, eligible ${r.n} styles,${r.skip} styles not on sale, auto-ignored`); }
+function setTier(i,k,v){ const r=ITEM_TIERS[i]; r[k]=v; if(k==='how'&&v==='group'&&!r.grp) r.grp=PGROUPS[0].name; if(k==='how'&&v==='cond'&&!r.cond) r.cond={cat:['Footwear FTW']}; syncItem(); render(); }
+async function upTier(i,inp){ const f=inp.files&&inp.files[0]; if(!f) return; try{ const x=await readSkuFile(f), r=ITEM_TIERS[i];
+  Object.assign(r,{how:'upload',file:x.name,rows:x.total,skip:x.total-x.ok,n:x.ok}); syncItem(); render(); toast(`Level ${i+1}: read ${x.name}, eligible ${num(x.ok)} styles${r.skip?`, ${r.skip} rows with problems ignored`:''}`); }catch(e){ toast(e.message); } }
 function addTier(){ ITEM_TIERS.push({how:'upload',off:''}); syncItem(); render(); }
 function rmTier(i){ if(ITEM_TIERS.length<2){ toast('Keep at least one level'); return; } ITEM_TIERS.splice(i,1); syncItem(); render(); }
 function itemTiers(){
-  const detail=(r,i)=> r.how==='all' ? `<div class="it-d">All products on sale: ${num(CP_TOTAL)} styles; exclude products that should not join under “Exclude products” below</div>`
+  const detail=(r,i)=> r.how==='all' ? `<div class="it-d">All products on sale: ${num(CP_TOTAL)} items; exclude products in “Exclude products first” at the top of this page</div>`
+    : r.how==='cond' ? condBuilder('t'+i,true)
     : r.how==='group' ? `<div class="row" style="gap:6px"><select class="inp" onchange="setTier(${i},'grp',this.value)">${PGROUPS.map(g=>`<option value="${g.name}" ${g.name===r.grp?'selected':''}>${g.name} (${num(g.n)} styles)</option>`).join('')}</select><a class="btn mini" href="#pgroups" style="white-space:nowrap">Manage product groups ↗</a></div>`
-    : r.file ? `<div class="it-up"><span class="file">CSV</span><div style="flex:1"><b>${r.file}</b><div class="sm">${num(r.rows)} rows · eligible ${num(r.n)} styles${r.skip?` · ${r.skip} styles not on sale, auto-ignored`:''}</div></div><a class="btn mini" onclick="upTier(${i})">Upload new list (overwrite)</a></div>`
-    : `<div class="it-up empty" onclick="upTier(${i})"><span>+ Click to upload a style list (CSV / Excel)</span><a class="btn ghost mini" onclick="event.stopPropagation();toast('Template downloaded: style / style-color')">Download template</a></div>`;
+    : r.file ? `<div class="it-up"><span class="file">CSV</span><div style="flex:1"><b>${r.file}</b><div class="sm">${num(r.rows)} rows · eligible ${num(r.n)} styles${r.skip?` · ${r.skip} rows failed checks (duplicate / invalid format), ignored automatically`:''}</div></div><label class="btn mini" onclick="event.stopPropagation()">Upload new list (overwrite)${fileIn(`upTier(${i},this)`)}</label></div>`
+    : `<label class="it-up empty" onclick="event.stopPropagation()"><span>+ Click to upload a style list (CSV / Excel)</span>${fileIn(`upTier(${i},this)`)}<a class="btn ghost mini" onclick="event.preventDefault();event.stopPropagation();dlTpl()">Download template</a></label>`;
   return `<div class="field"><label>Tiers<em>*</em></label>
     <div class="itier hd"><span></span><span>Eligible Products</span><span>Discount</span><span></span></div>
     ${ITEM_TIERS.map((r,i)=>`<div class="itier"><span class="lv">Level ${i+1}</span>
@@ -444,30 +598,56 @@ function itemTiers(){
     <a class="btn ghost" onclick="addTier()" style="padding:4px 0;color:var(--accent)">+ Add discount level (another product group)</a>
     <div class="hint">If a product falls into several levels, the deepest discount wins; use “All products” as a fallback, e.g. all products 20% off and a product group 45% off</div></div>`;
 }
-const HOW = [['group','Select product group','Reusable across promotions'],['upload','Upload product list','CSV / Excel, re-upload overwrites'],['attr','Filter by attributes','Category / Gender / Franchise / Season']];
+const HOW = [['group','Select product group','Reusable across promotions'],['upload','Upload product list','CSV / Excel, re-upload overwrites'],['cond','Filter by condition','Gender / category / sport / silo / size']];
+const COND_DIMS=[['gender','Gender',[['Men',.45],['Women',.35],['Kids',.12],['Unisex',.08]]],
+  ['cat','Category',[['Footwear FTW',.26],['Apparel APP',.62],['Equipment EQ',.12]]],
+  ['sport','Sport',[['Running RUN',.14],['Basketball BB',.08],['Training TRAIN',.12],['Football FB',.06],['Sportswear NSW',.45],['Jordan',.15]]],
+  ['silo','Silo',[['Pegasus',.012],['Air Force 1',.015],['Air Max',.03],['Dunk',.012],['Air Jordan 1',.014],['Tech Fleece',.02],['Club',.03]]],
+  ['size','Size',['36','38','40','42','44','45','46','XS','S','M','L','XL','XXL'].map(v=>[v,1])]];
+const COND={qty:{cat:['Apparel APP']},spend:{cat:['Footwear FTW'],sport:['Running RUN']},boost:{cat:['Footwear FTW']}};
+const condOf = key => key[0]==='t' ? (ITEM_TIERS[+key.slice(1)].cond ||= {}) : (COND[key] ||= {});
+const condN = c => Math.round(CP_TOTAL*COND_DIMS.filter(([k])=>k!=='size'&&c[k]&&c[k].length).reduce((a,[k,,vs])=>a*Math.min(1,vs.filter(v=>c[k].includes(v[0])).reduce((x,v)=>x+v[1],0)),1));
+const condLabel = c => { const p=COND_DIMS.filter(([k])=>c[k]&&c[k].length).map(([k])=>c[k].join(' / ')); return p.length?p.join(' + '):'No condition set'; };
+const condHit = (c,x) => COND_DIMS.every(([k])=>!(c[k]&&c[k].length)||c[k].includes(x[k]));
+function togCond(key,dim,v){ const c=condOf(key), a=c[dim]||(c[dim]=[]), i=a.indexOf(v); i>-1?a.splice(i,1):a.push(v); syncItem(); render(); }
+function condBuilder(key,compact){ const c=condOf(key), sz=c.size&&c.size.length;
+  return `<div class="cond${compact?' sm':''}">${COND_DIMS.map(([k,lab,vs])=>`<div class="cond-r"><span class="cond-l">${lab}</span><div class="chips">${vs.map(([v])=>`<span class="chip ${c[k]&&c[k].includes(v)?'on':''}" onclick="togCond('${key}','${k}','${v}')">${v}</span>`).join('')}</div></div>`).join('')}
+    <div class="hint">Several in one row = OR; across rows = AND; about <b>${num(condN(c))}</b> items match, new arrivals included automatically${sz?`<br><b>Sizes selected ${c.size.join(' / ')}: </b>applies per SKU, only these sizes of a style are discounted (store POS must support SKU-level scope)`:''}</div></div>`; }
 const ATTRS = ['Footwear FTW','Apparel APP','Accessories ACC','Running RUN','Basketball BB','Women','Men','Kids'];
 const SCOPE = {};
 const sc = id => { const d=SC[id]; return SCOPE[id] || (SCOPE[id]={how:d.how, fp:true, list:!!d.list, m2:false, cnt:'none'}); };
 const CNT=[['none','None','Excluded items don’t count'],['ex','Excluded items','Fixed Price + exclusion list both count'],['upload','Upload list','A separate count-only list'],['group','Select product group','e.g. PH Fixed Price items']];
-const cntN = id => { const d=SC[id], s=sc(id); return s.cnt==='ex'?(s.fp?d.fp:0)+(s.list?36:0):s.cnt==='upload'?150:s.cnt==='group'?112:0; };
+const cntN = id => { const d=SC[id], s=sc(id); return s.cnt==='ex'?(EXCL.fp?d.fp:0)+(EXCL.list?36:0)+(EXCL.grp?48:0):s.cnt==='upload'?150:s.cnt==='group'?112:0; };
 function setCnt(id,v){ sc(id).cnt=v; render(); }
 const fixedItem = id => id==='fp';
-const scFinal = id => { const d=SC[id], s=sc(id), fx=fixedItem(id), n=fx?fpOk():d.n; return n-(!fx&&s.fp?d.fp:0)-(s.list?(d.list||36):0); };
+const EXCL={fp:true,list:true,grp:false};
+const baseN = id => fixedItem(id)?fpOk():sc(id).how==='cond'?condN(COND[id]||{}):SC[id].n;
+const exIn = id => { const d=SC[id], n=baseN(id), cond=sc(id).how==='cond', p=v=>Math.round(v*n/CP_TOTAL);
+  return fixedItem(id)?{fp:0,list:0,grp:0}:{fp:EXCL.fp?(cond?p(1086):d.fp):0, list:EXCL.list?(!cond&&d.list||p(36)):0, grp:EXCL.grp?Math.min(48,Math.max(1,p(48))):0}; };
+const exParts = id => { const e=exIn(id); return [e.fp?`Fixed Price Items ${num(e.fp)} styles`:'',e.list?`Exclusion list ${e.list} styles`:'',e.grp?`FY27 Collab Limited ${e.grp} styles`:''].filter(Boolean); };
+const exN = () => (EXCL.fp?1086:0)+(EXCL.list?36:0)+(EXCL.grp?48:0);
+function togEx(k){ EXCL[k]=!EXCL[k]; render(); }
+function exclCard(){
+  const box=(k,b,sm)=>`<div class="opt ${EXCL[k]?'chk':''}" onclick="togEx('${k}')"><span class="cb">${EXCL[k]?'✓':''}</span><div><b>${b}</b><small>${sm}</small></div></div>`;
+  return `<div class="card excl" style="margin-bottom:16px"><h3>Exclude products first <small>Applies to every rule in this promotion; each rule below only picks the products that join</small></h3>
+    <div class="how">${box('fp','Auto-exclude Fixed Price items','Current fixed-price / Price Highlight items, synced daily')}${box('list','Upload exclusion list',EXCL.list?'WK27_Exclude_bestsellers.csv · 36 items':'Style / style-color / SKU list')}${box('grp','Exclude a product group',EXCL.grp?'FY27 Collab limited · 48 items':'e.g. collab limited, new launches')}</div>
+    <div class="note ${exN()?'':'warn'}" style="margin-top:0">${exN()?`This promotion excludes <b>${num(exN())}</b> items in total; every rule leaves them out automatically (fixed-price rules are not affected)`:'Nothing excluded: fixed-price items will also be discounted, please confirm'}</div></div>`; }
+const scFinal = id => { const e=exIn(id); return Math.max(0,baseN(id)-e.fp-e.list-e.grp); };
 const scLabel = id => { const d=SC[id], h=sc(id).how;
-  return fixedItem(id)?'Fixed Price list · '+FP_VERS[FP_VERS.length-1].file:h==='all'?'All products':h==='tier'?d.label:h==='group'?'Product group · '+d.grp:h==='upload'?'List · '+d.file:'Attributes · '+d.attr.join(' + '); };
+  return fixedItem(id)?'Fixed Price list · '+FP_VERS[FP_VERS.length-1].file:h==='all'?'All products':h==='tier'?d.label:h==='group'?'Product group · '+d.grp:h==='upload'?'List · '+d.file:'Condition · '+condLabel(COND[id]||{}); };
 function setHow(id,h){ sc(id).how=h; render(); }
 function togSc(id,k){ const s=sc(id); s[k]=!s[k]; render(); }
 function scopeBlock(t){
   const d=SC[t.id], s=sc(t.id), id=t.id;
   const box = (k,b,sm) => `<div class="opt ${s[k]?'chk':''}" onclick="togSc('${id}','${k}')"><span class="cb">${s[k]?'✓':''}</span><div><b>${b}</b><small>${sm}</small></div></div>`;
   let pick;
-  if(s.how==='all') pick=`<div class="opt on" style="cursor:default"><span class="rd"></span><div><b>All products</b><small>Store-wide promotions always cover all on-sale products (${num(d.n)} styles); just set exclusions below</small></div></div>`;
-  else if(fixedItem(id)) pick=`<div class="note" style="margin-top:0">Included products = the <b>Fixed Price List</b> items above that passed validation: ${num(fpOk())} styles; set this rule’s exclusions here.</div>`;
-  else if(s.how==='tier') pick=`<div class="note" style="margin-top:0">Products for each level are selected in <b>Eligible Products</b> above (all products / product group / uploaded list), total ${num(d.n)} styles; set this rule’s exclusions here.</div>`;
+  if(s.how==='all') pick=`<div class="opt on" style="cursor:default"><span class="rd"></span><div><b>All products</b><small>Store-wide promotions always cover all on-sale products (${num(d.n)} items); set exclusions at the top of this page</small></div></div>`;
+  else if(fixedItem(id)) pick=`<div class="note" style="margin-top:0">Included products = the <b>Fixed Price List</b> items above that passed validation: ${num(fpOk())} items; not affected by “Exclude products first”.</div>`;
+  else if(s.how==='tier') pick=`<div class="note" style="margin-top:0">Products for each level are selected in <b>Eligible Products</b> per tier (all products / product group / by condition / upload list), total ${num(d.n)} items.</div>`;
   else {
     const detail = s.how==='group' ? `<div class="row"><select class="inp">${[...PGROUPS].sort((a,b)=>(b.name===d.grp)-(a.name===d.grp)).map(g=>`<option>${g.name} (${num(g.n)} styles)</option>`).join('')}</select><a class="btn mini" href="#pgroups" style="white-space:nowrap">Manage product groups ↗</a></div>`
       : s.how==='upload' ? `<div class="upload"><div class="file">CSV</div><div style="flex:1"><b>${d.file}</b><div style="color:var(--muted);font-size:12px">v${listOf(id).length} · uploaded at ${listOf(id).slice(-1)[0].t} · ${num(d.rows)} rows</div></div><div style="text-align:right;font-size:13px"><span class="tag g">Eligible: ${num(d.n)} styles</span>${d.skip?`<div style="margin-top:4px"><span class="tag a">${d.skip} styles not on sale, auto-ignored</span></div>`:''}</div><a class="btn mini" onclick="reup('${id}')">Upload new list (overwrite)</a></div>${listOf(id).length>1?`<div style="margin-top:8px"><div style="font-size:12px;font-weight:600;margin-bottom:4px">List change history (a new list fully overwrites the old one)</div>${histTable(listOf(id),false)}</div>`:''}`
-      : `<div class="chips">${ATTRS.map(a=>`<span class="chip ${d.attr.includes(a)?'on':''}" data-tg>${a}</span>`).join('')}</div><div class="hint" style="font-size:12px;color:var(--muted);margin-top:6px">List snapshot from selected attributes: ${num(d.n)} styles; newly listed products are added automatically</div>`;
+      : `${id==='boost'?'<div class="note info" style="margin-top:0">Size can be a booster condition, e.g. broken-size clearance: footwear size 44+ and apparel XXL get an extra 10% off (applies per SKU)</div>':''}${condBuilder(id)}`;
     pick=`<div class="how">${HOW.map(([k,b,sm])=>`<div class="opt ${s.how===k?'on':''}" onclick="setHow('${id}','${k}')"><span class="rd"></span><div><b>${b}</b><small>${sm}</small></div></div>`).join('')}</div>${detail}`;
   }
   const m2 = d.m2 ? `<div class="field" style="margin:12px 0 0"><label>Do excluded items count toward the qty threshold?</label>${box('m2','Count-only','Excluded items count toward this rule’s qty threshold but get no discount')}
@@ -479,9 +659,7 @@ function scopeBlock(t){
      :s.cnt==='ex'?`<div class="note" style="margin-top:0">Excluded above: ${num(cntN(id))} styles, all <b>Count-only</b></div>`:''}
     <div class="note ${s.cnt!=='none'?'ok':''}">Example: T-Shirt ¥300 + Shorts ¥200 + in-scope shoe ¥399 → ${s.cnt!=='none'?'shoe counts, 3 pcs total, <b>3 pcs 35% off, to pay ¥724</b> (shoe at original price)':'shoe not counted, only 2 pcs, <b>2 pcs 30% off, to pay ¥749</b>'}</div></div>` : '';
   return `<div class="scope"><div class="field" style="margin-bottom:12px"><label>Included products<em>*</em></label>${pick}</div>
-    <div class="field" style="margin-bottom:0"><label>Excluded products</label>
-      ${fixedItem(id)?'':box('fp','Auto-exclude Fixed Price items',`In this rule’s scope: ${num(d.fp)} styles, no manual tagging by Tech needed`)}
-      ${box('list','Upload exclusion list',s.list?`WK27_Exclude_Bestsellers.csv · ${d.list||36} styles`:'Style code or style-color list')}</div>${m2}${cnt}
+    ${fixedItem(id)?'':`<div class="field" style="margin-bottom:0"><label>Excluded products</label><div class="ex-sum"><span style="flex:1">${exParts(id).length?'Excluded by “Exclude products first” at the top of this page:'+exParts(id).join(', '):'No exclusions set at the top of this page'}</span><a class="btn ghost mini" onclick="document.querySelector('.excl').scrollIntoView({behavior:'smooth',block:'center'})">Edit ↑</a></div></div>`}${m2}${cnt}
     <div class="scope-sum">Products in this rule: ${scLabel(id)} · Final: <b>${num(scFinal(id))}</b> styles${cntN(id)?` · Count-only: ${num(cntN(id))} styles`:''}<a class="btn mini" data-toast="Downloading this rule’s final product list (${num(scFinal(id))} styles)">Download list</a></div></div>`;
 }
 
@@ -559,9 +737,10 @@ function stepper(s,type){
 }
 function foot(s,type,extra=''){
   const prev = s>1?`<a class="btn" href="#new/${s-1}/${type}">Back</a>`:`<a class="btn ghost" href="#list">Cancel</a>`;
-  const lowBlock = s===STEPS.length && IDS(type).includes('fp') && !FP.lowOk;
+  const lowBlock = s===STEPS.length && IDS(type).includes('fp') && !FP.lowOk, cpnBlk = s===STEPS.length && CPN.on && !CPN.codes;
   const next = s<STEPS.length?`<a class="btn pri" href="#new/${s+1}/${type}">Next: ${STEPS[s]}</a>`
     : lowBlock?`<a class="btn acc dis" data-toast="Fixed Price list has ${FP_LOW} rows with abnormally low prices; go back to Step 3, review and tick to confirm before submitting">Submit for approval</a>`
+    : cpnBlk?`<a class="btn acc dis" data-toast="This promotion needs a coupon but no codes are generated yet: go back to step 1 and click “Generate codes”">Submit for approval</a>`
     : `<a class="btn acc" href="#approve" onclick="toast('Submitted for approval; approver J. Li notified')">Submit for approval</a>`;
   return `<div class="foot"><span class="sm">Draft auto-saved · 10:01 ${extra}</span><div class="row"><a class="btn ghost">Save draft</a>${prev}${next}</div></div>`;
 }
@@ -599,20 +778,21 @@ function vList(){
 function vStep1(type){
   role('cfg'); const ids=IDS(type), multi=ids.length>1;
   const nm=multi?'WK29 Weekend Combo Promotion':'WK27 Weekend Apparel Buy More';
-  const cp=multi?'NVS stores 7/17–7/19: '+ids.map(id=>T(id).cb.copy||T(id).copy).join('; ')+'.':'NVS stores 7/3–7/6: Apparel 2 pcs 30% off, 3+ pcs 40% off; LL stores Fri–Sun only; X158 Tianjin store excluded.';
+  const cp=multi?'NVS stores 7/17–7/19: '+ids.map(id=>T(id).cb.copy||T(id).copy).join('; ')+'. ':'NVS stores 7/3–7/6: Apparel 2 pcs 30% off, 3+ pcs 40% off; LL stores Fri–Sun only; X158 Tianjin store excluded.';
   return head('Promotions / New promotion','New store promotion','Configure in 5 steps; goes to approval after submission')+stepper(1,type)+
   `<div class="split"><div class="card">
     <div class="field"><label>Promotion name<em>*</em></label><input class="inp" value="${nm}"><div class="hint">Business-readable name for the list and approval; the POS promotion name is auto-generated per naming rules</div></div>
     <div class="field"><label>Business copy (optional)</label><textarea class="inp">${cp}</textarea><div class="hint">Paste the original business email so the approver can cross-check</div></div>
     <div class="grid2"><div class="field"><label>Promotion period<em>*</em></label><div class="row"><input class="inp" value="2027-07-03 00:00"><span>to</span><input class="inp" value="2027-07-06 23:59"></div><div class="hint">Store groups can have different time windows in Step 4, within the promotion period</div></div>
     <div class="field"><label>Market</label><input class="inp" value="${[...new Set(chOn().map(c=>c.mk))].join(' / ')}" readonly><div class="hint">Auto-filled from the discount channels below</div></div></div>
-    <div class="field"><label>Discount channels<em>*</em> <span style="font-weight:400;color:var(--muted)">Mainland is split into NSO / NVS channels; multi-select allowed</span></label>
-      <div class="how" style="grid-template-columns:repeat(5,1fr)">${CHANNELS.map(c=>`<div class="opt ${OPT.ch[c.id]?'chk':''}" onclick="togCh('${c.id}')"><span class="cb">${OPT.ch[c.id]?'✓':''}</span><div><b>${c.name}</b><small>${c.stores} stores${c.id==='nvs'||c.id==='nso'?' · incl. @Wo':''}</small></div></div>`).join('')}</div>
-      <div class="hint">Channel determines available store groups, POS name prefix (NSO: <span class="mono">NSO ML IL</span>, NVS: <span class="mono">ML</span>) and approver; maintained in Settings → Discount channels</div></div>
+    <div class="field"><label>Discount channels<em>*</em> <span style="font-weight:400;color:var(--muted)">Mainland, HK and TW are each split into NSO / NVS; pick one or more</span></label>
+      <div class="chgrid">${CH_GRP.map(([g,ks])=>`<div class="chg"><div class="chg-h">${g}</div><div class="chg-o" style="grid-template-columns:repeat(2,1fr)">${ks.map(k=>CHANNELS.find(c=>c.id===k)).map(c=>`<div class="opt ${OPT.ch[c.id]?'chk':''}" onclick="togCh('${c.id}')"><span class="cb">${OPT.ch[c.id]?'✓':''}</span><div><b>${c.name}</b><small>${c.stores} stores${c.id==='nvs'||c.id==='nso'?' · incl. @Wo':''}</small></div></div>`).join('')}</div></div>`).join('')}</div>
+      <div class="hint">The channel decides the store groups, POS name prefix (e.g. Mainland NSO: <span class="mono">NSO ML IL</span>, HK NVS: <span class="mono">HK</span>) and approver; maintained in Settings → Discount channels</div></div>
     <div class="field"><label>Push to</label>
       <div class="opt chk"><span class="cb">✓</span><div><b>Store POS (NPOS)</b><small>Pushed automatically once approved and the effective time arrives</small></div></div>
-      <div class="opt ${OPT.wo?'chk':''} ${woOn()?'':'dis'}" onclick="${woOn()?"tog('wo')":"toast('HK / MC / TW have no @Wo mini-program stores; select Mainland NSO or Mainland NVS first')"}"><span class="cb">${OPT.wo?'✓':''}</span><div><b>@Wo mini-program stores</b><small>${woOn()?`Sync ${woScope()} cloud stores; `:'HK / MC / TW have no @Wo; available after selecting Mainland NSO / NVS; '}replaces Finance download + BZ per-store setup; effective time can be set separately in Step 4${woOn()&&(OPT.ch.hk||OPT.ch.mc||OPT.ch.tw)?' (HK / MC / TW stores are not synced)':''}</small></div></div>
+      <div class="opt ${OPT.wo?'chk':''} ${woOn()?'':'dis'}" onclick="${woOn()?"tog('wo')":"toast('HK / MC / TW have no @Wo mini-program stores; select Mainland NSO or Mainland NVS first')"}"><span class="cb">${OPT.wo?'✓':''}</span><div><b>@Wo mini-program stores</b><small>${woOn()?`Sync ${woScope()} cloud stores; `:'HK / MC / TW have no @Wo; available after selecting Mainland NSO / NVS; '}replaces Finance download + BZ per-store setup; effective time can be set separately in Step 4${woOn()&&nonMl()?' (HK / MC / TW stores are not synced)':''}</small></div></div>
     </div>
+    ${cpnBlock()}
   </div>
   <div class="card"><h3>Tips</h3><ul style="padding-left:18px;font-size:13px;color:var(--sub);line-height:1.9">
     <li>One promotion can contain multiple rules (multi-select types in Step 2), e.g. Item Discount + Buy More Save More + Footwear Booster; adjust the calculation order in Step 3.</li><li>From past promotions you can <b>Copy</b>, changing only dates and product lists.</li><li>In-promotion <b>Fixed Price</b>: in Step 2 choose the Fixed Price type and upload style codes and prices; long-term markdowns (MD) stay in the Pricing module.</li></ul>
@@ -633,7 +813,7 @@ function vStep2(type){
 
 function ruleBody(t,multi){
   const rules=(multi&&t.cb.rules)||t.rules;
-  const nameF=`<div class="field"><label>Rule Name<em>*</em></label><input class="inp" value="${(multi&&t.cb.copy)||t.copy.split(':')[0]} · ${t.name}"></div>`;
+  const nameF=`<div class="field"><label>Rule Name<em>*</em></label><input class="inp" value="${(multi&&t.cb.copy)||t.copy.split(': ')[0]} · ${t.name}"></div>`;
   if(t.id==='fp') return nameF+fpBlock();
   if(t.id==='item') return nameF+itemTiers();
   return nameF+`
@@ -662,14 +842,14 @@ function vStep3(type){
   role('cfg'); const ids=IDS(type);
   if(ids.length===1){
     const t=T(ids[0]);
-    return head('Promotions / New promotion',`Rules & Product Scope · ${t.name}`,`Prefilled from example: ‘${t.copy}’; each discount rule and its products are set in the same card`)+stepper(3,type)+
-    `<div class="split"><div class="card">${secs(t,false)}
+    return head('Promotions / New promotion',`Rules & Product Scope · ${t.name}`,`Prefilled from example: ‘${t.copy}”; exclude products first, then set each rule and its products`)+stepper(3,type)+
+    `<div class="split"><div>${exclCard()}<div class="card">${secs(t,false)}
       <div class="sec"><span class="si">3</span>Stacking Layer <small>set automatically by the promotion type, no need to choose</small></div>
       <div class="field"><div class="layer-ro"><span class="tag k">${lvL(t.layer)} · ${t.layer}</span><span>${LAYERS.find(o=>o[0]===t.layer)[1]}</span></div>
         <div class="layer-path">Calculation order: ${LAYERS.map(o=>`<span class="${o[0]===t.layer?'on':''}">${o[0]}</span>`).join('<span>→</span>')}</div>
       </div>
       <a class="btn" style="margin-top:4px" href="#new/2/${type}">+ Add another rule (choose more types)</a>
-    </div>
+    </div></div>
     <div><div class="card"><h3>System Will Generate <small>Pushed to POS / shown on receipt</small></h3>
       ${t.names.map(n=>`<div class="preview-name">${n}</div>`).join('')}
       <dl class="kv" style="margin-top:10px"><dt>Description</dt><dd class="mono">${t.desc}</dd><dt>Discount Method</dt><dd>${fixedItem(t.id)?'Fixed Price (per-style price from list)':t.id==='spend'?'Amount off (prorated by amount)':'Percentage'}</dd><dt>Stacking Layer</dt><dd>${t.layer}</dd><dt>Product Scope</dt><dd>${scLabel(t.id)} · ${num(scFinal(t.id))} styles</dd><dt>Base Price</dt><dd>current price, else MSRP · <a href="#cprice">Current Price ↗</a></dd></dl>
@@ -679,7 +859,7 @@ function vStep3(type){
   const items=runCombo(ids), fin=sumCur(items), sug=suggest(ids), isSug=sug.join()===ids.join();
   const sugFin=isSug?0:sumCur(runCombo(sug)), warns=orderWarns(ids);
   return head('Promotions / New promotion','Rules & Product Scope · Combo Promotion',`Set the discount and products for each rule; ${ids.length} rules apply in order ①→${CIRC[ids.length-1]} ; drag the order list on the right or click ↑↓ to adjust`)+stepper(3,type)+
-  `<div class="split wide"><div>${ids.map((id,k)=>ruleCard(T(id),k,ids)).join('')}
+  `<div class="split wide"><div>${exclCard()}${ids.map((id,k)=>ruleCard(T(id),k,ids)).join('')}
     <a class="btn" href="#new/2/${type}">+ Add rule (choose more types)</a></div>
   <div>
     <div class="card hl" style="margin-bottom:16px"><h3>Calculation Order <small>Drag this list or click ↑↓ to adjust</small></h3>
@@ -744,37 +924,37 @@ function vStep5(type){
   if(ids.length>1) return vStep5Multi(type,ids);
   const t=T(ids[0]); const c=calcTable(t);
   return head('Promotions / New promotion','Preview & simulation','Confirm the setup, simulate checkout with an example cart, then submit for approval')+stepper(5,type)+
-  `<div class="split"><div>
-    <div class="card" style="margin-bottom:16px"><h3>Promotion Summary</h3><dl class="kv"><dt>Promotion</dt><dd>WK27 · ${t.name}</dd><dt>Business Copy</dt><dd>${t.copy}</dd><dt>Promotion type</dt><dd>${t.name} · ${t.layer}</dd><dt>Product Scope</dt><dd>${scLabel(t.id)} · Final: ${num(scFinal(t.id))} styles</dd><dt>Base Price</dt><dd>current price, else MSRP (${num(cpOk())} styles have current price)</dd><dt>Stores</dt><dd>257 stores · 3 store groups · excl. X158</dd><dt>Time Window</dt><dd>LL Fri–Sun; NON-LL 7/3–7/6; NSO daily 18:00–22:00</dd><dt>Discount channels</dt><dd>${chOn().map(c=>c.name).join(', ')}</dd><dt>Push</dt><dd>Store POS${OPT.wo?' + @Wo mini-program stores':''} · goes live automatically on schedule after approval</dd>${OPT.wo?`<dt>@Wo Time Window</dt><dd>${OPT.woSep?'Set separately: '+WO_SEP:'Same as store POS'}</dd>`:''}</dl></div>
+  `<div class="split"><div>${descCard(ids)}
+    <div class="card" style="margin-bottom:16px"><h3>Promotion Summary</h3><dl class="kv"><dt>Promotion</dt><dd>WK27 · ${t.name}</dd><dt>Business Copy</dt><dd>${t.copy}</dd><dt>Promotion type</dt><dd>${t.name} · ${t.layer}</dd><dt>Product Scope</dt><dd>${scLabel(t.id)} · Final: ${num(scFinal(t.id))} styles</dd><dt>Base Price</dt><dd>current price, else MSRP (${num(cpOk())} styles have current price)</dd><dt>Stores</dt><dd>257 stores · 3 store groups · excl. X158</dd><dt>Time Window</dt><dd>LL Fri–Sun; NON-LL 7/3–7/6; NSO daily 18:00–22:00</dd><dt>Discount channels</dt><dd>${chOn().map(c=>c.name).join(', ')}</dd><dt>Push</dt><dd>Store POS${OPT.wo?' + @Wo mini-program stores':''} · goes live automatically on schedule after approval</dd>${OPT.wo?`<dt>@Wo Time Window</dt><dd>${OPT.woSep?'Set separately: '+WO_SEP:'Same as store POS'}</dd>`:''}<dt>Excluded products</dt><dd>${exN()?`${num(exN())} items (${[EXCL.fp?'Fixed Price Items':'',EXCL.list?'Exclusion list':'',EXCL.grp?'FY27 Collab Limited':''].filter(Boolean).join(', ')}), applied to all rules`:'None'}</dd>${cpnKV()}</dl></div>
     <div class="card hl"><h3>Simulation <small>Example cart · add or remove items</small></h3>${c.html}
       <div class="note ok">Simulation result: total base price ${money(c.list)} → to pay <b>${money(c.fin)}</b>. Items with a current price use current price, others use MSRP; same calculation as store POS (amounts rounded down to ¥0.1).</div></div>
   </div>
   <div><div class="card" style="margin-bottom:16px"><h3>Receipt Preview</h3>${receipt(t)}</div>
     <div class="card"><h3>Validation Results</h3>
       <div class="note ok" style="margin-top:0">✓ All required fields complete</div><div class="note ok">✓ Time windows within promotion period</div>
-      ${t.id==='fp'?fpChecks():'<div class="note warn">! 18 styles overlap with WK27 Footwear/Accessories Flash Deal; each product gets the deeper Base-layer promotion</div>'}</div></div></div>`+foot(5,type);
+      ${t.id==='fp'?fpChecks():'<div class="note warn">! 18 styles overlap with WK27 Footwear/Accessories Flash Deal; each product gets the deeper Base-layer promotion</div>'}${cpnCheck()}</div></div></div>${resCard(ids)}`+foot(5,type);
 }
 
 function vStep5Multi(type,ids){
   const items=runCombo(ids), list=items.reduce((a,i)=>a+i.p,0), fin=sumCur(items), warns=orderWarns(ids);
   return head('Promotions / New promotion','Preview & simulation','Confirm the setup, simulate checkout with an example cart, then submit for approval')+stepper(5,type)+
-  `<div class="split"><div>
+  `<div class="split"><div>${descCard(ids)}
     <div class="card" style="margin-bottom:16px"><h3>Promotion Summary</h3><dl class="kv"><dt>Promotion</dt><dd>WK29 Weekend Combo Promotion</dd><dt>Promotion type</dt><dd>Combo · ${ids.length} rules (applied in order)</dd><dt>Base Price</dt><dd>current price, else MSRP (${num(cpOk())} styles have current price)</dd>
-      <dt>Rule Order & Products</dt><dd>${ids.map((id,k)=>`<div>${CIRC[k]} <b>${T(id).name}</b> · ${scLabel(id)} · ${num(scFinal(id))} styles · ${k===0?'Original price':mode(id)==='stack'?'Stack':'Don’t stack'}</div>`).join('')}</dd><dt>Stores</dt><dd>257 stores · 3 store groups · excl. X158</dd><dt>Time Window</dt><dd>7/17–7/19; NSO daily 18:00–22:00</dd><dt>Discount channels</dt><dd>${chOn().map(c=>c.name).join(', ')}</dd><dt>Push</dt><dd>Store POS${OPT.wo?' + @Wo mini-program stores':''} · goes live automatically on schedule after approval</dd>${OPT.wo?`<dt>@Wo Time Window</dt><dd>${OPT.woSep?'Set separately: '+WO_SEP:'Same as store POS'}</dd>`:''}</dl></div>
+      <dt>Rule Order & Products</dt><dd>${ids.map((id,k)=>`<div>${CIRC[k]} <b>${T(id).name}</b> · ${scLabel(id)} · ${num(scFinal(id))} styles · ${k===0?'Original price':mode(id)==='stack'?'Stack':'Don’t stack'}</div>`).join('')}</dd><dt>Stores</dt><dd>257 stores · 3 store groups · excl. X158</dd><dt>Time Window</dt><dd>7/17–7/19; NSO daily 18:00–22:00</dd><dt>Discount channels</dt><dd>${chOn().map(c=>c.name).join(', ')}</dd><dt>Push</dt><dd>Store POS${OPT.wo?' + @Wo mini-program stores':''} · goes live automatically on schedule after approval</dd>${OPT.wo?`<dt>@Wo Time Window</dt><dd>${OPT.woSep?'Set separately: '+WO_SEP:'Same as store POS'}</dd>`:''}<dt>Excluded products</dt><dd>${exN()?`${num(exN())} items (${[EXCL.fp?'Fixed Price Items':'',EXCL.list?'Exclusion list':'',EXCL.grp?'FY27 Collab Limited':''].filter(Boolean).join(', ')}), applied to all rules`:'None'}</dd>${cpnKV()}</dl></div>
     <div class="card hl"><h3>Simulation <small>Example cart · calculated in rule order</small></h3>${comboTable(items,false)}
       <div class="note ok">Simulation result: total base price ${money(list)} → to pay <b>${money(fin)}</b>. Items with a current price use current price, others use MSRP; same calculation as store POS (amounts rounded down to ¥0.1).</div></div>
   </div>
   <div><div class="card" style="margin-bottom:16px"><h3>Receipt Preview</h3>${comboReceipt(items)}</div>
     <div class="card"><h3>Validation Results</h3>
       <div class="note ok" style="margin-top:0">✓ All required fields complete</div><div class="note ok">✓ Every rule has a product scope</div>
-      ${warns.length?warns.map(w=>`<div class="note warn">! ${w}</div>`).join(''):'<div class="note ok">✓ Rule order matches suggestion: Base → Booster → Order</div>'}${ids.includes('fp')?fpChecks():''}</div></div></div>`+foot(5,type);
+      ${warns.length?warns.map(w=>`<div class="note warn">! ${w}</div>`).join(''):'<div class="note ok">✓ Rule order matches suggestion: Base → Booster → Order</div>'}${ids.includes('fp')?fpChecks():''}${cpnCheck()}</div></div></div>${resCard(ids)}`+foot(5,type);
 }
 
 function vApprove(){
   role('apv'); const t=T('boost'); const c=calcTable(t);
   return head('Promotions / Approval Center','Approval: WK28 Footwear Booster 10% off','Submitted by Sabrina Chen · 10:12 · Awaiting your approval',`<a class="btn danger" onclick="reject()">Reject</a><a class="btn acc" href="#track" onclick="toast('Approved: will push automatically at effective time')">Approve</a>`)+
   `<div class="split"><div>
-    <div class="card" style="margin-bottom:16px"><h3>Promotion Details</h3><dl class="kv"><dt>Business Copy</dt><dd>${t.copy}</dd><dt>Promotion type</dt><dd>Booster · Layer 3 (on top of “WK28 store-wide buy more save more”)</dd><dt>Product</dt><dd>All Footwear FTW · 4,820 styles (excl. 63 Fixed Price styles)</dd><dt>Stores</dt><dd>MLC NPOS pilot · 6 stores</dd><dt>Time Window</dt><dd>2027-07-10 00:00 – 07-12 23:59 (Fri–Sun)</dd><dt>POS Name</dt><dd class="mono">ML FTW EXTRA10%OFF</dd></dl></div>
+    <div class="card" style="margin-bottom:16px"><h3>Promotion Details</h3><dl class="kv"><dt>Business Copy</dt><dd>${t.copy}</dd><dt>Promotion type</dt><dd>Booster · Layer 3 (on top of “WK28 store-wide buy more save more”)</dd><dt>Product</dt><dd>All Footwear FTW · 4,820 styles (excl. 63 Fixed Price styles)</dd><dt>Stores</dt><dd>MLC NPOS pilot · 6 stores</dd><dt>Time Window</dt><dd>2027-07-10 00:00 – 07-12 23:59 (Fri–Sun)</dd><dt>POS Name</dt><dd class="mono">ML FTW EXTRA10%OFF</dd><dt>Promotion description</dt><dd>WK28 Footwear booster 10% off | MLC NPOS pilot, 6 stores · 2027-07-10 to 07-12: on top of the “WK28 store-wide multi-buy” price, footwear FTW gets an extra 10% off. Not eligible: fixed-price items. Live on store POS.<div class="sm" style="font-size:12px;color:var(--muted)">Auto-generated from the setup; the submitter can edit it</div></dd></dl></div>
     <div class="card"><h3>Simulation Result <small>Attached by submitter</small></h3>${c.html}<div class="note">Comparison: without Booster, to pay ¥1,050; with Booster, shoe ¥1,000 → 30% off ¥700 → extra 10% off ¥630.</div></div>
   </div>
   <div><div class="card" style="margin-bottom:16px"><h3>Approval Checklist</h3>
@@ -823,9 +1003,9 @@ function vTypes(){
 }
 function vChannels(){
   role('cfg');
-  return head('Config / Discount Channels','Discount channels','Mainland is split into <b>Mainland NSO</b> and <b>Mainland NVS</b> two discount channels, each with its own stores, POS name prefix, approver and @Wo sync',`<a class="btn pri" data-toast="Opened ‘New discount channel’">+ New channel</a>`)+
+  return head('Config / Discount Channels','Discount channels','Mainland, HK and TW are each split into <b>NSO</b> and <b>NVS</b> two discount channels (MC has one), each with its own stores, POS name prefix, approver and @Wo sync',`<a class="btn pri" data-toast="Opened ‘New discount channel’">+ New channel</a>`)+
   `<div class="card" style="padding:0 0 4px"><table><tr><th style="padding-left:18px">Discount channels</th><th>Market</th><th>Stores</th><th>Store POS</th><th>Sync to Mini-program</th><th>POS Name Prefix</th><th>Default Approver</th><th>Status</th><th></th></tr>
-  ${CHANNELS.map(c=>`<tr><td style="padding-left:18px"><div class="nm">${c.name}</div>${c.id==='nso'||c.id==='nvs'?'<div class="sm">Split from former ‘MLC Mainland China’</div>':''}</td><td>${c.mk}</td><td>${c.stores}</td><td>${c.pos}</td><td>${c.wo}</td><td class="mono">${c.prefix}</td><td>${c.apv}</td><td><span class="tag g">Enabled</span></td><td><a class="btn ghost mini" data-toast="Opened channel ‘${c.name}’: maintain stores, prefix, approver">Edit</a></td></tr>`).join('')}</table></div>
+  ${CHANNELS.map(c=>`<tr><td style="padding-left:18px"><div class="nm">${c.name}</div>${c.id==='nso'||c.id==='nvs'?'<div class="sm">Split from former ‘MLC Mainland China’</div>':c.id==='mc'?'':`<div class="sm">split from the former “${c.name.split(' ')[0]}”</div>`}</td><td>${c.mk}</td><td>${c.stores}</td><td>${c.pos}</td><td>${c.wo}</td><td class="mono">${c.prefix}</td><td>${c.apv}</td><td><span class="tag g">Enabled</span></td><td><a class="btn ghost mini" data-toast="Opened channel ‘${c.name}’: maintain stores, prefix, approver">Edit</a></td></tr>`).join('')}</table></div>
   <div class="note info">New promotion Step 1 selects discount channels (multi-select); Step 4 only offers store groups under those channels; POS promotion names are auto-generated from the channel prefix.</div>`;
 }
 function vChange(){
@@ -867,22 +1047,27 @@ PGROUPS.forEach(g=>{ if(g.how==='upload') g.vers=[{v:1,file:g.src,t:g.upd,by:g.b
 const HOWNAME={upload:'Upload list',attr:'Filter by attributes',sync:'System sync'};
 const ST_TAG={'Live':'g','Scheduled':'b','Pending approval':'a','Draft':''};
 const ATTR_N={'Footwear FTW':4820,'Apparel APP':6200,'Accessories ACC':1400,'Running RUN':900,'Basketball BB':600,'Women':5200,'Men':6900,'Kids':2100};
-const PGNEW={name:'',how:'attr',attrs:['Apparel APP','Women'],file:false};
+const PGNEW={name:'',how:'attr',attrs:['Apparel APP','Women'],file:null};
 const pgEst = a => { const c=a.filter(x=>!['Women','Men','Kids'].includes(x)), g=a.filter(x=>['Women','Men','Kids'].includes(x));
   const base=c.length?c.reduce((t,x)=>t+ATTR_N[x],0):18420; return Math.round(g.length?base*g.reduce((t,x)=>t+ATTR_N[x],0)/18420:base); };
 function pgAttr(a){ const i=PGNEW.attrs.indexOf(a); i>-1?PGNEW.attrs.splice(i,1):PGNEW.attrs.push(a); render(); }
 function pgHow(h){ PGNEW.how=h; render(); }
-function pgFile(){ PGNEW.file=true; render(); }
+async function pgRead(src){ const f=src.files&&src.files[0]; if(!f) return;
+  try{ const x=await readSkuFile(f); PGNEW.file=x; if(!PGNEW.name) PGNEW.name=x.name.replace(/\.[^.]+$/,''); render(); toast(`Read ${x.name}: ${num(x.total)} rows, eligible ${num(x.ok)} styles${x.total-x.ok?`, ${x.total-x.ok} rows with problems`:''}`); }
+  catch(e){ toast(e.message); } }
+function pgDlBad(){ const x=PGNEW.file; dlCsv(x.name.replace(/\.[^.]+$/,'')+'_problem_rows.csv',[['Row','Original value','Problem'],...x.rows.filter(r=>r.st!=='ok').map(r=>[r.line,r.v,r.st])]); }
 function pgSave(){
   const name=(document.getElementById('pgName').value||'').trim();
   if(!name){ toast('Enter a product group name'); document.getElementById('pgName').focus(); return; }
   if(PGROUPS.some(g=>g.name===name)){ toast('A product group with this name already exists'); return; }
-  const n=PGNEW.how==='attr'?pgEst(PGNEW.attrs):1586;
+  let n=PGNEW.how==='attr'?pgEst(PGNEW.attrs):0;
   if(PGNEW.how==='attr'&&!PGNEW.attrs.length){ toast('Select at least one attribute'); return; }
   if(PGNEW.how==='upload'&&!PGNEW.file){ toast('Upload a product list first'); return; }
-  const g={name,how:PGNEW.how,src:PGNEW.how==='attr'?[...PGNEW.attrs]:'New_ProductGroup_List.csv',n,upd:'Just now',by:'Sabrina Chen',key:PGNEW.how==='attr'?(r=>PGNEW.attrs.some(a=>a.startsWith(r[2])||a===r[3])):(()=>true),used:[]};
-  if(g.how==='upload') g.vers=[{v:1,file:g.src,t:'Just now',by:g.by,n,add:null,rm:null,st:'Current'}];
-  PGROUPS.push(g); PGNEW.name=''; PGNEW.file=false; toast(`Product group ‘${name}’ saved (${num(n)} styles); select it in a rule’s product scope`); location.hash='#pgroups/'+(PGROUPS.length-1);
+  if(PGNEW.how==='upload'&&!PGNEW.file.ok){ toast('The list has no valid style codes; please check and upload again'); return; }
+  const up=PGNEW.how==='upload'?PGNEW.file:null;
+  const g={name,how:PGNEW.how,src:up?up.name:[...PGNEW.attrs],n:up?up.ok:n,real:up?up.rows.filter(r=>r.st==='ok'):null,upd:'Just now',by:'Sabrina Chen',key:PGNEW.how==='attr'?(r=>PGNEW.attrs.some(a=>a.startsWith(r[2])||a===r[3])):(()=>true),used:[]};
+  if(g.how==='upload') g.vers=[{v:1,file:g.src,t:'Just now',by:g.by,n:g.n,add:null,rm:null,st:'Current'}];
+  PGROUPS.push(g); PGNEW.name=''; PGNEW.file=null; n=g.n; toast(`Product group ‘${name}’ saved (${num(n)} styles); select it in a rule’s product scope`); location.hash='#pgroups/'+(PGROUPS.length-1);
 }
 function pgReup(i){ const g=PGROUPS[i], nv=nextVer(g.vers); g.vers.forEach(x=>x.st='Overwritten'); g.vers.push({...nv,t:'Just now',by:'Sabrina Chen',st:'Current'}); g.n=nv.n; g.src=nv.file; g.upd='Just now';
   toast(`Uploaded ${nv.file} to fully overwrite: added ${nv.add} styles, removed ${nv.rm} styles${g.used.length?`; ${g.used.length} referencing promotions will follow the new list (Live promotions need re-approval)`:''}`); render(); }
@@ -899,7 +1084,7 @@ function vPGroups(sub){
   <div class="note">Fixed Price groups are synced daily from price master data and can’t be edited by planners; uploaded groups can be updated with a new list that <b>fully overwrites</b>, and change history is kept.</div>`;
 }
 function vPGroup(i){
-  const g=PGROUPS[i], rows=SKU_POOL.filter(g.key).slice(0,6), live=g.used.filter(u=>u[1]!=='Draft').length;
+  const g=PGROUPS[i], rows=g.real?g.real.slice(0,6).map(r=>[r.v,r.kind,'—','—',null]):SKU_POOL.filter(g.key).slice(0,6), live=g.used.filter(u=>u[1]!=='Draft').length;
   const def = g.how==='upload' ? `<div class="upload"><div class="file">CSV</div><div style="flex:1"><b>${g.src}</b><div style="color:var(--muted);font-size:12px">v${g.vers.length} · ${g.upd} · ${g.by}</div></div><span class="tag g">Eligible: ${num(g.n)} styles</span><a class="btn mini" onclick="pgReup(${i})">Upload new list (overwrite)</a></div>`
     : g.how==='attr' ? `<div class="row" style="gap:6px">${g.src.map(a=>`<span class="tag k">${a}</span>`).join('')}</div><div class="note">List snapshot generated from attributes; <b>newly launched eligible products are auto-added</b>, delisted products are auto-removed.</div>`
     : `<div class="note info" style="margin-top:0">${g.src}: syncs current Fixed Price / Price Highlight items daily at 06:00; planners can’t edit.</div>`;
@@ -908,7 +1093,7 @@ function vPGroup(i){
     <div class="card" style="margin-bottom:16px"><h3>Definition</h3>${def}</div>
     <div class="card" style="margin-bottom:16px"><h3>Product preview <small>Total ${num(g.n)} styles, showing first ${rows.length} styles</small></h3>
       <table class="calc"><tr><th>Style Code</th><th>Product</th><th>Category</th><th>Gender</th><th style="text-align:right">MSRP</th></tr>
-      ${rows.map(r=>`<tr><td class="mono">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td style="text-align:right">${money(r[4])}</td></tr>`).join('')}</table></div>
+      ${rows.map(r=>`<tr><td class="mono">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td style="text-align:right">${r[4]==null?'—':money(r[4])}</td></tr>`).join('')}</table>${g.real?'<div class="note" style="margin-top:6px">Read row by row from the uploaded file; product name, category etc. are filled from product master data after saving</div>':''}</div>
     ${g.vers?`<div class="card"><h3>Change history <small>New list fully overwrites old list; every version downloadable</small></h3>${histTable(g.vers,false)}</div>`:''}
   </div>
   <div><div class="card" style="margin-bottom:16px"><h3>Used by</h3>
@@ -917,23 +1102,23 @@ function vPGroup(i){
     <div class="card"><h3>How to use</h3><div class="note" style="margin-top:0">New promotion → Step 3 rule card → <b>Product scope → Select product group</b>; in Store-wide Order Buy More, <b>Count-only → Select product group</b> also works.</div></div></div></div>`;
 }
 function vPGroupNew(){
-  const est=PGNEW.how==='attr'?pgEst(PGNEW.attrs):1586;
+  const f=PGNEW.file, est=PGNEW.how==='attr'?pgEst(PGNEW.attrs):f?f.ok:0;
   return head('Config / Product Groups','New product group','Reusable across promotions after saving',`<a class="btn" href="#pgroups">Cancel</a><a class="btn pri" onclick="pgSave()">Save product group</a>`)+
   `<div class="split"><div class="card">
-    <div class="field"><label>Product group name<em>*</em></label><input class="inp" id="pgName" placeholder="e.g. FY27 HO Women Apparel"></div>
+    <div class="field"><label>Product group name<em>*</em></label><input class="inp" id="pgName" placeholder="e.g. FY27 HO Women Apparel" value="${PGNEW.name}" oninput="PGNEW.name=this.value"></div>
     <div class="field"><label>Definition<em>*</em></label><div class="how" style="grid-template-columns:1fr 1fr">
       <div class="opt ${PGNEW.how==='attr'?'on':''}" onclick="pgHow('attr')"><span class="rd"></span><div><b>Filter by attributes</b><small>New products auto-added</small></div></div>
-      <div class="opt ${PGNEW.how==='upload'?'on':''}" onclick="pgHow('upload')"><span class="rd"></span><div><b>Upload product list</b><small>CSV / Excel, no row limit</small></div></div></div></div>
+      <div class="opt ${PGNEW.how==='upload'?'on':''}" onclick="pgHow('upload')"><span class="rd"></span><div><b>Upload SKU list</b><small>CSV / Excel, reads the real file, no size limit</small></div></div></div></div>
     ${PGNEW.how==='attr'?`<div class="field"><label>Attribute conditions <span style="font-weight:400;color:var(--muted)">Categories are OR, then intersected with gender</span></label><div class="chips">${ATTRS.map(a=>`<span class="chip ${PGNEW.attrs.includes(a)?'on':''}" onclick="pgAttr('${a}')">${a}</span>`).join('')}</div></div>`
-      :`<div class="field"><label>Product list</label>${PGNEW.file?`<div class="upload"><div class="file">CSV</div><div style="flex:1"><b>New_ProductGroup_List.csv</b><div style="color:var(--muted);font-size:12px">Just uploaded · 1,603 rows</div></div><div style="text-align:right"><span class="tag g">Eligible: 1,586 styles</span><div style="margin-top:4px"><span class="tag a">17 styles with invalid style codes, listed</span></div></div></div>`:`<div class="box" style="text-align:center"><a class="btn pri" onclick="pgFile()">Choose file to upload</a></div>`}</div>`}
+      :`<div class="field"><label>SKU List <span style="font-weight:400;color:var(--muted)">The first row can be a header; the “SKU / style / style-color” column is found automatically; supports style, style-color, SKU (with size) and barcode</span></label>${f?pgUpResult(f):`<div class="box drop" style="text-align:center" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.preventDefault();this.classList.remove('over');pgRead(event.dataTransfer)"><label class="btn pri" onclick="event.stopPropagation()">Choose file to upload${fileIn('pgRead(this)')}</label><div class="hint" style="margin-top:8px">or drop the file here · CSV / TXT / Excel (.xlsx) · <a class="btn ghost mini" onclick="dlTpl()">Download template</a></div></div>`}</div>`}
   </div>
-  <div class="card"><h3>Preview</h3><div class="stat"><span class="v" id="pgEst">${num(PGNEW.how==='upload'&&!PGNEW.file?0:est)}</span><span class="l">Est. styles</span></div>
+  <div class="card"><h3>Preview</h3><div class="stat"><span class="v" id="pgEst">${num(est)}</span><span class="l">${PGNEW.how==='upload'?'Eligible items (as read from the file)':'Est. styles'}</span></div>
     <div class="note">After saving, it appears in the rule card’s Product scope → Select product group dropdown.</div></div></div>`;
 }
 
 const STORE_SAMPLE={nvs:[['M101','Shanghai West Nanjing Rd','Shanghai','NPOS'],['M118','Beijing Sanlitun','Beijing','NPOS'],['M231','Chengdu Taikoo Li','Chengdu','NPOS'],['M507','Xi’an SEG','Xi’an','1POS'],['X158','Tianjin Joy City','Tianjin','NPOS'],['M322','Guangzhou Teemall','Guangzhou','NPOS']],
   nso:[['N021','Shanghai Huaihai Rd NSO','Shanghai','NPOS'],['N034','Beijing Wangfujing NSO','Beijing','NPOS'],['N052','Shenzhen MixC NSO','Shenzhen','NPOS']],
-  hk:[['H011','Tsim Sha Tsui','Hong Kong','NPOS']],mc:[['C002','Venetian Macau','Macau','NPOS']],tw:[['T015','Taipei Xinyi','Taipei','NPOS']]};
+  hknso:[['H002','Causeway Bay NSO','Hong Kong','NPOS']],hknvs:[['H011','Tsim Sha Tsui','Hong Kong','NPOS']],mc:[['C002','Venetian Macau','Macau','NPOS']],twnso:[['T001','Taipei 101 NSO','Taipei','NPOS']],twnvs:[['T015','Taipei Xinyi','Taipei','NPOS']]};
 function vSGroups(sub){
   role('cfg');
   if(sub!==undefined && STORE_GRPS[+sub]){
@@ -950,15 +1135,19 @@ function vSGroups(sub){
 }
 function vSimple(title){ role('cfg'); return head('Settings',title,'Not expanded in this demo'); }
 
-const OPT={wo:true,topn:false,woSep:false,ch:{nso:true,nvs:true,hk:false,mc:false,tw:false}};
+const OPT={wo:true,topn:false,woSep:false,ch:{nso:true,nvs:true,hknso:false,hknvs:false,mc:false,twnso:false,twnvs:false}};
 const CHANNELS=[
   {id:'nso',name:'Mainland NSO',mk:'MLC Mainland China',stores:51,pos:'NPOS',wo:'@Wo mini-program stores',prefix:'NSO ML IL',apv:'NSO Pricing Lead'},
   {id:'nvs',name:'Mainland NVS',mk:'MLC Mainland China',stores:207,pos:'NPOS',wo:'@Wo mini-program stores',prefix:'ML',apv:'NVS Pricing Lead'},
-  {id:'hk',name:'HK',mk:'Hong Kong',stores:38,pos:'NPOS',wo:'—',prefix:'HK',apv:'HK Pricing'},
+  {id:'hknso',name:'HK NSO',mk:'Hong Kong',stores:6,pos:'NPOS',wo:'—',prefix:'HK NSO',apv:'HK Pricing'},
+  {id:'hknvs',name:'HK NVS',mk:'Hong Kong',stores:32,pos:'NPOS',wo:'—',prefix:'HK',apv:'HK Pricing'},
   {id:'mc',name:'MC',mk:'Macau',stores:4,pos:'NPOS',wo:'—',prefix:'MC',apv:'HK Pricing'},
-  {id:'tw',name:'TW',mk:'Taiwan',stores:27,pos:'NPOS',wo:'—',prefix:'TW',apv:'TW Pricing'},
+  {id:'twnso',name:'TW NSO',mk:'Taiwan',stores:5,pos:'NPOS',wo:'—',prefix:'TW NSO',apv:'TW Pricing'},
+  {id:'twnvs',name:'TW NVS',mk:'Taiwan',stores:22,pos:'NPOS',wo:'—',prefix:'TW',apv:'TW Pricing'},
 ];
 const chName = id => CHANNELS.find(c=>c.id===id).name;
+const CH_GRP=[['Mainland',['nso','nvs']],['HK',['hknso','hknvs']],['MC',['mc']],['TW',['twnso','twnvs']]];
+const nonMl = () => ['hknso','hknvs','mc','twnso','twnvs'].some(k=>OPT.ch[k]);
 const chOn = () => CHANNELS.filter(c=>OPT.ch[c.id]);
 function togCh(k){ const on=chOn().length; if(OPT.ch[k]&&on===1){ toast('Select at least one discount channel'); return; } OPT.ch[k]=!OPT.ch[k]; if(!woOn()) OPT.wo=false; render(); }
 const woOn = () => OPT.ch.nso || OPT.ch.nvs;
@@ -966,7 +1155,7 @@ const woScope = () => [OPT.ch.nso&&'Mainland NSO',OPT.ch.nvs&&'Mainland NVS'].fi
 const woN = () => (OPT.ch.nso?51:0)+(OPT.ch.nvs?206:0);
 function setWo(v){ OPT.woSep=v; render(); }
 const WO_SEP='2027-07-02 20:00 – 07-07 12:00';
-const STORE_GRPS=[['ML NVS LL',86,'nvs',1],['ML NVS NON-LL',121,'nvs',1],['ES 3833',1,'nvs',0],['MLC NPOS Pilot',6,'nvs',0],['NSO ML INLINE',51,'nso',1],['HK All stores',38,'hk',0],['MC All stores',4,'mc',0],['TW All stores',27,'tw',0]];
+const STORE_GRPS=[['ML NVS LL',86,'nvs',1],['ML NVS NON-LL',121,'nvs',1],['ES 3833',1,'nvs',0],['MLC NPOS Pilot',6,'nvs',0],['NSO ML INLINE',51,'nso',1],['HK NSO Stores',6,'hknso',0],['HK NVS Stores',32,'hknvs',0],['MC All stores',4,'mc',0],['TW NSO Stores',5,'twnso',0],['TW NVS Stores',22,'twnvs',0]];
 
 /* ---------- SKU list versions (overwrite + history) ---------- */
 const LISTS={live:[{v:1,file:'WK27_Apparel_BuyMore_List.csv',t:'7/2 10:05',by:'Sabrina Chen',n:2301,add:null,rm:null,apv:'J. Li · 7/2 10:02',st:'Live'}]};
