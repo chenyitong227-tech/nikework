@@ -599,7 +599,7 @@ function cpnBlock(ids){
 const cpnKV = () => { const c=cpnSel(); return `<dt>用券</dt><dd>${CPN.on?c?`需要用券 · 「${c.name}」 · ${cUseTxt(c)} · ${num(c.n)} 张 · ${cStoreTxt(c)}`:'<span style="color:var(--red)">需要用券，但还没选择券批次</span>':'不需要用券'}</dd>`; };
 const cpnCheck = ids => { if(!CPN.on) return ''; const c=cpnSel(); return c?`<div class="note ok">✓ 已关联券批次「${c.name}」（${num(c.n)} 张）</div>${cpnWarns(ids).map(w=>`<div class="note warn">! ${w}</div>`).join('')}`:'<div class="note warn">! 需要用券但还没选择券批次：请回第 1 步选择，或先到券管理新建</div>'; };
 
-/* ---------- 第 5 步：最低到手价结果 ---------- */
+/* ---------- 第 6 步：最低到手价结果 ---------- */
 const RES_SKUS=[
   ['FD2722-002','Pegasus 41 跑鞋','男子','鞋 FTW','跑步 RUN','Pegasus',['40','42','44','45'],1000,['FTW','RUN','A'],['WK27 限时特惠 A']],
   ['FD2723-100','Pegasus 41 女子跑鞋','女子','鞋 FTW','跑步 RUN','Pegasus',['36','38'],1000,['FTW','RUN','A'],['WK27 限时特惠 A']],
@@ -646,7 +646,7 @@ function resCard(ids){
       <a class="btn pri" style="margin-left:auto" onclick="dlRes('${type}')">下载最低到手价（CSV）</a></div>
     <div style="overflow:auto"><table class="calc res"><tr><th>SKU</th><th>商品</th><th>尺码</th><th style="text-align:right">吊牌价</th><th style="text-align:right">计算基准价</th><th>命中规则（按顺序）</th><th>享受条件</th><th style="text-align:right">最低到手价</th><th>相对吊牌价</th></tr>
     ${rows.slice(0,10).map(r=>`<tr${r.hits.length?'':' style="color:var(--muted)"'}><td class="mono">${r.code}-${r.size}</td><td>${r.n}</td><td>${r.size}</td><td style="text-align:right">${money(r.p)}</td><td style="text-align:right">${money(r.base)}${RES_CP[r.code]?'<div style="font-size:11px;color:var(--muted)">current price</div>':''}</td><td class="hit">${r.hits.join(' → ')||r.why}</td><td class="hit">${r.conds.join('；')||(r.hits.length?'直接享受':'—')}</td><td style="text-align:right"><b>${money(r.fin)}</b></td><td>${r.hits.length?zheTxt(r.fin/r.p):'原价'}</td></tr>`).join('')}</table></div>
-    <div class="note">显示前 10 行，下载文件含全部 SKU（真实环境为活动范围内全部 SKU × 尺码）。“最低到手价”= 顾客满足全部享受条件时的价格；与第 3 步排除、叠加方式、尺码条件一致，business 可用它逐行核对。</div></div>`;
+    <div class="note">显示前 10 行，下载文件含全部 SKU（真实环境为活动范围内全部 SKU × 尺码）。“最低到手价”= 顾客满足全部享受条件时的价格；与第 4 步排除、叠加方式、尺码条件一致，business 可用它逐行核对。</div></div>`;
 }
 
 /* ---------- 活动描述：按选择自动生成 ---------- */
@@ -881,14 +881,14 @@ function vStep1(type){
   `<div class="split"><div class="card">
     <div class="field"><label>活动名称<em>*</em></label><input class="inp" value="${nm}"><div class="hint">业务可读的名称，用于列表与审批；下发 POS 的促销名称由系统按规范自动生成</div></div>
     <div class="field"><label>业务文案（选填）</label><textarea class="inp">${cp}</textarea><div class="hint">粘贴业务邮件原文，方便审批人对照</div></div>
-    <div class="grid2"><div class="field"><label>活动周期<em>*</em></label><div class="row"><input class="inp" value="2027-07-03 00:00"><span>至</span><input class="inp" value="2027-07-06 23:59"></div><div class="hint">不同门店组可在第 4 步设置不同时段，须落在活动周期内</div></div>
+    <div class="grid2"><div class="field"><label>活动周期<em>*</em></label><div class="row"><input class="inp" value="2027-07-03 00:00"><span>至</span><input class="inp" value="2027-07-06 23:59"></div><div class="hint">不同门店组可在第 5 步设置不同时段，须落在活动周期内</div></div>
     <div class="field"><label>市场</label><input class="inp" value="${[...new Set(chOn().map(c=>c.mk))].join(' / ')}" readonly><div class="hint">由下方折扣渠道自动带出</div></div></div>
     <div class="field"><label>折扣渠道<em>*</em> <span style="font-weight:400;color:var(--muted)">大陆、HK、TW 都分为 NSO / NVS 两个渠道，可多选</span></label>
       <div class="chgrid">${CH_GRP.map(([g,ks])=>`<div class="chg"><div class="chg-h">${g}</div><div class="chg-o" style="grid-template-columns:repeat(2,1fr)">${ks.map(k=>CHANNELS.find(c=>c.id===k)).map(c=>`<div class="opt ${OPT.ch[c.id]?'chk':''}" onclick="togCh('${c.id}')"><span class="cb">${OPT.ch[c.id]?'✓':''}</span><div><b>${c.name}</b><small>${c.id==='nvs'||c.id==='nso'?'含 @Wo':'无 @Wo'}</small></div></div>`).join('')}</div></div>`).join('')}</div>
       <div class="hint">渠道决定可选门店组、POS 名称前缀（如大陆 NSO：<span class="mono">NSO ML IL</span>，HK NVS：<span class="mono">HK</span>）和审批人；在“配置 → 折扣渠道”维护</div></div>
     <div class="field"><label>下发到</label>
       <div class="opt chk"><span class="cb">✓</span><div><b>门店 POS（NPOS）</b><small>审批通过、到达生效时间后自动下发</small></div></div>
-      <div class="opt ${OPT.wo?'chk':''} ${woOn()?'':'dis'}" onclick="${woOn()?"tog('wo')":"toast('HK / MC / TW 没有 @Wo 小程序门店；请先选择大陆 NSO 或大陆 NVS')"}"><span class="cb">${OPT.wo?'✓':''}</span><div><b>@Wo 小程序门店</b><small>${woOn()?`同步${woScope()}的云店；`:'HK / MC / TW 没有 @Wo，选择大陆 NSO / NVS 后可勾选；'}替代财务下载 + BZ 逐店维护；生效时间可在第 4 步单独设置${woOn()&&nonMl()?'（HK / MC / TW 门店不同步）':''}</small></div></div>
+      <div class="opt ${OPT.wo?'chk':''} ${woOn()?'':'dis'}" onclick="${woOn()?"tog('wo')":"toast('HK / MC / TW 没有 @Wo 小程序门店；请先选择大陆 NSO 或大陆 NVS')"}"><span class="cb">${OPT.wo?'✓':''}</span><div><b>@Wo 小程序门店</b><small>${woOn()?`同步${woScope()}的云店；`:'HK / MC / TW 没有 @Wo，选择大陆 NSO / NVS 后可勾选；'}替代财务下载 + BZ 逐店维护；生效时间可在第 5 步单独设置${woOn()&&nonMl()?'（HK / MC / TW 门店不同步）':''}</small></div></div>
     </div>
     ${cpnBlock(ids)}
   </div>
@@ -1072,7 +1072,7 @@ function vApprove(){
   role('apv'); const t=T('boost'); const c=calcTable(t);
   return head('活动 / 审批中心','审批：WK28 鞋类加码 9 折','提交人 Sabrina Chen · 10:12 提交 · 等待你审批',`<a class="btn danger" onclick="reject()">驳回</a><a class="btn acc" href="#track" onclick="toast('审批通过：到生效时间自动下发')">审批通过</a>`)+
   `<div class="split"><div>
-    <div class="card" style="margin-bottom:16px"><h3>活动内容</h3><dl class="kv"><dt>业务文案</dt><dd>${t.copy}</dd><dt>促销类型</dt><dd>叠加加码 · 第 3 层（叠加在“WK28 全场满件折”之上）</dd><dt>商品</dt><dd>全部鞋类 FTW · 4,820 款（排除一口价 63 款）</dd><dt>门店</dt><dd>MLC NPOS 试点 · 6 家</dd><dt>时段</dt><dd>2027-07-10 00:00 – 07-12 23:59（周五–周日）</dd><dt>POS 名称</dt><dd class="mono">ML FTW EXTRA10%OFF</dd><dt>活动描述</dt><dd>WK28 鞋类加码 9 折｜MLC NPOS 试点 6 家 · 2027-07-10 至 07-12：在“WK28 全场满件折”的折后价上，鞋 FTW 再 9 折。不参加：一口价商品。门店 POS 生效。<div class="sm" style="font-size:12px;color:var(--muted)">由系统按配置自动生成，提交人可修改</div></dd></dl></div>
+    <div class="card" style="margin-bottom:16px"><h3>活动内容</h3><dl class="kv"><dt>业务文案</dt><dd>${t.copy}</dd><dt>促销类型</dt><dd>叠加加码 · 第 3 层（叠加在“WK28 全场满件折”之上）</dd><dt>商品</dt><dd>全部鞋类 FTW · 4,820 款（排除一口价 63 款）</dd><dt>门店</dt><dd>MLC NPOS 试点 · 6 家</dd><dt>时段</dt><dd>2027-07-10 00:00 – 07-12 23:59（周五–周日）</dd><dt>POS 名称</dt><dd class="mono">ML FTW EXTRA10%OFF</dd><dt>用券</dt><dd>不需要用券</dd><dt>活动描述</dt><dd>WK28 鞋类加码 9 折｜MLC NPOS 试点 6 家 · 2027-07-10 至 07-12：在“WK28 全场满件折”的折后价上，鞋 FTW 再 9 折。不参加：一口价商品。门店 POS 生效。<div class="sm" style="font-size:12px;color:var(--muted)">由系统按配置自动生成，提交人可修改</div></dd></dl></div>
     <div class="card"><h3>试算结果 <small>提交人附带</small></h3>${c.html}<div class="note">对照：没有加码时应付 ¥1,050；加码后鞋子 ¥1,000 → 7 折 ¥700 → 再 9 折 ¥630。</div></div>
   </div>
   <div><div class="card" style="margin-bottom:16px"><h3>审批要点</h3>
@@ -1124,7 +1124,7 @@ function vChannels(){
   return head('配置 / 折扣渠道','折扣渠道','大陆、HK、TW 都拆分为 <b>NSO</b> 和 <b>NVS</b> 两个折扣渠道（MC 一个渠道），分别维护门店、POS 名称前缀、审批人和 @Wo 同步',`<a class="btn pri" data-toast="已打开“新建折扣渠道”">＋ 新建渠道</a>`)+
   `<div class="card" style="padding:0 0 4px"><table><tr><th style="padding-left:18px">折扣渠道</th><th>市场</th><th>门店 POS</th><th>同步小程序</th><th>POS 名称前缀</th><th>默认审批人</th><th>状态</th><th></th></tr>
   ${CHANNELS.map(c=>`<tr><td style="padding-left:18px"><div class="nm">${c.name}</div>${c.id==='nso'||c.id==='nvs'?'<div class="sm">由原“MLC 中国大陆”拆分</div>':c.id==='mc'?'':`<div class="sm">由原“${c.name.split(' ')[0]}”拆分</div>`}</td><td>${c.mk}</td><td>${c.pos}</td><td>${c.wo}</td><td class="mono">${c.prefix}</td><td>${c.apv}</td><td><span class="tag g">启用</span></td><td><a class="btn ghost mini" data-toast="已打开渠道“${c.name}”：可维护门店、前缀、审批人">编辑</a></td></tr>`).join('')}</table></div>
-  <div class="note info">新建活动第 1 步选择折扣渠道（可多选）；第 4 步只能选所选渠道下的门店组；下发 POS 的促销名称按渠道前缀自动生成。</div>`;
+  <div class="note info">新建活动第 1 步选择折扣渠道（可多选）；第 5 步只能选所选渠道下的门店组；下发 POS 的促销名称按渠道前缀自动生成。</div>`;
 }
 function vChange(){
   role('cfg'); const l=LISTS.live, cur=l.filter(r=>r.st==='生效中').pop()||l[0];
@@ -1247,7 +1247,7 @@ function vSGroups(sub){
       ${rows.some(r=>r[3]==='1POS')?'<div class="note warn">! 组内含 1POS 门店：叠加加码规则在这些门店不生效</div>':''}</div>
     <div class="card"><h3>说明</h3><div class="note" style="margin-top:0">一家门店可以属于多个门店组；门店组成员变化会自动带入 <b>未开始</b> 的活动，已生效活动不受影响。</div></div></div>`;
   }
-  return head('配置 / 门店组','门店组','门店组归属一个折扣渠道；新建活动第 4 步按渠道选择',`<a class="btn pri" data-toast="已打开“新建门店组”：先选折扣渠道，再按门店属性筛选或上传门店清单">＋ 新建门店组</a>`)+
+  return head('配置 / 门店组','门店组','门店组归属一个折扣渠道；新建活动第 5 步按渠道选择',`<a class="btn pri" data-toast="已打开“新建门店组”：先选折扣渠道，再按门店属性筛选或上传门店清单">＋ 新建门店组</a>`)+
   `<div class="card" style="padding:0 0 4px"><table><tr><th style="padding-left:18px">门店组</th><th>折扣渠道</th><th>门店数</th><th>维护人</th><th></th></tr>
   ${STORE_GRPS.map((g,i)=>`<tr><td style="padding-left:18px"><a href="#sgroups/${i}" style="color:inherit;text-decoration:none"><div class="nm">${g[0]}</div></a></td><td><span class="tag">${chName(g[2])}</span></td><td>${g[1]}</td><td>Retail Ops</td><td><a class="btn ghost mini" href="#sgroups/${i}">查看</a></td></tr>`).join('')}</table></div>`;
 }
