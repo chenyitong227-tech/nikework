@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#F7F1EA" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="我的显化" />
+<title>我的显化 · 每日愿景</title>
+<style>
+  :root {
+    --bg: #F7F1EA;
+    --card: #FFFDFB;
+    --ink: #2E2723;
+    --muted: #8C8078;
+    --soft: #B9ADA4;
+    --line: #EDE3D9;
+    --gold: #B98C4E;
+    --gold-soft: #F3E6D2;
+    --rose: #D9A69A;
+    --rose-soft: #F6E4DE;
+    --sage: #8FA588;
+    --sage-soft: #E6EEE1;
+    --sky-soft: #E3ECF3;
+    --radius: 22px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  .app {
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100vh;
+    padding: calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 96px);
+  }
+  .tab-page { display: none; animation: fade .35s ease; }
+  .tab-page.active { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* ---------- 顶部 ---------- */
+  .topline { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+  .topline .streak { background: var(--gold-soft); color: var(--gold); padding: 3px 10px; border-radius: 999px; font-weight: 600; }
+
+  .hero {
+    position: relative;
+    border-radius: 28px;
+    padding: 26px 22px 22px;
+    overflow: hidden;
+    background: linear-gradient(160deg, #FBE9DC 0%, #F6DCCF 45%, #EBD9C2 100%);
+  }
+  .hero svg.sun { position: absolute; right: -30px; top: -30px; width: 170px; opacity: .9; }
+  .hero .eyebrow { font-size: 12px; letter-spacing: .2em; color: #9B6F4E; font-weight: 600; }
+  .hero h1 { font-size: 26px; line-height: 1.3; margin: 8px 0 12px; font-weight: 700; position: relative; }
+  .hero p { margin: 0; color: #5E4C40; font-size: 14.5px; position: relative; }
+  .affirm {
+    margin-top: 18px; padding: 14px 16px; border-radius: 16px;
+    background: rgba(255,255,255,.62); backdrop-filter: blur(6px);
+    font-size: 15px; color: #4A3A30; position: relative;
+  }
+  .affirm small { display: block; color: #A07E66; font-size: 11.5px; letter-spacing: .12em; margin-bottom: 4px; }
+
+  /* ---------- 通用 ---------- */
+  .section-title { display: flex; align-items: baseline; justify-content: space-between; margin: 30px 4px 12px; }
+  .section-title h2 { font-size: 19px; margin: 0; font-weight: 700; }
+  .section-title span { font-size: 12px; color: var(--muted); }
+  .card { background: var(--card); border-radius: var(--radius); padding: 18px; border: 1px solid var(--line); }
+  .card + .card { margin-top: 12px; }
+
+  /* ---------- 愿景卡片 ---------- */
+  .vision-card { padding: 0; overflow: hidden; }
+  .vision-card .art { height: 128px; display: flex; align-items: center; justify-content: center; }
+  .vision-card .art svg { height: 100%; width: 100%; }
+  .vision-card .body { padding: 16px 18px 18px; }
+  .vision-card h3 { margin: 0 0 4px; font-size: 17px; }
+  .vision-card .lead { color: var(--muted); font-size: 13.5px; margin: 0 0 12px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { font-size: 13px; padding: 6px 11px; border-radius: 999px; background: var(--bg); color: #5A4D45; }
+  .art.gold { background: var(--gold-soft); }
+  .art.rose { background: var(--rose-soft); }
+  .art.sage { background: var(--sage-soft); }
+  .art.sky { background: var(--sky-soft); }
+
+  .big-number { display: flex; gap: 10px; margin-bottom: 12px; }
+  .big-number div { flex: 1; background: var(--bg); border-radius: 14px; padding: 10px 12px; }
+  .big-number b { display: block; font-size: 20px; color: var(--gold); }
+  .big-number span { font-size: 12px; color: var(--muted); }
+
+  /* ---------- 理想一天 ---------- */
+  .timeline { position: relative; padding-left: 4px; }
+  .t-item { display: grid; grid-template-columns: 54px 1fr; gap: 12px; padding: 10px 0; position: relative; }
+  .t-item .time { font-weight: 700; color: var(--gold); font-size: 14px; padding-top: 1px; }
+  .t-item .txt b { display: block; font-size: 15px; }
+  .t-item .txt span { color: var(--muted); font-size: 13.5px; }
+  .t-item + .t-item { border-top: 1px dashed var(--line); }
+
+  /* ---------- 感受 ---------- */
+  .feelings { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .feeling { border-radius: 18px; padding: 14px; }
+  .feeling b { font-size: 16px; display: block; margin-bottom: 4px; }
+  .feeling span { font-size: 13px; color: #5E534B; line-height: 1.55; display: block; }
+  .f1 { background: var(--gold-soft); } .f2 { background: var(--sky-soft); }
+  .f3 { background: var(--sage-soft); } .f4 { background: var(--rose-soft); }
+
+  .anchor {
+    margin-top: 30px; padding: 22px; border-radius: 24px;
+    background: var(--ink); color: #F5ECE3;
+  }
+  .anchor small { color: #CDAF86; letter-spacing: .18em; font-size: 11.5px; }
+  .anchor p { margin: 8px 0 0; font-size: 15px; line-height: 1.8; }
+
+  /* ---------- 七步 ---------- */
+  .steps-intro { color: var(--muted); font-size: 14px; margin: 4px 4px 16px; }
+  .step { display: grid; grid-template-columns: 44px 1fr; gap: 14px; }
+  .step .num {
+    width: 44px; height: 44px; border-radius: 14px; background: var(--gold-soft); color: var(--gold);
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px;
+  }
+  .step h3 { margin: 2px 0 4px; font-size: 16.5px; }
+  .step p { margin: 0; color: #5E534B; font-size: 14px; }
+  .step .todo {
+    margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--bg);
+    font-size: 13.5px; color: #4A3F38;
+  }
+  .step .todo em { font-style: normal; color: var(--gold); font-weight: 600; margin-right: 4px; }
+
+  /* ---------- 今日 ---------- */
+  .progress-card { display: flex; align-items: center; gap: 18px; }
+  .ring { width: 88px; height: 88px; flex: none; position: relative; }
+  .ring svg { transform: rotate(-90deg); }
+  .ring .pct { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 20px; }
+  .progress-card h3 { margin: 0 0 4px; font-size: 17px; }
+  .progress-card p { margin: 0; color: var(--muted); font-size: 13.5px; }
+
+  .check {
+    display: flex; gap: 12px; align-items: flex-start; padding: 14px 4px; cursor: pointer; user-select: none;
+  }
+  .check + .check { border-top: 1px solid var(--line); }
+  .box {
+    width: 24px; height: 24px; border-radius: 8px; border: 2px solid var(--soft); flex: none; margin-top: 1px;
+    display: flex; align-items: center; justify-content: center; transition: all .2s;
+  }
+  .box svg { opacity: 0; transition: opacity .2s; }
+  .check.done .box { background: var(--sage); border-color: var(--sage); }
+  .check.done .box svg { opacity: 1; }
+  .check .c-txt b { display: block; font-size: 15px; font-weight: 600; }
+  .check .c-txt span { color: var(--muted); font-size: 13px; }
+  .check.done .c-txt b { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--soft); }
+
+  .field-label { font-size: 13px; color: var(--muted); margin: 14px 2px 6px; display: block; }
+  .field-label:first-child { margin-top: 0; }
+  input.line, textarea.line {
+    width: 100%; border: 1px solid var(--line); background: var(--bg); border-radius: 12px;
+    padding: 11px 13px; font: inherit; font-size: 15px; color: var(--ink); outline: none; resize: none;
+  }
+  input.line:focus, textarea.line:focus { border-color: var(--rose); background: #fff; }
+  input.line + input.line { margin-top: 8px; }
+  .saved-tip { font-size: 12px; color: var(--sage); height: 16px; margin-top: 8px; text-align: right; }
+
+  .done-banner {
+    display: none; margin-top: 12px; padding: 14px 16px; border-radius: 16px;
+    background: var(--sage-soft); color: #4E6648; font-size: 14px;
+  }
+  .done-banner.show { display: block; }
+
+  /* ---------- 底部导航 ---------- */
+  .tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+    padding: 8px 18px calc(env(safe-area-inset-bottom) + 8px);
+    background: rgba(247, 241, 234, .9); backdrop-filter: blur(14px);
+    border-top: 1px solid var(--line);
+  }
+  .tabbar .inner { max-width: 444px; margin: 0 auto; display: flex; }
+  .tab {
+    flex: 1; border: 0; background: none; padding: 6px 0; font: inherit; font-size: 12px; color: var(--soft);
+    display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
+  }
+  .tab svg { width: 24px; height: 24px; }
+  .tab.active { color: var(--ink); font-weight: 600; }
+  .tab.active svg { color: var(--gold); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ================= 愿景 ================= -->
+  <section class="tab-page active" id="page-vision">
+    <div class="topline">
+      <span id="dateText"></span>
+      <span class="streak" id="streakText">连续打卡 0 天</span>
+    </div>
+
+    <div class="hero">
+      <svg class="sun" viewBox="0 0 200 200" aria-hidden="true">
+        <circle cx="100" cy="100" r="46" fill="#F7C99B" />
+        <circle cx="100" cy="100" r="70" fill="none" stroke="#F5C6A0" stroke-width="2" opacity=".7" />
+        <circle cx="100" cy="100" r="92" fill="none" stroke="#F5C6A0" stroke-width="1.5" opacity=".45" />
+      </svg>
+      <div class="eyebrow">MY VISION</div>
+      <h1>我已经活在<br />丰盛与爱里</h1>
+      <p>财富稳定增长，时间由我安排，家人健康，爱每天都在身边。</p>
+      <div class="affirm">
+        <small>今日肯定语</small>
+        <span id="affirmText"></span>
+      </div>
+    </div>
+
+    <div class="section-title"><h2>我的愿景</h2><span>每天读一遍，感受它</span></div>
+
+    <!-- 财富 -->
+    <div class="card vision-card">
+      <div class="art gold">
+        <svg viewBox="0 0 360 128" aria-hidden="true">
+          <path d="M40 104 C100 92, 130 70, 180 60 S280 30, 320 18" fill="none" stroke="#B98C4E" stroke-width="4" stroke-linecap="round" />
+          <circle cx="320" cy="18" r="6" fill="#B98C4E" />
+          <g fill="#FFFDFB" stroke="#D9BC8F" stroke-width="2">
+            <rect x="58" y="86" width="34" height="30" rx="7" />
+            <rect x="114" y="72" width="34" height="44" rx="7" />
+            <rect x="170" y="58" width="34" height="58" rx="7" />
+            <rect x="226" y="44" width="34" height="72" rx="7" />
+          </g>
+          <circle cx="290" cy="76" r="22" fill="#F2A541" />
+          <text x="290" y="83" text-anchor="middle" font-size="22" font-weight="700" fill="#fff" font-family="Arial">₿</text>
+        </svg>
+      </div>
+      <div class="body">
+        <h3>财富自由</h3>
+        <p class="lead">钱是支持我生活、选择和创造的稳定能量。</p>
+        <div class="big-number">
+          <div><b>1亿+</b><span>净资产稳定增长</span></div>
+          <div><b>每天</b><span>被动收入流入</span></div>
+        </div>
+        <div class="chips">
+          <span class="chip">比特币收益丰厚</span>
+          <span class="chip">股息分红每月到账</span>
+          <span class="chip">房租现金流</span>
+          <span class="chip">项目持续收益</span>
+          <span class="chip">稳健理财</span>
+          <span class="chip">不用上班也生活富足</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 住宅 -->
+    <div class="card vision-card">
+      <div class="art sky">
+        <svg viewBox="0 0 360 128" aria-hidden="true">
+          <circle cx="338" cy="20" r="11" fill="#F7C99B" />
+          <rect x="40" y="36" width="130" height="80" rx="12" fill="#FFFDFB" stroke="#B9CBDA" stroke-width="2" />
+          <rect x="190" y="36" width="130" height="80" rx="12" fill="#FFFDFB" stroke="#B9CBDA" stroke-width="2" />
+          <g fill="#DCE8F1">
+            <rect x="54" y="50" width="46" height="30" rx="5" /><rect x="110" y="50" width="46" height="30" rx="5" />
+            <rect x="204" y="50" width="46" height="30" rx="5" /><rect x="260" y="50" width="46" height="30" rx="5" />
+          </g>
+          <rect x="62" y="90" width="50" height="16" rx="8" fill="#F3E6D2" />
+          <rect x="212" y="90" width="50" height="16" rx="8" fill="#F3E6D2" />
+          <path d="M170 76 H190" stroke="#B98C4E" stroke-width="3" stroke-linecap="round" />
+          <text x="105" y="126" text-anchor="middle" font-size="10" fill="#7E8F9C">我家</text>
+          <text x="255" y="126" text-anchor="middle" font-size="10" fill="#7E8F9C">爸妈家</text>
+        </svg>
+      </div>
+      <div class="body">
+        <h3>相邻的智能大平层</h3>
+        <p class="lead">我和爸妈住在隔壁，采光很好，独立舒适又彼此照应。</p>
+        <div class="chips">
+          <span class="chip">采光很好的大平层</span>
+          <span class="chip">爸妈住在隔壁</span>
+          <span class="chip">很大的衣帽间</span>
+          <span class="chip">很大的床</span>
+          <span class="chip">柔软舒服的床品</span>
+          <span class="chip">智能电子管家</span>
+          <span class="chip">煮菜很好吃的阿姨</span>
+          <span class="chip">会带娃的阿姨</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 家庭 -->
+    <div class="card vision-card">
+      <div class="art rose">
+        <svg viewBox="0 0 360 128" aria-hidden="true">
+          <path d="M36 112 H324" stroke="#E8C3B8" stroke-width="2" />
+          <g fill="#F0D2C8">
+            <path d="M98 112 Q98 74 120 74 Q142 74 142 112 Z" />
+            <path d="M146 112 Q146 72 168 72 Q190 72 190 112 Z" />
+            <path d="M197 112 Q197 86 212 86 Q227 86 227 112 Z" />
+            <path d="M244 112 Q244 80 262 80 Q280 80 280 112 Z" />
+            <path d="M280 112 Q280 80 298 80 Q316 80 316 112 Z" />
+          </g>
+          <g fill="#FFFDFB" stroke="#D9A69A" stroke-width="2.5">
+            <circle cx="120" cy="54" r="15" /><circle cx="168" cy="52" r="15" /><circle cx="212" cy="72" r="11" />
+            <circle cx="262" cy="62" r="13" /><circle cx="298" cy="62" r="13" />
+          </g>
+          <path d="M138 30 C138 22, 146 20, 150 27 C154 20, 162 22, 162 30 C162 37, 150 43, 150 43 C150 43, 138 37, 138 30 Z" fill="#D98B7A" />
+          <path d="M44 100 L66 60 L88 100 Z" fill="#F0D5CC" />
+          <path d="M60 100 L80 72 L100 100 Z" fill="#EBC7BB" />
+          <text x="144" y="124" text-anchor="middle" font-size="10" fill="#A27B70">老公和我</text>
+          <text x="212" y="124" text-anchor="middle" font-size="10" fill="#A27B70">儿子</text>
+          <text x="280" y="124" text-anchor="middle" font-size="10" fill="#A27B70">爸妈</text>
+        </svg>
+      </div>
+      <div class="body">
+        <h3>爱与家庭</h3>
+        <p class="lead">我被深深爱着，家里每天都有笑声和温度。</p>
+        <div class="chips">
+          <span class="chip">老公很爱我</span>
+          <span class="chip">我们每天都在一起</span>
+          <span class="chip">空闲时一起去旅游</span>
+          <span class="chip">儿子身心健康</span>
+          <span class="chip">儿子学习很有自驱力</span>
+          <span class="chip">爸妈身体健康</span>
+          <span class="chip">家人关系融洽</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 健康 -->
+    <div class="card vision-card">
+      <div class="art sage">
+        <svg viewBox="0 0 360 128" aria-hidden="true">
+          <path d="M40 70 H110 L126 40 L146 100 L162 56 L174 70 H230" fill="none" stroke="#8FA588" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+          <circle cx="282" cy="64" r="34" fill="#FFFDFB" stroke="#B8C9B1" stroke-width="2" />
+          <path d="M268 64 C268 50, 296 50, 296 64 C296 76, 282 84, 282 84 C282 84, 268 76, 268 64 Z" fill="#C9D8C2" />
+        </svg>
+      </div>
+      <div class="body">
+        <h3>健康生活</h3>
+        <p class="lead">身体轻盈，精力稳定，每天都被好好照顾。</p>
+        <div class="chips">
+          <span class="chip">睡到 9 点自然醒</span>
+          <span class="chip">每周稳定运动</span>
+          <span class="chip">饮食清爽好吃</span>
+          <span class="chip">定期体检指标良好</span>
+          <span class="chip">情绪平稳内心安定</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title"><h2>我理想的一天</h2><span>闭上眼睛想象</span></div>
+    <div class="card timeline">
+      <div class="t-item"><div class="time">9:00</div><div class="txt"><b>睡够自然醒</b><span>在很大的床上醒来，床品柔软，阳光洒进卧室，身体恢复得很好。</span></div></div>
+      <div class="t-item"><div class="time">10:00</div><div class="txt"><b>查看资产</b><span>比特币收益、分红和租金都在稳定增长，心里踏实又轻松。</span></div></div>
+      <div class="t-item"><div class="time">11:00</div><div class="txt"><b>和老公在一起</b><span>一起吃早午餐、散步、聊天，计划下一次去哪里旅游。</span></div></div>
+      <div class="t-item"><div class="time">15:00</div><div class="txt"><b>陪儿子成长</b><span>儿子主动完成学习，开心地和我分享他的新发现。</span></div></div>
+      <div class="t-item"><div class="time">18:30</div><div class="txt"><b>家庭晚餐</b><span>阿姨做了一桌好吃的菜，爸妈从隔壁过来，一家人有说有笑。</span></div></div>
+      <div class="t-item"><div class="time">22:30</div><div class="txt"><b>安心入睡</b><span>电子管家调好灯光和温度，我带着满足感进入梦乡。</span></div></div>
+    </div>
+
+    <div class="section-title"><h2>实现之后的感受</h2><span>现在就感受它</span></div>
+    <div class="feelings">
+      <div class="feeling f1"><b>安全感</b><span>我和家人都被稳稳托住，未来清晰而确定。</span></div>
+      <div class="feeling f2"><b>自由感</b><span>每天醒来，时间完全由我自己安排。</span></div>
+      <div class="feeling f3"><b>从容感</b><span>想要的东西，我可以自然地说：我可以。</span></div>
+      <div class="feeling f4"><b>幸福感</b><span>被爱包围，我已经在理想的生活里。</span></div>
+    </div>
+
+    <div class="anchor">
+      <small>一句话锚定</small>
+      <p>我拥有1亿元以上稳定增长的净资产，比特币带来丰厚收益，被动收入每天支持我的生活。我和爸妈住在相邻、采光很好的智能大平层里。老公很爱我，我们每天都在一起，空闲时一起旅游；儿子身心健康，学习有自驱力。我健康、自由、从容，被爱包围。</p>
+    </div>
+  </section>
+
+  <!-- ================= 七步 ================= -->
+  <section class="tab-page" id="page-steps">
+    <div class="topline"><span>《显化》罗克西·纳福西</span><span></span></div>
+    <div class="hero" style="background: linear-gradient(160deg, #EFE6DA 0%, #E7DCCB 100%);">
+      <div class="eyebrow">7 STEPS</div>
+      <h1>显化的七个步骤</h1>
+      <p>不只是想，而是让想法、情绪和行动走在同一个方向上。</p>
+    </div>
+
+    <p class="steps-intro" style="margin-top:18px;">每一步下面都有一个今天就能做的小练习。</p>
+
+    <div class="card step"><div class="num">1</div><div>
+      <h3>明确你的愿景</h3>
+      <p>清楚知道自己想要什么、想成为什么样的人，越具体越好。</p>
+      <div class="todo"><em>今日练习</em>读一遍愿景清单，闭眼想象理想一天 3 分钟。</div>
+    </div></div>
+
+    <div class="card step"><div class="num">2</div><div>
+      <h3>消除恐惧和疑虑</h3>
+      <p>觉察“我不配”“我做不到”这类念头，疗愈它，并练习爱自己。</p>
+      <div class="todo"><em>今日练习</em>写下一个限制性念头，把它改写成正面的句子。</div>
+    </div></div>
+
+    <div class="card step"><div class="num">3</div><div>
+      <h3>调整你的行为</h3>
+      <p>让每天的行动和愿景一致，走出舒适区，想好就去做。</p>
+      <div class="todo"><em>今日练习</em>做一件靠近愿景的小事，比如学习投资 20 分钟或运动 20 分钟。</div>
+    </div></div>
+
+    <div class="card step"><div class="num">4</div><div>
+      <h3>让考验引领你前行</h3>
+      <p>挫折是帮你校准方向的信号。学会说“不”，不再将就，保护自己的能量。</p>
+      <div class="todo"><em>今日练习</em>遇到不顺时问自己：这件事在教我什么？</div>
+    </div></div>
+
+    <div class="card step"><div class="num">5</div><div>
+      <h3>拥有感恩之心</h3>
+      <p>看见已经拥有的美好，停止抱怨，欣赏平凡日子里的丰盛。</p>
+      <div class="todo"><em>今日练习</em>写下 3 件今天让你感恩的事。</div>
+    </div></div>
+
+    <div class="card step"><div class="num">6</div><div>
+      <h3>化嫉妒为灵感</h3>
+      <p>别人拥有我想要的，说明这件事是可能的。为他人庆祝，也为自己鼓劲。</p>
+      <div class="todo"><em>今日练习</em>看到别人的好，对自己说：“真好，我也正在路上。”</div>
+    </div></div>
+
+    <div class="card step"><div class="num">7</div><div>
+      <h3>相信相信的力量</h3>
+      <p>做好自己能做的，然后放松、信任，允许一切以最好的方式和时机到来。</p>
+      <div class="todo"><em>今日练习</em>睡前默念：“我想要的，正在以最好的方式来到我身边。”</div>
+    </div></div>
+  </section>
+
+  <!-- ================= 今日 ================= -->
+  <section class="tab-page" id="page-today">
+    <div class="topline"><span id="dateText2"></span><span class="streak" id="streakText2">连续打卡 0 天</span></div>
+
+    <div class="card progress-card">
+      <div class="ring">
+        <svg width="88" height="88" viewBox="0 0 88 88">
+          <circle cx="44" cy="44" r="38" fill="none" stroke="#EDE3D9" stroke-width="8" />
+          <circle id="ringBar" cx="44" cy="44" r="38" fill="none" stroke="#8FA588" stroke-width="8" stroke-linecap="round"
+            stroke-dasharray="238.76" stroke-dashoffset="238.76" style="transition: stroke-dashoffset .5s ease;" />
+        </svg>
+        <div class="pct" id="pctText">0%</div>
+      </div>
+      <div>
+        <h3>今日显化练习</h3>
+        <p id="progressHint">完成全部练习，记一次打卡。</p>
+      </div>
+    </div>
+
+    <div class="section-title"><h2>打卡清单</h2><span>点一下即完成</span></div>
+    <div class="card" id="checklist"></div>
+    <div class="done-banner" id="doneBanner">今天的练习都完成了。你正在成为愿景里的自己。</div>
+
+    <div class="section-title"><h2>感恩日记</h2><span>自动保存</span></div>
+    <div class="card">
+      <label class="field-label">今天我感恩的 3 件事</label>
+      <input class="line" data-field="g1" placeholder="1. 我感恩……" />
+      <input class="line" data-field="g2" placeholder="2. 我感恩……" />
+      <input class="line" data-field="g3" placeholder="3. 我感恩……" />
+
+      <label class="field-label">把一个担心改写成正面的话</label>
+      <textarea class="line" data-field="reframe" rows="3" placeholder="例如：我担心赚不到钱 → 财富正在以各种方式流向我"></textarea>
+
+      <label class="field-label">今天靠近愿景的一个行动</label>
+      <input class="line" data-field="action" placeholder="例如：研究比特币定投 20 分钟" />
+      <div class="saved-tip" id="savedTip"></div>
+    </div>
+  </section>
+</div>
+
+<nav class="tabbar">
+  <div class="inner">
+    <button class="tab active" data-tab="vision">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>
+      愿景
+    </button>
+    <button class="tab" data-tab="steps">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4v-5h4v-5h4V5h4"/></svg>
+      七步
+    </button>
+    <button class="tab" data-tab="today">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M8.5 13l2.5 2.5 4.5-5"/></svg>
+      今日
+    </button>
+  </div>
+</nav>
+
+<script>
+(function () {
+  var affirmations = [
+    "财富正在源源不断地流向我，我值得拥有丰盛。",
+    "我的比特币和资产在稳定增长，我安心又从容。",
+    "我被老公深深爱着，我们每天都在一起。",
+    "我的儿子身心健康，学习充满自驱力。",
+    "爸妈住在隔壁，身体健康，笑容满面。",
+    "我住在采光很好的大平层里，每天都被阳光唤醒。",
+    "我睡得很足，醒来时身体轻盈，精力充沛。",
+    "我想要的，正在以最好的方式来到我身边。",
+    "我拥有自由安排时间的能力，每一天都由我选择。",
+    "我感恩已经拥有的一切，也欢迎更多美好到来。",
+    "我做出的每个选择，都在靠近理想的生活。",
+    "金钱、健康、爱与自由，都在我的生活里自然流动。"
+  ];
+
+  var tasks = [
+    { id: "read", title: "读一遍我的愿景", sub: "第 1 步 · 明确愿景" },
+    { id: "visual", title: "闭眼想象理想一天 3 分钟", sub: "第 1 步 · 感受已经实现的感觉" },
+    { id: "reframe", title: "把一个担心改写成正面的话", sub: "第 2 步 · 消除恐惧和疑虑" },
+    { id: "act", title: "做一件靠近愿景的小事", sub: "第 3 步 · 调整行为" },
+    { id: "lesson", title: "把今天的不顺看作提醒", sub: "第 4 步 · 让考验引领前行" },
+    { id: "grateful", title: "写下 3 件感恩的事", sub: "第 5 步 · 拥有感恩之心" },
+    { id: "inspire", title: "把羡慕变成“我也正在路上”", sub: "第 6 步 · 化嫉妒为灵感" },
+    { id: "trust", title: "睡前默念：一切正在到来", sub: "第 7 步 · 相信相信的力量" }
+  ];
+
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+  function keyOf(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+
+  var now = new Date();
+  var today = keyOf(now);
+  var week = ["日", "一", "二", "三", "四", "五", "六"];
+  var dateLabel = (now.getMonth() + 1) + "月" + now.getDate() + "日 · 星期" + week[now.getDay()];
+  document.getElementById("dateText").textContent = dateLabel;
+  document.getElementById("dateText2").textContent = dateLabel;
+
+  var dayIndex = Math.floor(new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() / 86400000);
+  document.getElementById("affirmText").textContent = affirmations[dayIndex % affirmations.length];
+
+  var storeKey = "manifest:" + today;
+  var state = {};
+  try { state = JSON.parse(localStorage.getItem(storeKey) || "{}"); } catch (e) { state = {}; }
+  state.checks = state.checks || [];
+  state.fields = state.fields || {};
+
+  function save() {
+    try { localStorage.setItem(storeKey, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function getDoneDays() {
+    try { return JSON.parse(localStorage.getItem("manifest:doneDays") || "[]"); } catch (e) { return []; }
+  }
+  function setDoneDays(list) {
+    try { localStorage.setItem("manifest:doneDays", JSON.stringify(list)); } catch (e) {}
+  }
+
+  function streak() {
+    var days = getDoneDays();
+    var set = {};
+    days.forEach(function (d) { set[d] = true; });
+    var cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (!set[keyOf(cursor)]) cursor.setDate(cursor.getDate() - 1);
+    var count = 0;
+    while (set[keyOf(cursor)]) { count++; cursor.setDate(cursor.getDate() - 1); }
+    return count;
+  }
+
+  function renderStreak() {
+    var text = "连续打卡 " + streak() + " 天";
+    document.getElementById("streakText").textContent = text;
+    document.getElementById("streakText2").textContent = text;
+  }
+
+  var list = document.getElementById("checklist");
+  var checkSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+  tasks.forEach(function (t) {
+    var row = document.createElement("div");
+    row.className = "check" + (state.checks.indexOf(t.id) > -1 ? " done" : "");
+    row.innerHTML = '<div class="box">' + checkSvg + '</div><div class="c-txt"><b>' + t.title + '</b><span>' + t.sub + '</span></div>';
+    row.addEventListener("click", function () {
+      var i = state.checks.indexOf(t.id);
+      if (i > -1) state.checks.splice(i, 1); else state.checks.push(t.id);
+      row.classList.toggle("done");
+      save();
+      renderProgress();
+    });
+    list.appendChild(row);
+  });
+
+  function renderProgress() {
+    var done = state.checks.length;
+    var pct = Math.round(done / tasks.length * 100);
+    var c = 238.76;
+    document.getElementById("ringBar").style.strokeDashoffset = c - c * done / tasks.length;
+    document.getElementById("pctText").textContent = pct + "%";
+    document.getElementById("progressHint").textContent =
+      done === tasks.length ? "今天已完成打卡，真棒。" : "已完成 " + done + " / " + tasks.length + " 项，完成全部记一次打卡。";
+
+    var days = getDoneDays();
+    var idx = days.indexOf(today);
+    if (done === tasks.length && idx === -1) days.push(today);
+    if (done !== tasks.length && idx > -1) days.splice(idx, 1);
+    setDoneDays(days);
+
+    document.getElementById("doneBanner").classList.toggle("show", done === tasks.length);
+    renderStreak();
+  }
+
+  var tip = document.getElementById("savedTip");
+  var tipTimer;
+  document.querySelectorAll("[data-field]").forEach(function (el) {
+    var f = el.getAttribute("data-field");
+    el.value = state.fields[f] || "";
+    el.addEventListener("input", function () {
+      state.fields[f] = el.value;
+      save();
+      tip.textContent = "已保存";
+      clearTimeout(tipTimer);
+      tipTimer = setTimeout(function () { tip.textContent = ""; }, 1200);
+    });
+  });
+
+  var tabs = document.querySelectorAll(".tab");
+  tabs.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var name = btn.getAttribute("data-tab");
+      tabs.forEach(function (b) { b.classList.toggle("active", b === btn); });
+      document.querySelectorAll(".tab-page").forEach(function (p) {
+        p.classList.toggle("active", p.id === "page-" + name);
+      });
+      window.scrollTo(0, 0);
+    });
+  });
+
+  renderProgress();
+})();
+</script>
+</body>
+</html>
