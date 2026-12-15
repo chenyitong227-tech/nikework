@@ -76,6 +76,8 @@
   .opt{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;cursor:pointer;background:#fff}
   .opt.on{border-color:#111;box-shadow:0 0 0 1px #111}
   .opt.dis{opacity:.55;cursor:not-allowed}
+  .sp-list{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+  .sched tr.new td{background:#F1F8F2}
   .opt .rd{width:16px;height:16px;border-radius:50%;border:2px solid #bdbdbd;margin-top:2px;flex-shrink:0}
   .opt.on .rd{border:5px solid #111}
   .opt .cb{width:16px;height:16px;border-radius:4px;border:2px solid #bdbdbd;margin-top:2px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff}
@@ -1239,43 +1241,55 @@ function schedCheck(i,s,skip){
   if(pIds(s.p).includes('boost')){ const one=gStores(i).filter(r=>r[3]==='1POS'&&!s.ex.includes(r[0])); if(one.length) warn.push(`${one.map(r=>r[0]+' '+r[1]).join(', ')} is a 1POS store: boosters do not work there; you can exclude it on the left`); }
   return {err,warn};
 }
-const SNEW={g:-1};
+function schedCheckN(i,s){
+  if(!s.ps.length) return {err:['Select at least one promotion'],warn:[]};
+  const err=[], warn=[], add=(a,x)=>{ if(!a.includes(x)) a.push(x); };
+  s.ps.forEach(p=>{ const c=schedCheck(i,{...s,p}); c.err.forEach(x=>add(err,x)); c.warn.forEach(x=>add(warn,x)); });
+  s.ps.forEach((p,a)=>s.ps.slice(a+1).forEach(q=>{ const P=PROMOS[p], Q=PROMOS[q], same=pLayers(p).filter(l=>pLayers(q).includes(l)), hard=same.find(l=>l==='Fixed Price'||l==='Store-wide promotions');
+    if(hard) add(err,`Selected “${P.name}” and “${Q.name}” cannot be scheduled together: ${hard==='Fixed Price'?'a store group can run only one fixed-price promotion at a time':'a store group can run only one store-wide promotion at a time'}`);
+    else add(warn,`Selected “${P.name}” and “${Q.name}” run at the same time: both are calculated together by stacking layer${same.includes('Base promotions')?'; each product takes the deeper base promotion':''}`); }));
+  return {err,warn};
+}
+const SNEW={g:-1}, SLAST={i:-1,ks:[]};
 const sSel = () => PROMOS.map((P,k)=>[P,k]).filter(([P])=>P.st==='Approved');
-function sReset(i,p){ Object.assign(SNEW,{g:i,p:p??PROMOS.findIndex(P=>P.st==='Approved'&&P.chs.includes(STORE_GRPS[i][2])),start:'2027-07-17 00:00',end:'2027-07-19 23:59',days:'Every day',daily:'All day',from:'18:00',to:'22:00',ex:[],woSep:false,wo:WO_SEP}); }
+function sReset(i,p){ Object.assign(SNEW,{g:i,ps:[p??PROMOS.findIndex(P=>P.st==='Approved'&&P.chs.includes(STORE_GRPS[i][2]))].filter(k=>k>-1),start:'2027-07-17 00:00',end:'2027-07-19 23:59',days:'Every day',daily:'All day',from:'18:00',to:'22:00',ex:[],woSep:false,wo:WO_SEP}); }
 function sSet(k,v){ SNEW[k]=v; render(); }
+function sTog(k){ const a=SNEW.ps, j=a.indexOf(k); j>-1?a.splice(j,1):a.push(k); render(); }
 function sEx(code){ const a=SNEW.ex, j=a.indexOf(code); j>-1?a.splice(j,1):a.push(code); render(); }
-function sSave(i){ const s=SNEW, c=schedCheck(i,s);
+function sSave(i){ const s=SNEW, c=schedCheckN(i,s);
   if(c.err.length){ toast(c.err[0]); render(); return; }
-  const e=SE(s.p,s.start,s.end,s.days,s.daily==='All day'?'All day':`${s.from} – ${s.to}`,s.start.slice(0,10)<=TODAY?'Live':'Scheduled',[...s.ex],s.woSep?s.wo:null);
-  sOf(i).push(e); SNEW.g=-1;
-  toast(`Scheduled “${PROMOS[e.p].name}”:${md(e.start)} ${e.start.slice(11)} sent automatically; receipt simulation ready`); location.hash=`#sgroups/${i}/${sOf(i).length-1}`; }
+  const ks=s.ps.map(p=>sOf(i).push(SE(p,s.start,s.end,s.days,s.daily==='All day'?'All day':`${s.from} – ${s.to}`,s.start.slice(0,10)<=TODAY?'Live':'Scheduled',[...s.ex],s.woSep?s.wo:null))-1);
+  Object.assign(SLAST,{i,ks}); SNEW.g=-1;
+  if(ks.length===1){ toast(`Scheduled “${PROMOS[s.ps[0]].name}”:${md(s.start)} ${s.start.slice(11)} sent automatically; receipt simulation ready`); location.hash=`#sgroups/${i}/${ks[0]}`; return; }
+  toast(`Scheduled ${ks.length} promotions: ${md(s.start)} ${s.start.slice(11)} sent automatically; each promotion has its own receipt simulation, open it from Receipt simulation in the schedule list`); location.hash=`#sgroups/${i}`; }
 function sDel(i,k){ sOf(i).splice(k,1); toast('Schedule cancelled; stores will not get this promotion'); location.hash='#sgroups/'+i; }
 function apvOk(){ PROMOS[4].st='Approved'; sReset(3,4); toast('Approved: schedule it in store groups, it is sent automatically on time'); location.hash='#sgroups/3/new'; }
 function sTable(i,compact){ const l=sOf(i);
   if(!l.length) return '<div class="note" style="margin-top:0">No scheduled promotions yet</div>';
   return `<table class="calc sched"><tr><th>Promotion</th><th>Time</th>${compact?'':'<th>Days · daily window</th><th>Stores</th>'}<th>Status</th>${compact?'':'<th></th>'}</tr>
-  ${l.map((e,k)=>{ const P=PROMOS[e.p]; return `<tr data-s="${k}"><td><div class="nm">${P.name}</div><div class="sm">${P.type}</div></td><td>${md(e.start)} – ${md(e.end)}</td>${compact?'':`<td>${e.days} · ${e.daily}</td><td>${STORE_GRPS[i][1]-e.ex.length} stores${e.ex.length?`<div class="sm">Excl. ${e.ex.join(', ')}</div>`:''}</td>`}<td><span class="tag ${ST_TAG[e.st]||''}">${e.st}</span></td>${compact?'':`<td><a class="btn ghost mini" href="#sgroups/${i}/${k}">Receipt simulation</a></td>`}</tr>`; }).join('')}</table>`; }
+  ${l.map((e,k)=>{ const P=PROMOS[e.p]; return `<tr data-s="${k}" class="${SLAST.i===i&&SLAST.ks.includes(k)?'new':''}"><td><div class="nm">${P.name}</div><div class="sm">${P.type}</div></td><td>${md(e.start)} – ${md(e.end)}</td>${compact?'':`<td>${e.days} · ${e.daily}</td><td>${STORE_GRPS[i][1]-e.ex.length} stores${e.ex.length?`<div class="sm">Excl. ${e.ex.join(', ')}</div>`:''}</td>`}<td><span class="tag ${ST_TAG[e.st]||''}">${e.st}</span></td>${compact?'':`<td><a class="btn ghost mini" href="#sgroups/${i}/${k}">Receipt simulation</a></td>`}</tr>`; }).join('')}</table>`; }
 const checkNotes = c => c.err.map(x=>`<div class="note err">✕ ${x}</div>`).join('')+c.warn.map(x=>`<div class="note warn">! ${x}</div>`).join('');
 function vSchedNew(i){
   const g=STORE_GRPS[i]; if(SNEW.g!==i) sReset(i);
-  const s=SNEW, P=PROMOS[s.p], c=schedCheck(i,s), rows=gStores(i), wo=['nso','nvs'].includes(g[2]);
+  const s=SNEW, c=schedCheckN(i,s), rows=gStores(i), wo=['nso','nvs'].includes(g[2]);
   const o=(k,v,b,sm)=>`<div class="opt ${s[k]===v?'on':''}" onclick="sSet('${k}',${typeof v==='string'?`'${v}'`:v})"><span class="rd"></span><div><b>${b}</b>${sm?`<small>${sm}</small>`:''}</div></div>`;
-  return head('Setup / Store groups / Schedule promotion',`Schedule promotion · ${g[0]}`,`${chName(g[2])} · ${g[1]} stores; pick an approved promotion and set its time for this store group`,`<a class="btn" href="#sgroups/${i}">Cancel</a><a class="btn pri" onclick="sSave(${i})">Save schedule</a>`)+
+  return head('Setup / Store groups / Schedule promotion',`Schedule promotion · ${g[0]}`,`${chName(g[2])} · ${g[1]} stores; pick one or more approved promotions and set their time for this store group`,`<a class="btn" href="#sgroups/${i}">Cancel</a><a class="btn pri" onclick="sSave(${i})">Save schedule</a>`)+
   `<div class="split"><div class="card sched-f">
-    <div class="field"><label>Promotion<em>*</em> <span style="font-weight:400;color:var(--muted)">Only approved promotions are listed; rules, products and coupon are edited in the promotion</span></label>
-      <select class="inp" id="sPromo" onchange="sSet('p',+this.value)">${P?'':'<option value="-1" selected>Please select</option>'}${sSel().map(([Q,k])=>`<option value="${k}" ${k===s.p?'selected':''}>${Q.name} · ${Q.type} · ${Q.chs.map(chName).join(' / ')}</option>`).join('')}</select>
-      ${P?`<dl class="kv" style="margin-top:10px"><dt>Promotion type</dt><dd>${P.type} · ${pLayers(s.p).join(' + ')}</dd><dt>Discount channels</dt><dd>${P.chs.map(chName).join(', ')}</dd><dt>Coupon</dt><dd>${P.cpn!=null?`Coupon required · “${CPNS[P.cpn].name}”`:'No coupon needed'}</dd></dl>`:''}</div>
+    <div class="field"><label>Promotion<em>*</em> <span style="font-weight:400;color:var(--muted)">Select one or more; they share the time and stores below. Only approved promotions are listed; rules, products and coupon are edited in the promotion</span></label>
+      <div class="sp-list" id="sPromo">${sSel().map(([Q,k])=>{ const on=s.ps.includes(k), okc=Q.chs.includes(g[2]), has=sOf(i).filter(e=>e.p===k&&e.st!=='Ended');
+        return `<div class="opt sp-opt ${on?'chk':''} ${okc?'':'dis'}" data-p="${k}" onclick="${okc?`sTog(${k})`:`toast('Channel mismatch: “${Q.name}” runs in ${Q.chs.map(chName).join(', ')}, which does not include this store group channel ${chName(g[2])}')`}"><span class="cb">${on?'✓':''}</span><div><b>${Q.name}</b><small>${Q.type} · ${pLayers(k).join(' + ')}${Q.cpn!=null?` · coupon required “${CPNS[Q.cpn].name}”`:''}${okc?'':` · channel mismatch (${Q.chs.map(chName).join(' / ')})`}${has.length?`<br>Scheduled in this group: ${has.map(e=>md(e.start)+' – '+md(e.end)).join(', ')}`:''}</small></div></div>`; }).join('')}</div>
+      <div class="hint">Selected <b id="sPn">${s.ps.length}</b> promotions; saving creates one schedule and one receipt simulation per promotion</div></div>
     <div class="field"><label>Promotion time<em>*</em></label><div class="row"><input class="inp" id="sStart" value="${s.start}" onchange="sSet('start',this.value.trim())"><span>to</span><input class="inp" id="sEnd" value="${s.end}" onchange="sSet('end',this.value.trim())"></div><div class="hint">The same promotion can have different times per store group, e.g. LL Fri–Sun, NON-LL all week</div></div>
     <div class="field"><label>Days</label><div class="how" style="grid-template-columns:repeat(3,1fr)">${['Every day','Fri · Sat · Sun','Sat · Sun'].map(v=>o('days',v,v,'')).join('')}</div></div>
     <div class="field"><label>Daily Time Window</label><div class="how" style="grid-template-columns:1fr 1fr">${o('daily','All day','All day','Live during all opening hours')}${o('daily','Time window','Time window','e.g. NSO daily 18:00–22:00')}</div>
       ${s.daily!=='All day'?`<div class="row" id="sDaily"><input class="inp" style="width:110px" value="${s.from}" onchange="sSet('from',this.value.trim())"><span>to</span><input class="inp" style="width:110px" value="${s.to}" onchange="sSet('to',this.value.trim())"></div>`:''}</div>
     <div class="field"><label>Excluded Stores</label><div class="chips">${rows.map(r=>`<span class="chip ${s.ex.includes(r[0])?'ex':''}" data-st="${r[0]}" onclick="sEx('${r[0]}')">${r[0]} ${r[1]}${r[3]==='1POS'?' · 1POS':''}${s.ex.includes(r[0])?' ✕':''}</span>`).join('')}</div><div class="hint">Click a store to exclude / restore; total ${g[1]} stores, joining <b id="sCnt">${g[1]-s.ex.length}</b> stores</div></div>
-    ${wo&&P&&P.chs.some(k=>k==='nso'||k==='nvs')?`<div class="field" style="margin-bottom:0"><label>@Wo mini-program store live time</label><div class="how" style="grid-template-columns:1fr 1fr">${o('woSep',false,'Same as store POS','Follows the time above')}${o('woSep',true,'Set separately','e.g. online early warm-up or later end')}</div>
+    ${wo&&s.ps.length?`<div class="field" style="margin-bottom:0"><label>@Wo mini-program store live time</label><div class="how" style="grid-template-columns:1fr 1fr">${o('woSep',false,'Same as store POS','Follows the time above')}${o('woSep',true,'Set separately','e.g. online early warm-up or later end')}</div>
       ${s.woSep?`<div class="row" id="woTime"><input class="inp" value="${s.wo}" onchange="sSet('wo',this.value.trim())"></div>`:''}</div>`:''}
   </div>
   <div><div class="card sched-chk" style="margin-bottom:16px"><h3>Validation Results <small>checked as you edit</small></h3>${checkNotes(c)}
     ${c.err.length?'<div class="note">Cannot save while there are errors; fix them first</div>':`<div class="note ok">✓ ${c.warn.length?'No blocking issues, ready to save (please review the warnings)':'No conflicts, ready to save'}</div>`}</div>
-   <div class="card"><h3>Existing schedules in this store group</h3>${sTable(i,true)}<div class="note">Conflict rules: the same promotion cannot overlap itself; only one fixed-price and one store-wide promotion at a time; other overlaps only warn. Saving builds the receipt simulation.</div></div></div></div>`;
+   <div class="card"><h3>Existing schedules in this store group</h3>${sTable(i,true)}<div class="note">Conflict rules: the same promotion cannot overlap itself; only one fixed-price and one store-wide promotion at a time (this also applies among the promotions selected together); other overlaps only warn. Saving builds the receipt simulation.</div></div></div></div>`;
 }
 /* ---------- receipt simulation: one for excluded products + one per PE ---------- */
 const PE_POOL=[['FTW','Footwear FTW',[{n:'Pegasus 41 Running Shoe',p:1000,tags:['FTW','RUN','A','FP']},{n:'Air Force 1',p:799,tags:['FTW','B']},{n:'Pegasus 40 Running Shoe (last season)',p:900,tags:['FTW','RUN']}]],
